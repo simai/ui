@@ -30,7 +30,7 @@
     "profile": "plain-assets-v1",
     "runtime_sources": [
       {
-        "archive_sha256": "bd0e097d1a4eed119890cad638fca3492b590c6c0f6df84fd91ab08bb1f14d67",
+        "archive_sha256": "99158db5fa514dabccd727b57d62a4495b5a6d6aaf5a1ace88d37c81c74585e5",
         "commit": "812cc5e9b84003c195288fa2b86e73c12bae1489",
         "owner": "simai/ui",
         "runtime_path": "distr",
@@ -40,7 +40,7 @@
         "tree": "97668156fd1e66d42ffa3c176db6c5b8beef93d1"
       },
       {
-        "archive_sha256": "32c3b67ebf1ec6bb178bc0f8d3f03704e4b971a100ac58a789af762e7837025d",
+        "archive_sha256": "42ae439e845ac8757f7d13ed733766a2743cbb955a54fee702e354beeb1771af",
         "commit": "4a6799511ac82602f0219a8cf20741c4701131d2",
         "owner": "simai/ui-smart",
         "runtime_path": "smart",
