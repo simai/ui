@@ -8,13 +8,43 @@
         "tree": "44e8d599261a13ffde7cedcbb1afbbd6f638a2d5"
       },
       "legacy_compatibility": {
-        "required": false
+        "invocation": {
+          "arguments": [
+            "<ui-loader-root>",
+            "<workspace-root>",
+            "--require-legacy-compatibility"
+          ],
+          "command": "node scripts/verify-product-reproducibility.cjs",
+          "environment_bindings": {
+            "SF_LEGACY_COMPATIBILITY_MANIFEST": "legacy_compatibility.lineage_manifest",
+            "SF_LEGACY_COMPATIBILITY_REVISION": "legacy_compatibility.lineage_manifest.generated_repository.revision",
+            "SF_LEGACY_COMPATIBILITY_ROOT": "legacy_compatibility.source.runtime_path"
+          }
+        },
+        "lineage_manifest": {
+          "blob": "5ef937fe1a91f4fa246e4b16657b01c6d486988e",
+          "commit": "185ca0620df6b46b9e2c9c92231a46c9b79a786b",
+          "owner": "simai/ui",
+          "path": "contracts/lineage/legacy-runtime-ui-v5.4.0.json",
+          "records_count": 472,
+          "sha256": "ec7113e78d9965f71e75b5ecaa1e62003de0e04abfc06cbb60cb1cc90b2aa88c",
+          "tree": "25923ec2eb2fc755ac3774cd26067cd7ff15c2e5"
+        },
+        "required": true,
+        "source": {
+          "archive_sha256": "1c57b3d20e1acf0c9145caef6e796aebea3506b4fc8df620380f81e3d22cce8c",
+          "commit": "185ca0620df6b46b9e2c9c92231a46c9b79a786b",
+          "owner": "simai/ui",
+          "runtime_path": "distr",
+          "runtime_tree": "76a326dcaeadd78c85d89ce355954cd1e1a25d55",
+          "tree": "25923ec2eb2fc755ac3774cd26067cd7ff15c2e5"
+        }
       },
       "source": {
-        "archive_sha256": "dcc4e0874e510b2ea4039ce0b4fad64669145356133bdbe58e905e005b413717",
-        "commit": "1af5fbc6e1aba7eedefdc5d388aded900c07b3e2",
+        "archive_sha256": "9a88772373589f52d2f2c99312d0aa875170f9dce5bf00428b7292ab7c166396",
+        "commit": "9e16b266e9801f63154a8a770511aa937fb7f644",
         "owner": "simai/ui-source",
-        "tree": "f83751f359f3289a0dd0dc20e54e3ce6a4751505"
+        "tree": "9e6372ca86d7568f941d33352c5d2441528fa8df"
       }
     },
     "claims": {
@@ -23,7 +53,7 @@
       "production_ready": false
     },
     "exclusions": [],
-    "id": "ui-803b6e27c455-smart-548c11cd6ec0",
+    "id": "ui-803b6e27c455-smart-c36ff294d1e0",
     "profile": "plain-assets-v1",
     "runtime_sources": [
       {
@@ -37,14 +67,14 @@
         "tree": "ea237c3481f90bf777cce96d611a75b97c403a2a"
       },
       {
-        "archive_sha256": "13a31454a4a0b83472cb9821f9a039c3501ffb2e48d8c494ce2b5de93610219a",
-        "commit": "548c11cd6ec071d171ca8da4fb5bc66c6d9552c0",
+        "archive_sha256": "edc3b4b3879e1b0f8492f46e6a1376d887aec183eaf851ad5955e775147bcf81",
+        "commit": "c36ff294d1e0b1894e6f93ad658c9c846a7ced0b",
         "owner": "simai/ui-smart",
         "runtime_path": "smart",
-        "runtime_tree": "8206f2369ccf7bd8e6d03d1f648e16fd1153224b",
+        "runtime_tree": "02f5086a7488129188d3fed96814b9a218af0b83",
         "tag": null,
         "tag_object": null,
-        "tree": "854e282b0e9a09ebd03730c30b10fed6acd3a2ab"
+        "tree": "a8df9ff1f74354b34307aa105abbd6a8d8700a25"
       }
     ],
     "status": "bounded"
@@ -2564,7 +2594,7 @@
     {
       "curated_for": [],
       "documentation_refs": [
-        "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:README.md"
+        "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:README.md"
       ],
       "example_refs": [],
       "id": "smart.admin-menu",
@@ -2573,10 +2603,10 @@
       "name": "admin-menu",
       "owner": "simai/ui-smart",
       "provenance": {
-        "commit": "548c11cd6ec071d171ca8da4fb5bc66c6d9552c0",
+        "commit": "c36ff294d1e0b1894e6f93ad658c9c846a7ced0b",
         "repository": "https://github.com/simai/ui-smart",
         "source_refs": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/admin-menu",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/admin-menu",
           "simai/ui@d813107a11873cf76fcd3bcddc2fa32df0cb1611:distr/rule/rule.json#name=cl-admin-menu"
         ],
         "tag": null
@@ -2599,10 +2629,10 @@
       ],
       "runtime": {
         "asset_paths": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/admin-menu/js/admin-menu.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/admin-menu/js/admin-menu.min.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/admin-menu/js/admin-menu.min.js.LICENSE.txt",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/admin-menu/template/default.js"
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/admin-menu/js/admin-menu.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/admin-menu/js/admin-menu.min.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/admin-menu/js/admin-menu.min.js.LICENSE.txt",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/admin-menu/template/default.js"
         ],
         "declared": {
           "css": false,
@@ -2618,7 +2648,7 @@
     {
       "curated_for": [],
       "documentation_refs": [
-        "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:README.md"
+        "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:README.md"
       ],
       "example_refs": [],
       "id": "smart.alert",
@@ -2627,10 +2657,10 @@
       "name": "alert",
       "owner": "simai/ui-smart",
       "provenance": {
-        "commit": "548c11cd6ec071d171ca8da4fb5bc66c6d9552c0",
+        "commit": "c36ff294d1e0b1894e6f93ad658c9c846a7ced0b",
         "repository": "https://github.com/simai/ui-smart",
         "source_refs": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/alert",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/alert",
           "simai/ui@d813107a11873cf76fcd3bcddc2fa32df0cb1611:distr/rule/rule.json#name=cl-alert"
         ],
         "tag": null
@@ -2651,10 +2681,10 @@
       ],
       "runtime": {
         "asset_paths": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/alert/js/alert.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/alert/js/alert.min.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/alert/js/alert.min.js.LICENSE.txt",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/alert/template/default.js"
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/alert/js/alert.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/alert/js/alert.min.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/alert/js/alert.min.js.LICENSE.txt",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/alert/template/default.js"
         ],
         "declared": {
           "css": false,
@@ -2670,7 +2700,7 @@
     {
       "curated_for": [],
       "documentation_refs": [
-        "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:README.md"
+        "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:README.md"
       ],
       "example_refs": [],
       "id": "smart.avatar",
@@ -2679,10 +2709,10 @@
       "name": "avatar",
       "owner": "simai/ui-smart",
       "provenance": {
-        "commit": "548c11cd6ec071d171ca8da4fb5bc66c6d9552c0",
+        "commit": "c36ff294d1e0b1894e6f93ad658c9c846a7ced0b",
         "repository": "https://github.com/simai/ui-smart",
         "source_refs": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/avatar",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/avatar",
           "simai/ui@d813107a11873cf76fcd3bcddc2fa32df0cb1611:distr/rule/rule.json#name=cl-avatar"
         ],
         "tag": null
@@ -2700,13 +2730,13 @@
       ],
       "runtime": {
         "asset_paths": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/avatar/js/avatar.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/avatar/js/avatar.min.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/avatar/js/avatar.min.js.LICENSE.txt",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/avatar/template/card.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/avatar/template/default.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/avatar/template/label.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/avatar/template/shared.js"
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/avatar/js/avatar.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/avatar/js/avatar.min.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/avatar/js/avatar.min.js.LICENSE.txt",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/avatar/template/card.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/avatar/template/default.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/avatar/template/label.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/avatar/template/shared.js"
         ],
         "declared": {
           "css": false,
@@ -2722,7 +2752,7 @@
     {
       "curated_for": [],
       "documentation_refs": [
-        "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:README.md"
+        "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:README.md"
       ],
       "example_refs": [],
       "id": "smart.avatars",
@@ -2731,10 +2761,10 @@
       "name": "avatars",
       "owner": "simai/ui-smart",
       "provenance": {
-        "commit": "548c11cd6ec071d171ca8da4fb5bc66c6d9552c0",
+        "commit": "c36ff294d1e0b1894e6f93ad658c9c846a7ced0b",
         "repository": "https://github.com/simai/ui-smart",
         "source_refs": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/avatars",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/avatars",
           "simai/ui@d813107a11873cf76fcd3bcddc2fa32df0cb1611:distr/rule/rule.json#name=cl-avatars"
         ],
         "tag": null
@@ -2753,17 +2783,17 @@
       ],
       "runtime": {
         "asset_paths": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/avatars/css/avatars.css",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/avatars/css/avatars.min.css",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/avatars/js/avatars.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/avatars/js/avatars.min.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/avatars/js/avatars.min.js.LICENSE.txt",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/avatars/template/default/index.html",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/avatars/template/default.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/avatars/template/group/index.html",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/avatars/template/label/index.html",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/avatars/template/profile/index.html",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/avatars/template/user/index.html"
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/avatars/css/avatars.css",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/avatars/css/avatars.min.css",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/avatars/js/avatars.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/avatars/js/avatars.min.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/avatars/js/avatars.min.js.LICENSE.txt",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/avatars/template/default/index.html",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/avatars/template/default.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/avatars/template/group/index.html",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/avatars/template/label/index.html",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/avatars/template/profile/index.html",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/avatars/template/user/index.html"
         ],
         "declared": {
           "css": false,
@@ -2779,7 +2809,7 @@
     {
       "curated_for": [],
       "documentation_refs": [
-        "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:README.md"
+        "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:README.md"
       ],
       "example_refs": [],
       "id": "smart.badges",
@@ -2788,10 +2818,10 @@
       "name": "badges",
       "owner": "simai/ui-smart",
       "provenance": {
-        "commit": "548c11cd6ec071d171ca8da4fb5bc66c6d9552c0",
+        "commit": "c36ff294d1e0b1894e6f93ad658c9c846a7ced0b",
         "repository": "https://github.com/simai/ui-smart",
         "source_refs": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/badges",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/badges",
           "simai/ui@d813107a11873cf76fcd3bcddc2fa32df0cb1611:distr/rule/rule.json#name=cl-badges"
         ],
         "tag": null
@@ -2809,10 +2839,10 @@
       ],
       "runtime": {
         "asset_paths": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/badges/js/badges.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/badges/js/badges.min.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/badges/js/badges.min.js.LICENSE.txt",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/badges/template/default.js"
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/badges/js/badges.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/badges/js/badges.min.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/badges/js/badges.min.js.LICENSE.txt",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/badges/template/default.js"
         ],
         "declared": {
           "css": false,
@@ -2828,7 +2858,7 @@
     {
       "curated_for": [],
       "documentation_refs": [
-        "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:README.md"
+        "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:README.md"
       ],
       "example_refs": [],
       "id": "smart.breadcrumbs",
@@ -2837,10 +2867,10 @@
       "name": "breadcrumbs",
       "owner": "simai/ui-smart",
       "provenance": {
-        "commit": "548c11cd6ec071d171ca8da4fb5bc66c6d9552c0",
+        "commit": "c36ff294d1e0b1894e6f93ad658c9c846a7ced0b",
         "repository": "https://github.com/simai/ui-smart",
         "source_refs": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/breadcrumbs",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/breadcrumbs",
           "simai/ui@d813107a11873cf76fcd3bcddc2fa32df0cb1611:distr/rule/rule.json#name=cl-breadcrumbs"
         ],
         "tag": null
@@ -2859,10 +2889,10 @@
       ],
       "runtime": {
         "asset_paths": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/breadcrumbs/js/breadcrumbs.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/breadcrumbs/js/breadcrumbs.min.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/breadcrumbs/js/breadcrumbs.min.js.LICENSE.txt",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/breadcrumbs/template/default.js"
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/breadcrumbs/js/breadcrumbs.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/breadcrumbs/js/breadcrumbs.min.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/breadcrumbs/js/breadcrumbs.min.js.LICENSE.txt",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/breadcrumbs/template/default.js"
         ],
         "declared": {
           "css": false,
@@ -2878,7 +2908,7 @@
     {
       "curated_for": [],
       "documentation_refs": [
-        "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:README.md"
+        "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:README.md"
       ],
       "example_refs": [],
       "id": "smart.button-group",
@@ -2887,10 +2917,10 @@
       "name": "button-group",
       "owner": "simai/ui-smart",
       "provenance": {
-        "commit": "548c11cd6ec071d171ca8da4fb5bc66c6d9552c0",
+        "commit": "c36ff294d1e0b1894e6f93ad658c9c846a7ced0b",
         "repository": "https://github.com/simai/ui-smart",
         "source_refs": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/button-group",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/button-group",
           "simai/ui@d813107a11873cf76fcd3bcddc2fa32df0cb1611:distr/rule/rule.json#name=cl-button-group"
         ],
         "tag": null
@@ -2909,10 +2939,10 @@
       ],
       "runtime": {
         "asset_paths": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/button-group/js/button-group.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/button-group/js/button-group.min.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/button-group/js/button-group.min.js.LICENSE.txt",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/button-group/template/default.js"
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/button-group/js/button-group.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/button-group/js/button-group.min.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/button-group/js/button-group.min.js.LICENSE.txt",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/button-group/template/default.js"
         ],
         "declared": {
           "css": false,
@@ -2930,7 +2960,7 @@
         "recipe.admin.collection"
       ],
       "documentation_refs": [
-        "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:README.md"
+        "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:README.md"
       ],
       "example_refs": [],
       "id": "smart.buttons",
@@ -2939,10 +2969,10 @@
       "name": "buttons",
       "owner": "simai/ui-smart",
       "provenance": {
-        "commit": "548c11cd6ec071d171ca8da4fb5bc66c6d9552c0",
+        "commit": "c36ff294d1e0b1894e6f93ad658c9c846a7ced0b",
         "repository": "https://github.com/simai/ui-smart",
         "source_refs": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/buttons",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/buttons",
           "simai/ui@d813107a11873cf76fcd3bcddc2fa32df0cb1611:distr/rule/rule.json#name=cl-buttons"
         ],
         "tag": null
@@ -2962,10 +2992,10 @@
       ],
       "runtime": {
         "asset_paths": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/buttons/js/buttons.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/buttons/js/buttons.min.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/buttons/js/buttons.min.js.LICENSE.txt",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/buttons/template/default.js"
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/buttons/js/buttons.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/buttons/js/buttons.min.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/buttons/js/buttons.min.js.LICENSE.txt",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/buttons/template/default.js"
         ],
         "declared": {
           "css": false,
@@ -2983,7 +3013,7 @@
         "recipe.admin.collection"
       ],
       "documentation_refs": [
-        "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:README.md"
+        "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:README.md"
       ],
       "example_refs": [],
       "id": "smart.checkbox",
@@ -2992,10 +3022,10 @@
       "name": "checkbox",
       "owner": "simai/ui-smart",
       "provenance": {
-        "commit": "548c11cd6ec071d171ca8da4fb5bc66c6d9552c0",
+        "commit": "c36ff294d1e0b1894e6f93ad658c9c846a7ced0b",
         "repository": "https://github.com/simai/ui-smart",
         "source_refs": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/checkbox",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/checkbox",
           "simai/ui@d813107a11873cf76fcd3bcddc2fa32df0cb1611:distr/rule/rule.json#name=cl-checkbox"
         ],
         "tag": null
@@ -3014,13 +3044,13 @@
       ],
       "runtime": {
         "asset_paths": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/checkbox/css/checkbox.css",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/checkbox/css/checkbox.min.css",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/checkbox/js/checkbox.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/checkbox/js/checkbox.min.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/checkbox/js/checkbox.min.js.LICENSE.txt",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/checkbox/template/default.css",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/checkbox/template/default.js"
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/checkbox/css/checkbox.css",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/checkbox/css/checkbox.min.css",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/checkbox/js/checkbox.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/checkbox/js/checkbox.min.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/checkbox/js/checkbox.min.js.LICENSE.txt",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/checkbox/template/default.css",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/checkbox/template/default.js"
         ],
         "declared": {
           "css": true,
@@ -3038,7 +3068,7 @@
         "recipe.admin.collection"
       ],
       "documentation_refs": [
-        "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:README.md"
+        "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:README.md"
       ],
       "example_refs": [],
       "id": "smart.close",
@@ -3047,10 +3077,10 @@
       "name": "close",
       "owner": "simai/ui-smart",
       "provenance": {
-        "commit": "548c11cd6ec071d171ca8da4fb5bc66c6d9552c0",
+        "commit": "c36ff294d1e0b1894e6f93ad658c9c846a7ced0b",
         "repository": "https://github.com/simai/ui-smart",
         "source_refs": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/close",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/close",
           "simai/ui@d813107a11873cf76fcd3bcddc2fa32df0cb1611:distr/rule/rule.json#name=cl-close"
         ],
         "tag": null
@@ -3068,10 +3098,10 @@
       ],
       "runtime": {
         "asset_paths": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/close/js/close.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/close/js/close.min.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/close/js/close.min.js.LICENSE.txt",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/close/template/default.js"
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/close/js/close.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/close/js/close.min.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/close/js/close.min.js.LICENSE.txt",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/close/template/default.js"
         ],
         "declared": {
           "css": false,
@@ -3089,7 +3119,7 @@
         "recipe.admin.collection"
       ],
       "documentation_refs": [
-        "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:README.md"
+        "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:README.md"
       ],
       "example_refs": [],
       "id": "smart.context-menu",
@@ -3098,10 +3128,10 @@
       "name": "context-menu",
       "owner": "simai/ui-smart",
       "provenance": {
-        "commit": "548c11cd6ec071d171ca8da4fb5bc66c6d9552c0",
+        "commit": "c36ff294d1e0b1894e6f93ad658c9c846a7ced0b",
         "repository": "https://github.com/simai/ui-smart",
         "source_refs": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/context-menu",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/context-menu",
           "simai/ui@d813107a11873cf76fcd3bcddc2fa32df0cb1611:distr/rule/rule.json#name=cl-context-menu"
         ],
         "tag": null
@@ -3120,10 +3150,10 @@
       ],
       "runtime": {
         "asset_paths": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/context-menu/js/context-menu.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/context-menu/js/context-menu.min.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/context-menu/js/context-menu.min.js.LICENSE.txt",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/context-menu/template/default.js"
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/context-menu/js/context-menu.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/context-menu/js/context-menu.min.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/context-menu/js/context-menu.min.js.LICENSE.txt",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/context-menu/template/default.js"
         ],
         "declared": {
           "css": false,
@@ -3139,7 +3169,7 @@
     {
       "curated_for": [],
       "documentation_refs": [
-        "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:README.md"
+        "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:README.md"
       ],
       "example_refs": [],
       "id": "smart.country-code",
@@ -3148,10 +3178,10 @@
       "name": "country-code",
       "owner": "simai/ui-smart",
       "provenance": {
-        "commit": "548c11cd6ec071d171ca8da4fb5bc66c6d9552c0",
+        "commit": "c36ff294d1e0b1894e6f93ad658c9c846a7ced0b",
         "repository": "https://github.com/simai/ui-smart",
         "source_refs": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/country-code",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/country-code",
           "simai/ui@d813107a11873cf76fcd3bcddc2fa32df0cb1611:distr/rule/rule.json#name=cl-country-code"
         ],
         "tag": null
@@ -3169,10 +3199,10 @@
       ],
       "runtime": {
         "asset_paths": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/country-code/js/country-code.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/country-code/js/country-code.min.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/country-code/js/country-code.min.js.LICENSE.txt",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/country-code/template/default.js"
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/country-code/js/country-code.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/country-code/js/country-code.min.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/country-code/js/country-code.min.js.LICENSE.txt",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/country-code/template/default.js"
         ],
         "declared": {
           "css": false,
@@ -3190,7 +3220,7 @@
         "recipe.admin.collection"
       ],
       "documentation_refs": [
-        "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:README.md"
+        "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:README.md"
       ],
       "example_refs": [],
       "id": "smart.data-view",
@@ -3199,10 +3229,10 @@
       "name": "table",
       "owner": "simai/ui-smart",
       "provenance": {
-        "commit": "548c11cd6ec071d171ca8da4fb5bc66c6d9552c0",
+        "commit": "c36ff294d1e0b1894e6f93ad658c9c846a7ced0b",
         "repository": "https://github.com/simai/ui-smart",
         "source_refs": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/table",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/table",
           "simai/ui@d813107a11873cf76fcd3bcddc2fa32df0cb1611:distr/rule/rule.json#name=cl-table"
         ],
         "tag": null
@@ -3231,14 +3261,14 @@
       ],
       "runtime": {
         "asset_paths": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/table/css/table.css",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/table/css/table.min.css",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/table/js/table.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/table/js/table.min.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/table/js/table.min.js.LICENSE.txt",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/table/template/default.css",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/table/template/default.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/table/template/link-cell-contract.js"
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/table/css/table.css",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/table/css/table.min.css",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/table/js/table.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/table/js/table.min.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/table/js/table.min.js.LICENSE.txt",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/table/template/default.css",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/table/template/default.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/table/template/link-cell-contract.js"
         ],
         "declared": {
           "css": true,
@@ -3256,7 +3286,7 @@
         "recipe.admin.collection"
       ],
       "documentation_refs": [
-        "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:README.md"
+        "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:README.md"
       ],
       "example_refs": [],
       "id": "smart.datepicker",
@@ -3265,10 +3295,10 @@
       "name": "datepicker",
       "owner": "simai/ui-smart",
       "provenance": {
-        "commit": "548c11cd6ec071d171ca8da4fb5bc66c6d9552c0",
+        "commit": "c36ff294d1e0b1894e6f93ad658c9c846a7ced0b",
         "repository": "https://github.com/simai/ui-smart",
         "source_refs": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/datepicker",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/datepicker",
           "simai/ui@d813107a11873cf76fcd3bcddc2fa32df0cb1611:distr/rule/rule.json#name=cl-datepicker"
         ],
         "tag": null
@@ -3289,10 +3319,10 @@
       ],
       "runtime": {
         "asset_paths": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/datepicker/js/datepicker.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/datepicker/js/datepicker.min.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/datepicker/js/datepicker.min.js.LICENSE.txt",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/datepicker/template/default.js"
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/datepicker/js/datepicker.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/datepicker/js/datepicker.min.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/datepicker/js/datepicker.min.js.LICENSE.txt",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/datepicker/template/default.js"
         ],
         "declared": {
           "css": false,
@@ -3308,7 +3338,7 @@
     {
       "curated_for": [],
       "documentation_refs": [
-        "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:README.md"
+        "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:README.md"
       ],
       "example_refs": [],
       "id": "smart.download-file",
@@ -3317,10 +3347,10 @@
       "name": "download-file",
       "owner": "simai/ui-smart",
       "provenance": {
-        "commit": "548c11cd6ec071d171ca8da4fb5bc66c6d9552c0",
+        "commit": "c36ff294d1e0b1894e6f93ad658c9c846a7ced0b",
         "repository": "https://github.com/simai/ui-smart",
         "source_refs": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/download-file",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/download-file",
           "simai/ui@d813107a11873cf76fcd3bcddc2fa32df0cb1611:distr/rule/rule.json#name=cl-download-file"
         ],
         "tag": null
@@ -3339,10 +3369,10 @@
       ],
       "runtime": {
         "asset_paths": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/download-file/js/download-file.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/download-file/js/download-file.min.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/download-file/js/download-file.min.js.LICENSE.txt",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/download-file/template/default.js"
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/download-file/js/download-file.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/download-file/js/download-file.min.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/download-file/js/download-file.min.js.LICENSE.txt",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/download-file/template/default.js"
         ],
         "declared": {
           "css": false,
@@ -3358,7 +3388,7 @@
     {
       "curated_for": [],
       "documentation_refs": [
-        "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:README.md"
+        "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:README.md"
       ],
       "example_refs": [],
       "id": "smart.drawer",
@@ -3367,10 +3397,10 @@
       "name": "drawer",
       "owner": "simai/ui-smart",
       "provenance": {
-        "commit": "548c11cd6ec071d171ca8da4fb5bc66c6d9552c0",
+        "commit": "c36ff294d1e0b1894e6f93ad658c9c846a7ced0b",
         "repository": "https://github.com/simai/ui-smart",
         "source_refs": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/drawer",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/drawer",
           "simai/ui@d813107a11873cf76fcd3bcddc2fa32df0cb1611:distr/rule/rule.json#name=cl-drawer"
         ],
         "tag": null
@@ -3389,11 +3419,11 @@
       ],
       "runtime": {
         "asset_paths": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/drawer/css/drawer.css",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/drawer/css/drawer.min.css",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/drawer/js/drawer.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/drawer/js/drawer.min.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/drawer/js/drawer.min.js.LICENSE.txt"
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/drawer/css/drawer.css",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/drawer/css/drawer.min.css",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/drawer/js/drawer.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/drawer/js/drawer.min.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/drawer/js/drawer.min.js.LICENSE.txt"
         ],
         "declared": {
           "css": true,
@@ -3411,7 +3441,7 @@
         "recipe.admin.collection"
       ],
       "documentation_refs": [
-        "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:README.md"
+        "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:README.md"
       ],
       "example_refs": [],
       "id": "smart.dropdown",
@@ -3420,10 +3450,10 @@
       "name": "dropdown",
       "owner": "simai/ui-smart",
       "provenance": {
-        "commit": "548c11cd6ec071d171ca8da4fb5bc66c6d9552c0",
+        "commit": "c36ff294d1e0b1894e6f93ad658c9c846a7ced0b",
         "repository": "https://github.com/simai/ui-smart",
         "source_refs": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/dropdown",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/dropdown",
           "simai/ui@d813107a11873cf76fcd3bcddc2fa32df0cb1611:distr/rule/rule.json#name=cl-dropdown"
         ],
         "tag": null
@@ -3443,10 +3473,10 @@
       ],
       "runtime": {
         "asset_paths": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/dropdown/js/dropdown.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/dropdown/js/dropdown.min.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/dropdown/js/dropdown.min.js.LICENSE.txt",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/dropdown/template/default.js"
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/dropdown/js/dropdown.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/dropdown/js/dropdown.min.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/dropdown/js/dropdown.min.js.LICENSE.txt",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/dropdown/template/default.js"
         ],
         "declared": {
           "css": false,
@@ -3462,7 +3492,7 @@
     {
       "curated_for": [],
       "documentation_refs": [
-        "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:README.md"
+        "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:README.md"
       ],
       "example_refs": [],
       "id": "smart.file-preview",
@@ -3471,10 +3501,10 @@
       "name": "file-preview",
       "owner": "simai/ui-smart",
       "provenance": {
-        "commit": "548c11cd6ec071d171ca8da4fb5bc66c6d9552c0",
+        "commit": "c36ff294d1e0b1894e6f93ad658c9c846a7ced0b",
         "repository": "https://github.com/simai/ui-smart",
         "source_refs": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/file-preview",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/file-preview",
           "simai/ui@d813107a11873cf76fcd3bcddc2fa32df0cb1611:distr/rule/rule.json#name=cl-file-preview"
         ],
         "tag": null
@@ -3494,10 +3524,10 @@
       ],
       "runtime": {
         "asset_paths": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/file-preview/js/file-preview.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/file-preview/js/file-preview.min.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/file-preview/js/file-preview.min.js.LICENSE.txt",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/file-preview/template/default.js"
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/file-preview/js/file-preview.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/file-preview/js/file-preview.min.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/file-preview/js/file-preview.min.js.LICENSE.txt",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/file-preview/template/default.js"
         ],
         "declared": {
           "css": false,
@@ -3513,7 +3543,7 @@
     {
       "curated_for": [],
       "documentation_refs": [
-        "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:README.md"
+        "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:README.md"
       ],
       "example_refs": [],
       "id": "smart.file-upload",
@@ -3522,10 +3552,10 @@
       "name": "file-upload",
       "owner": "simai/ui-smart",
       "provenance": {
-        "commit": "548c11cd6ec071d171ca8da4fb5bc66c6d9552c0",
+        "commit": "c36ff294d1e0b1894e6f93ad658c9c846a7ced0b",
         "repository": "https://github.com/simai/ui-smart",
         "source_refs": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/file-upload",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/file-upload",
           "simai/ui@d813107a11873cf76fcd3bcddc2fa32df0cb1611:distr/rule/rule.json#name=cl-file-upload"
         ],
         "tag": null
@@ -3546,10 +3576,10 @@
       ],
       "runtime": {
         "asset_paths": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/file-upload/js/file-upload.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/file-upload/js/file-upload.min.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/file-upload/js/file-upload.min.js.LICENSE.txt",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/file-upload/template/default.js"
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/file-upload/js/file-upload.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/file-upload/js/file-upload.min.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/file-upload/js/file-upload.min.js.LICENSE.txt",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/file-upload/template/default.js"
         ],
         "declared": {
           "css": false,
@@ -3565,7 +3595,7 @@
     {
       "curated_for": [],
       "documentation_refs": [
-        "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:README.md"
+        "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:README.md"
       ],
       "example_refs": [],
       "id": "smart.gallery",
@@ -3574,10 +3604,10 @@
       "name": "gallery",
       "owner": "simai/ui-smart",
       "provenance": {
-        "commit": "548c11cd6ec071d171ca8da4fb5bc66c6d9552c0",
+        "commit": "c36ff294d1e0b1894e6f93ad658c9c846a7ced0b",
         "repository": "https://github.com/simai/ui-smart",
         "source_refs": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/gallery",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/gallery",
           "simai/ui@d813107a11873cf76fcd3bcddc2fa32df0cb1611:distr/rule/rule.json#name=cl-gallery"
         ],
         "tag": null
@@ -3596,13 +3626,13 @@
       ],
       "runtime": {
         "asset_paths": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/gallery/css/gallery.css",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/gallery/css/gallery.min.css",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/gallery/js/gallery.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/gallery/js/gallery.min.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/gallery/js/gallery.min.js.LICENSE.txt",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/gallery/template/default.css",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/gallery/template/default.js"
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/gallery/css/gallery.css",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/gallery/css/gallery.min.css",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/gallery/js/gallery.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/gallery/js/gallery.min.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/gallery/js/gallery.min.js.LICENSE.txt",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/gallery/template/default.css",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/gallery/template/default.js"
         ],
         "declared": {
           "css": true,
@@ -3620,7 +3650,7 @@
         "recipe.admin.collection"
       ],
       "documentation_refs": [
-        "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:README.md"
+        "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:README.md"
       ],
       "example_refs": [],
       "id": "smart.icon-buttons",
@@ -3629,10 +3659,10 @@
       "name": "icon-buttons",
       "owner": "simai/ui-smart",
       "provenance": {
-        "commit": "548c11cd6ec071d171ca8da4fb5bc66c6d9552c0",
+        "commit": "c36ff294d1e0b1894e6f93ad658c9c846a7ced0b",
         "repository": "https://github.com/simai/ui-smart",
         "source_refs": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/icon-buttons",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/icon-buttons",
           "simai/ui@d813107a11873cf76fcd3bcddc2fa32df0cb1611:distr/rule/rule.json#name=cl-icon-buttons"
         ],
         "tag": null
@@ -3653,13 +3683,13 @@
       ],
       "runtime": {
         "asset_paths": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/icon-buttons/css/icon-buttons.css",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/icon-buttons/css/icon-buttons.min.css",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/icon-buttons/js/icon-buttons.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/icon-buttons/js/icon-buttons.min.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/icon-buttons/js/icon-buttons.min.js.LICENSE.txt",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/icon-buttons/template/default.css",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/icon-buttons/template/default.js"
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/icon-buttons/css/icon-buttons.css",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/icon-buttons/css/icon-buttons.min.css",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/icon-buttons/js/icon-buttons.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/icon-buttons/js/icon-buttons.min.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/icon-buttons/js/icon-buttons.min.js.LICENSE.txt",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/icon-buttons/template/default.css",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/icon-buttons/template/default.js"
         ],
         "declared": {
           "css": true,
@@ -3677,7 +3707,7 @@
         "recipe.admin.collection"
       ],
       "documentation_refs": [
-        "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:README.md"
+        "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:README.md"
       ],
       "example_refs": [],
       "id": "smart.icons",
@@ -3686,10 +3716,10 @@
       "name": "icons",
       "owner": "simai/ui-smart",
       "provenance": {
-        "commit": "548c11cd6ec071d171ca8da4fb5bc66c6d9552c0",
+        "commit": "c36ff294d1e0b1894e6f93ad658c9c846a7ced0b",
         "repository": "https://github.com/simai/ui-smart",
         "source_refs": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/icons",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/icons",
           "simai/ui@d813107a11873cf76fcd3bcddc2fa32df0cb1611:distr/rule/rule.json#name=cl-icons"
         ],
         "tag": null
@@ -3707,10 +3737,10 @@
       ],
       "runtime": {
         "asset_paths": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/icons/js/icons.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/icons/js/icons.min.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/icons/js/icons.min.js.LICENSE.txt",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/icons/template/default.js"
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/icons/js/icons.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/icons/js/icons.min.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/icons/js/icons.min.js.LICENSE.txt",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/icons/template/default.js"
         ],
         "declared": {
           "css": false,
@@ -3728,7 +3758,7 @@
         "recipe.admin.collection"
       ],
       "documentation_refs": [
-        "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:README.md"
+        "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:README.md"
       ],
       "example_refs": [],
       "id": "smart.inputs",
@@ -3737,10 +3767,10 @@
       "name": "inputs",
       "owner": "simai/ui-smart",
       "provenance": {
-        "commit": "548c11cd6ec071d171ca8da4fb5bc66c6d9552c0",
+        "commit": "c36ff294d1e0b1894e6f93ad658c9c846a7ced0b",
         "repository": "https://github.com/simai/ui-smart",
         "source_refs": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/inputs",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/inputs",
           "simai/ui@d813107a11873cf76fcd3bcddc2fa32df0cb1611:distr/rule/rule.json#name=cl-inputs"
         ],
         "tag": null
@@ -3758,13 +3788,13 @@
       ],
       "runtime": {
         "asset_paths": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/inputs/css/inputs.css",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/inputs/css/inputs.min.css",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/inputs/js/inputs.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/inputs/js/inputs.min.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/inputs/js/inputs.min.js.LICENSE.txt",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/inputs/template/default.css",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/inputs/template/default.js"
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/inputs/css/inputs.css",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/inputs/css/inputs.min.css",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/inputs/js/inputs.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/inputs/js/inputs.min.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/inputs/js/inputs.min.js.LICENSE.txt",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/inputs/template/default.css",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/inputs/template/default.js"
         ],
         "declared": {
           "css": true,
@@ -3780,7 +3810,7 @@
     {
       "curated_for": [],
       "documentation_refs": [
-        "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:README.md"
+        "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:README.md"
       ],
       "example_refs": [],
       "id": "smart.list-item",
@@ -3789,10 +3819,10 @@
       "name": "list-item",
       "owner": "simai/ui-smart",
       "provenance": {
-        "commit": "548c11cd6ec071d171ca8da4fb5bc66c6d9552c0",
+        "commit": "c36ff294d1e0b1894e6f93ad658c9c846a7ced0b",
         "repository": "https://github.com/simai/ui-smart",
         "source_refs": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/list-item",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/list-item",
           "simai/ui@d813107a11873cf76fcd3bcddc2fa32df0cb1611:distr/rule/rule.json#name=cl-list-item"
         ],
         "tag": null
@@ -3814,10 +3844,10 @@
       ],
       "runtime": {
         "asset_paths": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/list-item/js/list-item.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/list-item/js/list-item.min.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/list-item/js/list-item.min.js.LICENSE.txt",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/list-item/template/default.js"
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/list-item/js/list-item.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/list-item/js/list-item.min.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/list-item/js/list-item.min.js.LICENSE.txt",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/list-item/template/default.js"
         ],
         "declared": {
           "css": false,
@@ -3833,7 +3863,7 @@
     {
       "curated_for": [],
       "documentation_refs": [
-        "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:README.md"
+        "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:README.md"
       ],
       "example_refs": [],
       "id": "smart.modal",
@@ -3842,10 +3872,10 @@
       "name": "modal",
       "owner": "simai/ui-smart",
       "provenance": {
-        "commit": "548c11cd6ec071d171ca8da4fb5bc66c6d9552c0",
+        "commit": "c36ff294d1e0b1894e6f93ad658c9c846a7ced0b",
         "repository": "https://github.com/simai/ui-smart",
         "source_refs": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/modal",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/modal",
           "simai/ui@d813107a11873cf76fcd3bcddc2fa32df0cb1611:distr/rule/rule.json#name=cl-modal"
         ],
         "tag": null
@@ -3864,10 +3894,10 @@
       ],
       "runtime": {
         "asset_paths": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/modal/js/modal.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/modal/js/modal.min.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/modal/js/modal.min.js.LICENSE.txt",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/modal/template/default.js"
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/modal/js/modal.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/modal/js/modal.min.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/modal/js/modal.min.js.LICENSE.txt",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/modal/template/default.js"
         ],
         "declared": {
           "css": false,
@@ -3885,7 +3915,7 @@
         "recipe.admin.collection"
       ],
       "documentation_refs": [
-        "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:README.md"
+        "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:README.md"
       ],
       "example_refs": [],
       "id": "smart.pagination",
@@ -3894,10 +3924,10 @@
       "name": "pagination",
       "owner": "simai/ui-smart",
       "provenance": {
-        "commit": "548c11cd6ec071d171ca8da4fb5bc66c6d9552c0",
+        "commit": "c36ff294d1e0b1894e6f93ad658c9c846a7ced0b",
         "repository": "https://github.com/simai/ui-smart",
         "source_refs": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/pagination",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/pagination",
           "simai/ui@d813107a11873cf76fcd3bcddc2fa32df0cb1611:distr/rule/rule.json#name=cl-pagination"
         ],
         "tag": null
@@ -3915,10 +3945,10 @@
       ],
       "runtime": {
         "asset_paths": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/pagination/js/pagination.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/pagination/js/pagination.min.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/pagination/js/pagination.min.js.LICENSE.txt",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/pagination/template/default.js"
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/pagination/js/pagination.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/pagination/js/pagination.min.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/pagination/js/pagination.min.js.LICENSE.txt",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/pagination/template/default.js"
         ],
         "declared": {
           "css": false,
@@ -3934,7 +3964,7 @@
     {
       "curated_for": [],
       "documentation_refs": [
-        "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:README.md"
+        "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:README.md"
       ],
       "example_refs": [],
       "id": "smart.progress-bar",
@@ -3943,10 +3973,10 @@
       "name": "progress-bar",
       "owner": "simai/ui-smart",
       "provenance": {
-        "commit": "548c11cd6ec071d171ca8da4fb5bc66c6d9552c0",
+        "commit": "c36ff294d1e0b1894e6f93ad658c9c846a7ced0b",
         "repository": "https://github.com/simai/ui-smart",
         "source_refs": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/progress-bar",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/progress-bar",
           "simai/ui@d813107a11873cf76fcd3bcddc2fa32df0cb1611:distr/rule/rule.json#name=cl-progress-bar"
         ],
         "tag": null
@@ -3964,10 +3994,10 @@
       ],
       "runtime": {
         "asset_paths": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/progress-bar/js/progress-bar.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/progress-bar/js/progress-bar.min.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/progress-bar/js/progress-bar.min.js.LICENSE.txt",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/progress-bar/template/default.js"
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/progress-bar/js/progress-bar.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/progress-bar/js/progress-bar.min.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/progress-bar/js/progress-bar.min.js.LICENSE.txt",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/progress-bar/template/default.js"
         ],
         "declared": {
           "css": false,
@@ -3983,7 +4013,7 @@
     {
       "curated_for": [],
       "documentation_refs": [
-        "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:README.md"
+        "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:README.md"
       ],
       "example_refs": [],
       "id": "smart.progress-scale",
@@ -3992,10 +4022,10 @@
       "name": "progress-scale",
       "owner": "simai/ui-smart",
       "provenance": {
-        "commit": "548c11cd6ec071d171ca8da4fb5bc66c6d9552c0",
+        "commit": "c36ff294d1e0b1894e6f93ad658c9c846a7ced0b",
         "repository": "https://github.com/simai/ui-smart",
         "source_refs": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/progress-scale",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/progress-scale",
           "simai/ui@d813107a11873cf76fcd3bcddc2fa32df0cb1611:distr/rule/rule.json#name=cl-progress-scale"
         ],
         "tag": null
@@ -4013,10 +4043,10 @@
       ],
       "runtime": {
         "asset_paths": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/progress-scale/js/progress-scale.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/progress-scale/js/progress-scale.min.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/progress-scale/js/progress-scale.min.js.LICENSE.txt",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/progress-scale/template/default.js"
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/progress-scale/js/progress-scale.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/progress-scale/js/progress-scale.min.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/progress-scale/js/progress-scale.min.js.LICENSE.txt",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/progress-scale/template/default.js"
         ],
         "declared": {
           "css": false,
@@ -4032,7 +4062,7 @@
     {
       "curated_for": [],
       "documentation_refs": [
-        "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:README.md"
+        "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:README.md"
       ],
       "example_refs": [],
       "id": "smart.radio",
@@ -4041,10 +4071,10 @@
       "name": "radio",
       "owner": "simai/ui-smart",
       "provenance": {
-        "commit": "548c11cd6ec071d171ca8da4fb5bc66c6d9552c0",
+        "commit": "c36ff294d1e0b1894e6f93ad658c9c846a7ced0b",
         "repository": "https://github.com/simai/ui-smart",
         "source_refs": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/radio",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/radio",
           "simai/ui@d813107a11873cf76fcd3bcddc2fa32df0cb1611:distr/rule/rule.json#name=cl-radio"
         ],
         "tag": null
@@ -4063,10 +4093,10 @@
       ],
       "runtime": {
         "asset_paths": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/radio/js/radio.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/radio/js/radio.min.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/radio/js/radio.min.js.LICENSE.txt",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/radio/template/default.js"
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/radio/js/radio.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/radio/js/radio.min.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/radio/js/radio.min.js.LICENSE.txt",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/radio/template/default.js"
         ],
         "declared": {
           "css": false,
@@ -4082,7 +4112,7 @@
     {
       "curated_for": [],
       "documentation_refs": [
-        "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:README.md"
+        "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:README.md"
       ],
       "example_refs": [],
       "id": "smart.range-slider",
@@ -4091,10 +4121,10 @@
       "name": "range-slider",
       "owner": "simai/ui-smart",
       "provenance": {
-        "commit": "548c11cd6ec071d171ca8da4fb5bc66c6d9552c0",
+        "commit": "c36ff294d1e0b1894e6f93ad658c9c846a7ced0b",
         "repository": "https://github.com/simai/ui-smart",
         "source_refs": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/range-slider",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/range-slider",
           "simai/ui@d813107a11873cf76fcd3bcddc2fa32df0cb1611:distr/rule/rule.json#name=cl-range-slider"
         ],
         "tag": null
@@ -4112,10 +4142,10 @@
       ],
       "runtime": {
         "asset_paths": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/range-slider/js/range-slider.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/range-slider/js/range-slider.min.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/range-slider/js/range-slider.min.js.LICENSE.txt",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/range-slider/template/default.js"
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/range-slider/js/range-slider.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/range-slider/js/range-slider.min.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/range-slider/js/range-slider.min.js.LICENSE.txt",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/range-slider/template/default.js"
         ],
         "declared": {
           "css": false,
@@ -4131,7 +4161,7 @@
     {
       "curated_for": [],
       "documentation_refs": [
-        "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:README.md"
+        "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:README.md"
       ],
       "example_refs": [],
       "id": "smart.reference-link",
@@ -4140,10 +4170,10 @@
       "name": "reference-link",
       "owner": "simai/ui-smart",
       "provenance": {
-        "commit": "548c11cd6ec071d171ca8da4fb5bc66c6d9552c0",
+        "commit": "c36ff294d1e0b1894e6f93ad658c9c846a7ced0b",
         "repository": "https://github.com/simai/ui-smart",
         "source_refs": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/reference-link",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/reference-link",
           "simai/ui@d813107a11873cf76fcd3bcddc2fa32df0cb1611:distr/rule/rule.json#name=cl-reference-link"
         ],
         "tag": null
@@ -4162,10 +4192,10 @@
       ],
       "runtime": {
         "asset_paths": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/reference-link/js/reference-link.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/reference-link/js/reference-link.min.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/reference-link/js/reference-link.min.js.LICENSE.txt",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/reference-link/template/default.js"
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/reference-link/js/reference-link.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/reference-link/js/reference-link.min.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/reference-link/js/reference-link.min.js.LICENSE.txt",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/reference-link/template/default.js"
         ],
         "declared": {
           "css": false,
@@ -4181,7 +4211,7 @@
     {
       "curated_for": [],
       "documentation_refs": [
-        "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:README.md"
+        "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:README.md"
       ],
       "example_refs": [],
       "id": "smart.skeleton",
@@ -4190,10 +4220,10 @@
       "name": "skeleton",
       "owner": "simai/ui-smart",
       "provenance": {
-        "commit": "548c11cd6ec071d171ca8da4fb5bc66c6d9552c0",
+        "commit": "c36ff294d1e0b1894e6f93ad658c9c846a7ced0b",
         "repository": "https://github.com/simai/ui-smart",
         "source_refs": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/skeleton",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/skeleton",
           "simai/ui@d813107a11873cf76fcd3bcddc2fa32df0cb1611:distr/rule/rule.json#name=cl-skeleton"
         ],
         "tag": null
@@ -4211,10 +4241,10 @@
       ],
       "runtime": {
         "asset_paths": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/skeleton/js/skeleton.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/skeleton/js/skeleton.min.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/skeleton/js/skeleton.min.js.LICENSE.txt",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/skeleton/template/default.js"
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/skeleton/js/skeleton.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/skeleton/js/skeleton.min.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/skeleton/js/skeleton.min.js.LICENSE.txt",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/skeleton/template/default.js"
         ],
         "declared": {
           "css": false,
@@ -4230,7 +4260,7 @@
     {
       "curated_for": [],
       "documentation_refs": [
-        "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:README.md"
+        "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:README.md"
       ],
       "example_refs": [],
       "id": "smart.slider",
@@ -4239,10 +4269,10 @@
       "name": "slider",
       "owner": "simai/ui-smart",
       "provenance": {
-        "commit": "548c11cd6ec071d171ca8da4fb5bc66c6d9552c0",
+        "commit": "c36ff294d1e0b1894e6f93ad658c9c846a7ced0b",
         "repository": "https://github.com/simai/ui-smart",
         "source_refs": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/slider",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/slider",
           "simai/ui@d813107a11873cf76fcd3bcddc2fa32df0cb1611:distr/rule/rule.json#name=cl-slider"
         ],
         "tag": null
@@ -4261,11 +4291,11 @@
       ],
       "runtime": {
         "asset_paths": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/slider/js/slider.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/slider/js/slider.min.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/slider/js/slider.min.js.LICENSE.txt",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/slider/template/default/index.html",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/slider/template/default.js"
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/slider/js/slider.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/slider/js/slider.min.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/slider/js/slider.min.js.LICENSE.txt",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/slider/template/default/index.html",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/slider/template/default.js"
         ],
         "declared": {
           "css": false,
@@ -4283,7 +4313,7 @@
         "recipe.admin.collection"
       ],
       "documentation_refs": [
-        "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:README.md"
+        "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:README.md"
       ],
       "example_refs": [],
       "id": "smart.spinner",
@@ -4292,10 +4322,10 @@
       "name": "spinner",
       "owner": "simai/ui-smart",
       "provenance": {
-        "commit": "548c11cd6ec071d171ca8da4fb5bc66c6d9552c0",
+        "commit": "c36ff294d1e0b1894e6f93ad658c9c846a7ced0b",
         "repository": "https://github.com/simai/ui-smart",
         "source_refs": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/spinner",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/spinner",
           "simai/ui@d813107a11873cf76fcd3bcddc2fa32df0cb1611:distr/rule/rule.json#name=cl-spinner"
         ],
         "tag": null
@@ -4313,10 +4343,10 @@
       ],
       "runtime": {
         "asset_paths": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/spinner/js/spinner.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/spinner/js/spinner.min.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/spinner/js/spinner.min.js.LICENSE.txt",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/spinner/template/default.js"
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/spinner/js/spinner.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/spinner/js/spinner.min.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/spinner/js/spinner.min.js.LICENSE.txt",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/spinner/template/default.js"
         ],
         "declared": {
           "css": false,
@@ -4332,7 +4362,7 @@
     {
       "curated_for": [],
       "documentation_refs": [
-        "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:README.md"
+        "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:README.md"
       ],
       "example_refs": [],
       "id": "smart.steps",
@@ -4341,10 +4371,10 @@
       "name": "steps",
       "owner": "simai/ui-smart",
       "provenance": {
-        "commit": "548c11cd6ec071d171ca8da4fb5bc66c6d9552c0",
+        "commit": "c36ff294d1e0b1894e6f93ad658c9c846a7ced0b",
         "repository": "https://github.com/simai/ui-smart",
         "source_refs": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/steps",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/steps",
           "simai/ui@d813107a11873cf76fcd3bcddc2fa32df0cb1611:distr/rule/rule.json#name=cl-steps"
         ],
         "tag": null
@@ -4363,10 +4393,10 @@
       ],
       "runtime": {
         "asset_paths": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/steps/js/steps.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/steps/js/steps.min.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/steps/js/steps.min.js.LICENSE.txt",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/steps/template/default.js"
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/steps/js/steps.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/steps/js/steps.min.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/steps/js/steps.min.js.LICENSE.txt",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/steps/template/default.js"
         ],
         "declared": {
           "css": false,
@@ -4382,7 +4412,7 @@
     {
       "curated_for": [],
       "documentation_refs": [
-        "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:README.md"
+        "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:README.md"
       ],
       "example_refs": [],
       "id": "smart.switch",
@@ -4391,10 +4421,10 @@
       "name": "switch",
       "owner": "simai/ui-smart",
       "provenance": {
-        "commit": "548c11cd6ec071d171ca8da4fb5bc66c6d9552c0",
+        "commit": "c36ff294d1e0b1894e6f93ad658c9c846a7ced0b",
         "repository": "https://github.com/simai/ui-smart",
         "source_refs": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/switch",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/switch",
           "simai/ui@d813107a11873cf76fcd3bcddc2fa32df0cb1611:distr/rule/rule.json#name=cl-switch"
         ],
         "tag": null
@@ -4413,10 +4443,10 @@
       ],
       "runtime": {
         "asset_paths": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/switch/js/switch.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/switch/js/switch.min.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/switch/js/switch.min.js.LICENSE.txt",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/switch/template/default.js"
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/switch/js/switch.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/switch/js/switch.min.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/switch/js/switch.min.js.LICENSE.txt",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/switch/template/default.js"
         ],
         "declared": {
           "css": false,
@@ -4434,7 +4464,7 @@
         "recipe.admin.collection"
       ],
       "documentation_refs": [
-        "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:README.md"
+        "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:README.md"
       ],
       "example_refs": [],
       "id": "smart.tabs",
@@ -4443,10 +4473,10 @@
       "name": "tabs",
       "owner": "simai/ui-smart",
       "provenance": {
-        "commit": "548c11cd6ec071d171ca8da4fb5bc66c6d9552c0",
+        "commit": "c36ff294d1e0b1894e6f93ad658c9c846a7ced0b",
         "repository": "https://github.com/simai/ui-smart",
         "source_refs": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/tabs",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/tabs",
           "simai/ui@d813107a11873cf76fcd3bcddc2fa32df0cb1611:distr/rule/rule.json#name=cl-tabs"
         ],
         "tag": null
@@ -4466,13 +4496,13 @@
       ],
       "runtime": {
         "asset_paths": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/tabs/css/tabs.css",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/tabs/css/tabs.min.css",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/tabs/js/tabs.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/tabs/js/tabs.min.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/tabs/js/tabs.min.js.LICENSE.txt",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/tabs/template/default.css",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/tabs/template/default.js"
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/tabs/css/tabs.css",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/tabs/css/tabs.min.css",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/tabs/js/tabs.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/tabs/js/tabs.min.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/tabs/js/tabs.min.js.LICENSE.txt",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/tabs/template/default.css",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/tabs/template/default.js"
         ],
         "declared": {
           "css": false,
@@ -4490,7 +4520,7 @@
         "recipe.admin.collection"
       ],
       "documentation_refs": [
-        "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:README.md"
+        "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:README.md"
       ],
       "example_refs": [],
       "id": "smart.tags",
@@ -4499,10 +4529,10 @@
       "name": "tags",
       "owner": "simai/ui-smart",
       "provenance": {
-        "commit": "548c11cd6ec071d171ca8da4fb5bc66c6d9552c0",
+        "commit": "c36ff294d1e0b1894e6f93ad658c9c846a7ced0b",
         "repository": "https://github.com/simai/ui-smart",
         "source_refs": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/tags",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/tags",
           "simai/ui@d813107a11873cf76fcd3bcddc2fa32df0cb1611:distr/rule/rule.json#name=cl-tags"
         ],
         "tag": null
@@ -4523,13 +4553,13 @@
       ],
       "runtime": {
         "asset_paths": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/tags/css/tags.css",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/tags/css/tags.min.css",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/tags/js/tags.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/tags/js/tags.min.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/tags/js/tags.min.js.LICENSE.txt",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/tags/template/default.css",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/tags/template/default.js"
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/tags/css/tags.css",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/tags/css/tags.min.css",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/tags/js/tags.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/tags/js/tags.min.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/tags/js/tags.min.js.LICENSE.txt",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/tags/template/default.css",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/tags/template/default.js"
         ],
         "declared": {
           "css": true,
@@ -4545,7 +4575,7 @@
     {
       "curated_for": [],
       "documentation_refs": [
-        "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:README.md"
+        "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:README.md"
       ],
       "example_refs": [],
       "id": "smart.textarea",
@@ -4554,10 +4584,10 @@
       "name": "textarea",
       "owner": "simai/ui-smart",
       "provenance": {
-        "commit": "548c11cd6ec071d171ca8da4fb5bc66c6d9552c0",
+        "commit": "c36ff294d1e0b1894e6f93ad658c9c846a7ced0b",
         "repository": "https://github.com/simai/ui-smart",
         "source_refs": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/textarea",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/textarea",
           "simai/ui@d813107a11873cf76fcd3bcddc2fa32df0cb1611:distr/rule/rule.json#name=cl-textarea"
         ],
         "tag": null
@@ -4575,10 +4605,10 @@
       ],
       "runtime": {
         "asset_paths": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/textarea/js/textarea.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/textarea/js/textarea.min.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/textarea/js/textarea.min.js.LICENSE.txt",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/textarea/template/default.js"
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/textarea/js/textarea.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/textarea/js/textarea.min.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/textarea/js/textarea.min.js.LICENSE.txt",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/textarea/template/default.js"
         ],
         "declared": {
           "css": false,
@@ -4594,7 +4624,7 @@
     {
       "curated_for": [],
       "documentation_refs": [
-        "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:README.md"
+        "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:README.md"
       ],
       "example_refs": [],
       "id": "smart.toast",
@@ -4603,10 +4633,10 @@
       "name": "toast",
       "owner": "simai/ui-smart",
       "provenance": {
-        "commit": "548c11cd6ec071d171ca8da4fb5bc66c6d9552c0",
+        "commit": "c36ff294d1e0b1894e6f93ad658c9c846a7ced0b",
         "repository": "https://github.com/simai/ui-smart",
         "source_refs": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/toast",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/toast",
           "simai/ui@d813107a11873cf76fcd3bcddc2fa32df0cb1611:distr/rule/rule.json#name=cl-toast"
         ],
         "tag": null
@@ -4628,10 +4658,10 @@
       ],
       "runtime": {
         "asset_paths": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/toast/js/toast.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/toast/js/toast.min.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/toast/js/toast.min.js.LICENSE.txt",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/toast/template/default.js"
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/toast/js/toast.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/toast/js/toast.min.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/toast/js/toast.min.js.LICENSE.txt",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/toast/template/default.js"
         ],
         "declared": {
           "css": false,
@@ -4647,7 +4677,7 @@
     {
       "curated_for": [],
       "documentation_refs": [
-        "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:README.md"
+        "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:README.md"
       ],
       "example_refs": [],
       "id": "smart.toggle",
@@ -4656,10 +4686,10 @@
       "name": "toggle",
       "owner": "simai/ui-smart",
       "provenance": {
-        "commit": "548c11cd6ec071d171ca8da4fb5bc66c6d9552c0",
+        "commit": "c36ff294d1e0b1894e6f93ad658c9c846a7ced0b",
         "repository": "https://github.com/simai/ui-smart",
         "source_refs": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/toggle",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/toggle",
           "simai/ui@d813107a11873cf76fcd3bcddc2fa32df0cb1611:distr/rule/rule.json#name=cl-toggle"
         ],
         "tag": null
@@ -4678,11 +4708,11 @@
       ],
       "runtime": {
         "asset_paths": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/toggle/js/toggle.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/toggle/js/toggle.min.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/toggle/js/toggle.min.js.LICENSE.txt",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/toggle/template/default/index.html",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/toggle/template/default.js"
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/toggle/js/toggle.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/toggle/js/toggle.min.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/toggle/js/toggle.min.js.LICENSE.txt",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/toggle/template/default/index.html",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/toggle/template/default.js"
         ],
         "declared": {
           "css": false,
@@ -4698,7 +4728,7 @@
     {
       "curated_for": [],
       "documentation_refs": [
-        "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:README.md"
+        "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:README.md"
       ],
       "example_refs": [],
       "id": "smart.tooltip",
@@ -4707,10 +4737,10 @@
       "name": "tooltip",
       "owner": "simai/ui-smart",
       "provenance": {
-        "commit": "548c11cd6ec071d171ca8da4fb5bc66c6d9552c0",
+        "commit": "c36ff294d1e0b1894e6f93ad658c9c846a7ced0b",
         "repository": "https://github.com/simai/ui-smart",
         "source_refs": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/tooltip",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/tooltip",
           "simai/ui@d813107a11873cf76fcd3bcddc2fa32df0cb1611:distr/rule/rule.json#name=cl-tooltip"
         ],
         "tag": null
@@ -4728,10 +4758,10 @@
       ],
       "runtime": {
         "asset_paths": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/tooltip/js/tooltip.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/tooltip/js/tooltip.min.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/tooltip/js/tooltip.min.js.LICENSE.txt",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/tooltip/template/default.js"
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/tooltip/js/tooltip.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/tooltip/js/tooltip.min.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/tooltip/js/tooltip.min.js.LICENSE.txt",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/tooltip/template/default.js"
         ],
         "declared": {
           "css": false,
@@ -4747,7 +4777,7 @@
     {
       "curated_for": [],
       "documentation_refs": [
-        "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:README.md"
+        "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:README.md"
       ],
       "example_refs": [],
       "id": "smart.tree",
@@ -4756,10 +4786,10 @@
       "name": "tree",
       "owner": "simai/ui-smart",
       "provenance": {
-        "commit": "548c11cd6ec071d171ca8da4fb5bc66c6d9552c0",
+        "commit": "c36ff294d1e0b1894e6f93ad658c9c846a7ced0b",
         "repository": "https://github.com/simai/ui-smart",
         "source_refs": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/tree",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/tree",
           "simai/ui@d813107a11873cf76fcd3bcddc2fa32df0cb1611:distr/rule/rule.json#name=cl-tree"
         ],
         "tag": null
@@ -4777,13 +4807,13 @@
       ],
       "runtime": {
         "asset_paths": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/tree/css/tree.css",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/tree/css/tree.min.css",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/tree/js/tree.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/tree/js/tree.min.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/tree/js/tree.min.js.LICENSE.txt",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/tree/template/default.css",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/tree/template/default.js"
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/tree/css/tree.css",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/tree/css/tree.min.css",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/tree/js/tree.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/tree/js/tree.min.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/tree/js/tree.min.js.LICENSE.txt",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/tree/template/default.css",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/tree/template/default.js"
         ],
         "declared": {
           "css": true,
@@ -4799,7 +4829,7 @@
     {
       "curated_for": [],
       "documentation_refs": [
-        "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:README.md"
+        "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:README.md"
       ],
       "example_refs": [],
       "id": "smart.tree-item",
@@ -4808,10 +4838,10 @@
       "name": "tree-item",
       "owner": "simai/ui-smart",
       "provenance": {
-        "commit": "548c11cd6ec071d171ca8da4fb5bc66c6d9552c0",
+        "commit": "c36ff294d1e0b1894e6f93ad658c9c846a7ced0b",
         "repository": "https://github.com/simai/ui-smart",
         "source_refs": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/tree-item",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/tree-item",
           "simai/ui@d813107a11873cf76fcd3bcddc2fa32df0cb1611:distr/rule/rule.json#name=cl-tree-item"
         ],
         "tag": null
@@ -4831,10 +4861,10 @@
       ],
       "runtime": {
         "asset_paths": [
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/tree-item/js/tree-item.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/tree-item/js/tree-item.min.js",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/tree-item/js/tree-item.min.js.LICENSE.txt",
-          "simai/ui-smart@548c11cd6ec071d171ca8da4fb5bc66c6d9552c0:smart/tree-item/template/default.js"
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/tree-item/js/tree-item.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/tree-item/js/tree-item.min.js",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/tree-item/js/tree-item.min.js.LICENSE.txt",
+          "simai/ui-smart@c36ff294d1e0b1894e6f93ad658c9c846a7ced0b:smart/tree-item/template/default.js"
         ],
         "declared": {
           "css": false,
@@ -14707,13 +14737,13 @@
       "sha256": "715443b12c80966e337af4fb9ec28e2cb37c767c5fcaaa7966fd6f63b3ca2458"
     },
     {
-      "contract_revision": "ba93108cc05a50375ecd9374e88ff104b44c9cc7",
-      "file_sha256": "5a256bb9a619e7d5260cc5fcd5948d858791b573aabfe4ff947735ea1d75075f",
+      "contract_revision": "a43d6fc282679e47c435a12ddb268654b4d8bd91",
+      "file_sha256": "a736d9987ed368c5dfd30abeee85a20f9f7b4ec30f95152415194c3628f7654e",
       "hash_mode": "canonical-json-v1",
       "kind": "smart-component",
       "owner": "simai/ui-smart",
       "path": "contracts/owners/smart-component.manifest.json",
-      "sha256": "0ae4c642c39d1e57ded34b94a664bad62cd975ca03c049dc88bfea1f342b744f"
+      "sha256": "e87e9822df4c80a253d5c9b4fdcacbab17ce1c7e314ec779d14010590dbf533b"
     },
     {
       "hash_mode": "canonical-json-v1",
