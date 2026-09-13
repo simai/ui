@@ -29,9 +29,9 @@
   "build_inputs": {
     "source": {
       "owner": "simai/ui-source",
-      "commit": "9e16b266e9801f63154a8a770511aa937fb7f644",
-      "tree": "9e6372ca86d7568f941d33352c5d2441528fa8df",
-      "archive_sha256": "9a88772373589f52d2f2c99312d0aa875170f9dce5bf00428b7292ab7c166396"
+      "commit": "01bf8612236f0f86e85aaed34641046b25cbb87f",
+      "tree": "6f7fad5de989d1e2f15b9ceb822785e2c78a23f4",
+      "archive_sha256": "4dcc0329ccb1066de5ee452837b40ef1a431d2b945539d4a593610448d501dfb"
     },
     "builder": {
       "owner": "simai/ui-builder",
