@@ -618,8 +618,8 @@ def build_registry(
     utility_path = utility_manifest_path or ui_root / "contracts/owners/utility.manifest.json"
     component_path = component_manifest_path or ui_root / "contracts/owners/component.manifest.json"
     recipe_path = recipe_manifest_path or ui_root / "contracts/owners/recipe.manifest.json"
-    lock_path = release_lock_path or ui_root / "contracts/releases/ui-803b6e27c455-smart-548c11cd6ec0.lock.json"
-    reference_path = smart_reference_path or ui_root / "contracts/registry-inputs/ui-smart-ba93108cc05a.ref.json"
+    lock_path = release_lock_path or ui_root / "contracts/releases/ui-803b6e27c455-smart-c36ff294d1e0.lock.json"
+    reference_path = smart_reference_path or ui_root / "contracts/registry-inputs/ui-smart-a43d6fc28267.ref.json"
     manifests = {
         "utility": load_json(utility_path),
         "component": load_json(component_path),

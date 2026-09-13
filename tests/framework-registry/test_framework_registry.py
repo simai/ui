@@ -20,8 +20,8 @@ if not SMART_MANIFEST_INPUT:
 SMART_MANIFEST = Path(SMART_MANIFEST_INPUT).resolve()
 GENERATED = ROOT / "contracts/generated/framework-contract-registry.json"
 DOCUMENTATION_SOURCE = ROOT / "contracts/generated/documentation-source.json"
-LOCK = ROOT / "contracts/releases/ui-803b6e27c455-smart-548c11cd6ec0.lock.json"
-SMART_REFERENCE = ROOT / "contracts/registry-inputs/ui-smart-ba93108cc05a.ref.json"
+LOCK = ROOT / "contracts/releases/ui-803b6e27c455-smart-c36ff294d1e0.lock.json"
+SMART_REFERENCE = ROOT / "contracts/registry-inputs/ui-smart-a43d6fc28267.ref.json"
 
 
 def load_builder():
@@ -87,7 +87,7 @@ class FrameworkContractRegistryTest(unittest.TestCase):
         )
         self.assertEqual(
             self.registry["compatibility"]["id"],
-            "ui-803b6e27c455-smart-548c11cd6ec0",
+            "ui-803b6e27c455-smart-c36ff294d1e0",
         )
         self.assertEqual(self.registry["compatibility"]["status"], "bounded")
         self.assertEqual(self.registry["compatibility"]["profile"], "plain-assets-v1")
@@ -97,7 +97,11 @@ class FrameworkContractRegistryTest(unittest.TestCase):
             lock["build_inputs"],
         )
         legacy = lock["build_inputs"]["legacy_compatibility"]
-        self.assertEqual(legacy, {"required": False})
+        self.assertIs(legacy["required"], True)
+        self.assertEqual(
+            legacy["source"]["commit"],
+            "185ca0620df6b46b9e2c9c92231a46c9b79a786b",
+        )
         self.assertEqual(
             self.registry["compatibility"]["claims"],
             {
@@ -301,7 +305,7 @@ class FrameworkContractRegistryTest(unittest.TestCase):
                 BUILDER.build_registry(ROOT, SMART_MANIFEST, release_lock_path=missing_legacy_path)
 
             invalid_disabled_legacy = copy.deepcopy(lock)
-            invalid_disabled_legacy["build_inputs"]["legacy_compatibility"]["source"] = {}
+            invalid_disabled_legacy["build_inputs"]["legacy_compatibility"]["required"] = False
             invalid_disabled_path = self.write_json(
                 directory, "invalid-disabled-legacy.json", invalid_disabled_legacy
             )
@@ -357,7 +361,7 @@ class FrameworkContractRegistryTest(unittest.TestCase):
         )
         self.assertEqual(
             reference["contract_revision"],
-            "ba93108cc05a50375ecd9374e88ff104b44c9cc7",
+            "a43d6fc282679e47c435a12ddb268654b4d8bd91",
         )
         self.assertEqual(reference["status"], "committed")
         self.assertEqual(

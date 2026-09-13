@@ -256,7 +256,7 @@ def validate_pointer(
     return {"id": expected_id, "role": expected_role, "registry_commit": commit}
 
 
-def validate_registry_git_source(ui_root: Path, commit: str, aggregate_sha: str) -> dict[str, str]:
+def validate_registry_git_source(ui_root: Path, commit: str, aggregate_sha: str) -> dict[str, Any]:
     root = ui_root.resolve()
     if not root.is_dir():
         raise DriftError("registry_git_root_invalid")
@@ -269,7 +269,15 @@ def validate_registry_git_source(ui_root: Path, commit: str, aggregate_sha: str)
         raise DriftError("registry_git_tree_oid_invalid")
     archive = git(root, "archive", "--format=tar", commit, REGISTRY_TREE, binary=True)
     assert isinstance(archive, bytes)
-    return {"commit": commit, "tree_oid": tree_oid, "archive_sha256": sha256_bytes(archive)}
+    tree_files = str(git(root, "ls-tree", "-r", "--name-only", f"{commit}:{REGISTRY_TREE}")).splitlines()
+    if not tree_files:
+        raise DriftError("registry_git_tree_empty")
+    return {
+        "commit": commit,
+        "tree_oid": tree_oid,
+        "archive_sha256": sha256_bytes(archive),
+        "files": len(tree_files),
+    }
 
 
 def validate_larena_lock(
@@ -321,7 +329,7 @@ def validate_larena_lock(
             "tree_oid": registry["tree_oid"],
             "mount": "contract",
             "sha256": registry["archive_sha256"],
-            "files": 1,
+            "files": registry["files"],
         },
     }
     if lock.get("framework_registry") != expected_registry:
