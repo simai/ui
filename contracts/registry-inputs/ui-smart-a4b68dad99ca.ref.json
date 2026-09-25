@@ -1,0 +1,20 @@
+{
+  "schema_id": "simai.framework.owner-manifest-reference",
+  "schema_version": 1,
+  "owner": "simai/ui-smart",
+  "runtime": {
+    "tag": null,
+    "commit": "50ddec8e127dc81011d63e2f6f376817db736a17",
+    "tree": "5fc45677d5128c6c9d5ca01c8008ed4ef882ab2e",
+    "subtree": "5ffcffaf0293978dae3ca4b6b72a956a067cd501",
+    "archive_sha256": "ac8bd298bb2d47ce14d63caf86b62991da8cf81e8534837f8e6cb29236eef25a"
+  },
+  "manifest": {
+    "path": "contracts/owners/smart-component.manifest.json",
+    "hash_mode": "canonical-json-v1",
+    "sha256": "358264b0982e29aff4270ac935f00d40760e1d90111e6a72183580a8204283e7",
+    "file_sha256": "7e0eb763df5d66c95a4bafc2486b116164ac425d8b5ba661ac5d3aacc5907ba0"
+  },
+  "contract_revision": "a4b68dad99ca389ff7f53c357e6eefac3f83e1ff",
+  "status": "committed"
+}
