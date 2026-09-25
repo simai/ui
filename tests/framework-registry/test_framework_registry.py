@@ -20,8 +20,8 @@ if not SMART_MANIFEST_INPUT:
 SMART_MANIFEST = Path(SMART_MANIFEST_INPUT).resolve()
 GENERATED = ROOT / "contracts/generated/framework-contract-registry.json"
 DOCUMENTATION_SOURCE = ROOT / "contracts/generated/documentation-source.json"
-LOCK = ROOT / "contracts/releases/ui-56cd91e1d7a3-smart-8f2522b7e716.lock.json"
-SMART_REFERENCE = ROOT / "contracts/registry-inputs/ui-smart-b245ac028ed4.ref.json"
+LOCK = ROOT / "contracts/releases/ui-56cd91e1d7a3-smart-b79ef84d74ac.lock.json"
+SMART_REFERENCE = ROOT / "contracts/registry-inputs/ui-smart-81798209c7b5.ref.json"
 
 
 def load_builder():
@@ -87,7 +87,7 @@ class FrameworkContractRegistryTest(unittest.TestCase):
         )
         self.assertEqual(
             self.registry["compatibility"]["id"],
-            "ui-56cd91e1d7a3-smart-8f2522b7e716",
+            "ui-56cd91e1d7a3-smart-b79ef84d74ac",
         )
         self.assertEqual(self.registry["compatibility"]["status"], "bounded")
         self.assertEqual(self.registry["compatibility"]["profile"], "plain-assets-v1")
@@ -357,7 +357,7 @@ class FrameworkContractRegistryTest(unittest.TestCase):
         )
         self.assertEqual(
             reference["contract_revision"],
-            "b245ac028ed4bf1e9b63c7fc81f11b46098b94fe",
+            "81798209c7b563316522c0122a91bf253753764c",
         )
         self.assertEqual(reference["status"], "committed")
         self.assertEqual(
