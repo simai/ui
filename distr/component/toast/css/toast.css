@@ -210,11 +210,12 @@
     opacity: 1;
     -webkit-transform: translateY(var(--sf-0));
             transform: translateY(var(--sf-0));
-    transition: opacity var(--sf-duration-normal) var(--sf-animation), -webkit-transform var(--sf-duration-normal) var(--sf-animation);
-    transition: opacity var(--sf-duration-normal) var(--sf-animation), transform var(--sf-duration-normal) var(--sf-animation);
-    transition: opacity var(--sf-duration-normal) var(--sf-animation), transform var(--sf-duration-normal) var(--sf-animation), -webkit-transform var(--sf-duration-normal) var(--sf-animation);
+    transition: opacity var(--sf-duration-normal) var(--sf-ease-enter), -webkit-transform var(--sf-duration-normal) var(--sf-ease-enter);
+    transition: opacity var(--sf-duration-normal) var(--sf-ease-enter), transform var(--sf-duration-normal) var(--sf-ease-enter);
+    transition: opacity var(--sf-duration-normal) var(--sf-ease-enter), transform var(--sf-duration-normal) var(--sf-ease-enter), -webkit-transform var(--sf-duration-normal) var(--sf-ease-enter);
   }
   .sf-toast.closing {
+    transition-timing-function: var(--sf-ease-exit);
     opacity: 0;
     -webkit-transform: translateY(var(--sf-space-1\/2));
             transform: translateY(var(--sf-space-1\/2));

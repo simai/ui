@@ -292,10 +292,11 @@ _:-ms-input-placeholder, [dir="rtl"] .sf-alert {
   color: var(--sf-alert--color);
   opacity: 1;
   opacity: var(--sf-alert--opacity, 1);
-  transition: opacity var(--sf-duration-normal) var(--sf-animation);
+  transition: opacity var(--sf-duration-normal) var(--sf-ease-enter);
 }
 
 .sf-alert.closing {
+  transition-timing-function: var(--sf-ease-exit);
   --sf-alert--opacity: 0;
   pointer-events: none;
 }
