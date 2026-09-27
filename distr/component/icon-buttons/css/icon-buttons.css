@@ -730,31 +730,33 @@
     --sf-close-icon--background-color: var(--sf-on-disable);
   }
   .sf-icon-button:not(:disabled):not(.disabled).focus-visible {
-    --sf-icon-button--box-shadow: var(--sf-ui-focus);
+    outline: var(--sf-focus--width) var(--sf-focus--style) var(--sf-focus--color);
+    outline-offset: var(--sf-focus--offset);
   }
   .sf-icon-button:not(:disabled):not(.disabled):focus-visible {
-    --sf-icon-button--box-shadow: var(--sf-ui-focus);
+    outline: var(--sf-focus--width) var(--sf-focus--style) var(--sf-focus--color);
+    outline-offset: var(--sf-focus--offset);
   }
+  /* Flush against its neighbours, so the ring turns inwards. Same colour, same
+     width, only the offset changes sign. */
   .sf-icon-button.segment-start:not(:disabled):not(.disabled).focus-visible,
   .sf-icon-button.segment-middle:not(:disabled):not(.disabled).focus-visible,
   .sf-icon-button.segment-end:not(:disabled):not(.disabled).focus-visible {
-    --sf-icon-button--box-shadow: var(--sf-ui-focus-inset);
+    outline-offset: calc(var(--sf-focus--width) * -1);
   }
   .sf-icon-button.segment-start:not(:disabled):not(.disabled):focus-visible,
   .sf-icon-button.segment-middle:not(:disabled):not(.disabled):focus-visible,
   .sf-icon-button.segment-end:not(:disabled):not(.disabled):focus-visible {
-    --sf-icon-button--box-shadow: var(--sf-ui-focus-inset);
+    outline-offset: calc(var(--sf-focus--width) * -1);
   }
   @media (forced-colors: active) {
     .sf-icon-button:not(:disabled):not(.disabled).focus-visible {
       outline: var(--sf-focus-outline-width) solid currentColor;
       outline-offset: calc(var(--sf-focus-outline-width) * -1);
-      --sf-icon-button--box-shadow: none;
     }
     .sf-icon-button:not(:disabled):not(.disabled):focus-visible {
       outline: var(--sf-focus-outline-width) solid currentColor;
       outline-offset: calc(var(--sf-focus-outline-width) * -1);
-      --sf-icon-button--box-shadow: none;
     }
   }
 }

@@ -672,16 +672,22 @@
     --sf-tag--padding-top: var(--sf-ui-1\/2--space-y-tightness-default);
   }
   .sf-tag--interactive:not(:disabled):not(.disabled).focus-visible {
-    --sf-tag--box-shadow: var(--sf-ui-focus);
+    outline: var(--sf-focus--width) var(--sf-focus--style) var(--sf-focus--color);
+    outline-offset: var(--sf-focus--offset);
   }
   .sf-tag--interactive:not(:disabled):not(.disabled):focus-visible {
-    --sf-tag--box-shadow: var(--sf-ui-focus);
+    outline: var(--sf-focus--width) var(--sf-focus--style) var(--sf-focus--color);
+    outline-offset: var(--sf-focus--offset);
   }
+  /* The remove action sits inside the tag, so its ring turns inwards and stays
+     off the tag's own edge. */
   .sf-tag--removable > .sf-icon-button:not(:disabled).focus-visible {
-    box-shadow: var(--sf-ui-focus);
+    outline: var(--sf-focus--width) var(--sf-focus--style) var(--sf-focus--color);
+    outline-offset: calc(var(--sf-focus--width) * -1);
   }
   .sf-tag--removable > .sf-icon-button:not(:disabled):focus-visible {
-    box-shadow: var(--sf-ui-focus);
+    outline: var(--sf-focus--width) var(--sf-focus--style) var(--sf-focus--color);
+    outline-offset: calc(var(--sf-focus--width) * -1);
   }
   .sf-tag.disabled {
     --sf-tag--background-color: var(--sf-disable);

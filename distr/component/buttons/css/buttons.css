@@ -794,22 +794,25 @@
   .sf-button.sf-button--outline.sf-button--on-surface:not(:disabled):not(.disabled):active .sf-icon, .sf-button.sf-button--outline.sf-button--on-surface:not(:disabled):not(.disabled).active .sf-icon, .sf-button.sf-button--link.sf-button--on-surface:not(:disabled):not(.disabled):active .sf-icon, .sf-button.sf-button--link.sf-button--on-surface:not(:disabled):not(.disabled).active .sf-icon {
     --sf-icon--color: var(--sf-on-surface-active);
   }
+  /* The ring is an outline: it shares no property with the elevation shadow,
+     so a focused raised button keeps its shadow, and the offset is a token
+     rather than a faked spread. */
   .sf-button:not(:disabled):not(.disabled).focus-visible {
-    --sf-button--box-shadow: var(--sf-ui-focus);
+    outline: var(--sf-focus--width) var(--sf-focus--style) var(--sf-focus--color);
+    outline-offset: var(--sf-focus--offset);
   }
   .sf-button:not(:disabled):not(.disabled):focus-visible {
-    --sf-button--box-shadow: var(--sf-ui-focus);
+    outline: var(--sf-focus--width) var(--sf-focus--style) var(--sf-focus--color);
+    outline-offset: var(--sf-focus--offset);
   }
   @media (forced-colors: active) {
     .sf-button:not(:disabled):not(.disabled).focus-visible {
       outline: var(--sf-focus-outline-width) solid currentColor;
       outline-offset: var(--sf-focus-outline-width);
-      --sf-button--box-shadow: none;
     }
     .sf-button:not(:disabled):not(.disabled):focus-visible {
       outline: var(--sf-focus-outline-width) solid currentColor;
       outline-offset: var(--sf-focus-outline-width);
-      --sf-button--box-shadow: none;
     }
   }
   .sf-button.sf-button.sf-button:disabled .sf-icon {
