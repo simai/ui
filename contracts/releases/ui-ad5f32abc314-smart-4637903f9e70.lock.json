@@ -1,0 +1,59 @@
+{
+  "schema_id": "simai.framework.release-lock",
+  "schema_version": 1,
+  "compatibility_id": "ui-ad5f32abc314-smart-4637903f9e70",
+  "status": "bounded",
+  "profile": "plain-assets-v1",
+  "runtime_sources": {
+    "ui": {
+      "owner": "simai/ui",
+      "tag": null,
+      "tag_object": null,
+      "commit": "ad5f32abc314d85edc4c1c606f9c25f8801bb4ee",
+      "tree": "5b1886c9b29178a84a009ecc3e3e2eefdd048a32",
+      "runtime_path": "distr",
+      "runtime_tree": "81f1b69e3413e5347c39a8cf3b193d18695d6b67",
+      "archive_sha256": "082ff6283603cb3c677377218c932ad73dcfb298afb21d1941113f7b27c6b55b"
+    },
+    "ui-smart": {
+      "owner": "simai/ui-smart",
+      "tag": null,
+      "tag_object": null,
+      "commit": "4637903f9e704dd9b66c1829324ab42cad1c92cf",
+      "tree": "f54090f19a5e6e06f9af177a3272a29594d83073",
+      "runtime_path": "smart",
+      "runtime_tree": "06600a1e579b1e36019b5dc9f4785f9b99d12c90",
+      "archive_sha256": "1a19e1f1dfd6d866b823ae05de32a2329d5d160a81e6dc74a30c01a73f8414fb"
+    }
+  },
+  "build_inputs": {
+    "source": {
+      "owner": "simai/ui-source",
+      "commit": "16fbbf21ff9f5b60784d65b8ef654d00607e198d",
+      "tree": "35f7ea5691ccb370102d525f6a47353c9567c5cf",
+      "archive_sha256": "d0314658713f748362cbde03d9eac3fb7103cab19824a0442788314d1b5f8d50"
+    },
+    "builder": {
+      "owner": "simai/ui-builder",
+      "commit": "33ba67ee4279e3583ca9db1500b1d7290ad26077",
+      "tree": "84cb966880c3144cdbc5264eac30a4573aac50b5",
+      "archive_sha256": "2a29993d09384ae76c61fbb6883ea31cb3b530ebf8eaea34a7cdc00b8e0756c0"
+    },
+    "legacy_compatibility": {
+      "required": false
+    }
+  },
+  "inventory": {
+    "utility_rules": 729,
+    "utility_families": 227,
+    "components": 61,
+    "smart_components": 47,
+    "recipes": 1
+  },
+  "exclusions": [],
+  "claims": {
+    "full_compatible": false,
+    "production_ready": false,
+    "all_items_ready": false
+  }
+}
