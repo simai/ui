@@ -123,6 +123,35 @@ class SfBaseElement extends HTMLElement {
     }
 
     return tagName.includes("-") ? tagName : `sf-${tagName}`;
+  } // One component can reach a page twice: as its own file and inside a bundle
+  // that carries it. Those are two class objects with the same tag, and
+  // re-registering is a no-op, not a mistake worth a warning. A tag taken by a
+  // different component, or by a class that is not a Simai element at all, is
+  // a real conflict and still warns.
+
+
+  static get sfElementBrand() {
+    return "simai.smart-base.v1";
+  }
+
+  static isSameComponentAs(other) {
+    if (other === this) {
+      return true;
+    }
+
+    if (!other || other.sfElementBrand !== this.sfElementBrand) {
+      return false;
+    }
+
+    const isClassName = value => /^[A-Z][A-Za-z0-9_]{2,}$/.test(String(value || ""));
+
+    if (isClassName(other.name) && isClassName(this.name)) {
+      return other.name === this.name;
+    } // Minified builds mangle class names; the shared brand and the tag are
+    // then all the identity there is.
+
+
+    return true;
   }
 
   static define(tagName) {
@@ -135,7 +164,7 @@ class SfBaseElement extends HTMLElement {
     const existing = customElements.get(resolvedTagName);
 
     if (existing) {
-      if (existing !== this) {
+      if (!this.isSameComponentAs(existing)) {
         console.warn(`${this.name || "SfBaseElement"}.define(): ${resolvedTagName} is already defined`, existing);
       }
 
