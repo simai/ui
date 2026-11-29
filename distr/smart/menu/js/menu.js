@@ -505,6 +505,603 @@ function sizeStep(size) {
 
 /***/ },
 
+/***/ "a28baf77341d"
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   MENU_ADAPT: () => (/* binding */ MENU_ADAPT),
+/* harmony export */   MENU_BRANCHES: () => (/* binding */ MENU_BRANCHES),
+/* harmony export */   MENU_CLOSE_GRACE: () => (/* binding */ MENU_CLOSE_GRACE),
+/* harmony export */   MENU_DRAWN_BRANCHES: () => (/* binding */ MENU_DRAWN_BRANCHES),
+/* harmony export */   MENU_DRAWN_FIRST_LEVELS: () => (/* binding */ MENU_DRAWN_FIRST_LEVELS),
+/* harmony export */   MENU_FIRST_LEVELS: () => (/* binding */ MENU_FIRST_LEVELS),
+/* harmony export */   MENU_LAYERS: () => (/* binding */ MENU_LAYERS),
+/* harmony export */   MENU_PANELS: () => (/* binding */ MENU_PANELS),
+/* harmony export */   MENU_REST_DELAY: () => (/* binding */ MENU_REST_DELAY),
+/* harmony export */   MENU_RULES: () => (/* binding */ MENU_RULES),
+/* harmony export */   MENU_SIDES: () => (/* binding */ MENU_SIDES),
+/* harmony export */   "default": () => (__WEBPACK_DEFAULT_EXPORT__),
+/* harmony export */   isEditableTarget: () => (/* binding */ isEditableTarget),
+/* harmony export */   isMenuShortcut: () => (/* binding */ isMenuShortcut),
+/* harmony export */   menuMemoryKey: () => (/* binding */ menuMemoryKey),
+/* harmony export */   menuRuleText: () => (/* binding */ menuRuleText),
+/* harmony export */   menuShortcutOwner: () => (/* binding */ menuShortcutOwner),
+/* harmony export */   menuStep: () => (/* binding */ menuStep),
+/* harmony export */   noteMenuResolution: () => (/* binding */ noteMenuResolution),
+/* harmony export */   readMenuMemory: () => (/* binding */ readMenuMemory),
+/* harmony export */   reflectMenuView: () => (/* binding */ reflectMenuView),
+/* harmony export */   registerMenuShortcut: () => (/* binding */ registerMenuShortcut),
+/* harmony export */   resolveMenuView: () => (/* binding */ resolveMenuView),
+/* harmony export */   sameMenuView: () => (/* binding */ sameMenuView),
+/* harmony export */   watchMenuStep: () => (/* binding */ watchMenuStep),
+/* harmony export */   watchPointerKind: () => (/* binding */ watchPointerKind),
+/* harmony export */   watchRestIntent: () => (/* binding */ watchRestIntent),
+/* harmony export */   writeMenuMemory: () => (/* binding */ writeMenuMemory)
+/* harmony export */ });
+/* harmony import */ var _breakpoints_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("1373e294ec38");
+/* harmony import */ var _preferences_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__("51250bf01ab0");
+// The navigation base (owner decision C436, normative text
+// control/smart-architecture/standard/menu-c436.md): one vocabulary for every
+// navigation menu of SIMAI Framework -- sf-menu here, sf-admin-menu in the
+// admin set over it -- and the parts both draw the same way: how the written
+// view resolves into the drawn one (rules R1-R15), the width step it is
+// drawn at, the one Cmd/Ctrl+B of the page and its memory, the rest intent
+// a mouse opens layers with, and the reflected state probes and sheets read.
+//
+// The module holds no element. A tag hands in what it was written with and
+// what the page is like now, and draws what resolveMenuView answers. A fix to
+// a rule, a timing or the shortcut is made here, once, for both tags (C178:
+// fix in the lowest owning layer).
+//
+// Kept on a shared global where it must be one per page (the shortcut's
+// registry, the notes already printed): every Smart bundle carries its own
+// copy of this module.
+
+ // The vocabulary (section 3). Each tag accepts the values it states.
+
+const MENU_FIRST_LEVELS = Object.freeze(['expanded', 'overlay', 'rail']);
+const MENU_PANELS = Object.freeze(['one', 'two']);
+const MENU_BRANCHES = Object.freeze(['inline', 'flyout', 'drill']);
+const MENU_SIDES = Object.freeze(['start', 'end']);
+const MENU_ADAPT = Object.freeze(['auto', 'none']); // What the element can reflect beyond the written values.
+
+const MENU_DRAWN_FIRST_LEVELS = Object.freeze(['expanded', 'overlay', 'rail', 'drawer']);
+const MENU_DRAWN_BRANCHES = Object.freeze(['inline', 'flyout', 'drill', 'column', 'row']); // The layers sf-menu-toggle names (section 8).
+
+const MENU_LAYERS = Object.freeze(['overlay', 'drawer', 'flyout', 'panel', 'inline']);
+const MENU_RULES = Object.freeze(['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8', 'R9', 'R10', 'R11', 'R12', 'R13', 'R14', 'R15']); // Timing (section 7): one rest delay for everything a resting mouse opens,
+// and the grace after it leaves the opener and its layer.
+
+const MENU_REST_DELAY = 300;
+const MENU_CLOSE_GRACE = Object.freeze({
+  overlay: 150,
+  flyout: 300,
+  panel: 500
+}); // What each rule does, for the console line and the docs.
+
+const RULE_TEXT = Object.freeze({
+  R1: 'panels="two" is the admin\'s: drawn as panels="one"',
+  R2: 'two panels never stand on top: orientation vertical, side start',
+  R3: 'two panels: level 2 is the column, branches ignored',
+  R4: 'the top row shows words only: first-level expanded',
+  R5: 'the top row draws no first-level icons',
+  R6: 'the top row: branches and side ignored, its branches are panels under the item',
+  R7: 'a rail cannot unfold in place: branches flyout',
+  R8: 'flyouts only with the narrow rail: branches inline',
+  R9: 'the documentation tree has no icons: first-level expanded',
+  R10: 'tablet, adapt auto: expanded is drawn as overlay',
+  R11: 'phone: the menu is a drawer',
+  R12: 'phone: no room for a side panel, branches drill',
+  R13: 'collapse always: a drawer at every width',
+  R14: 'touch: the overlay acts as the rail',
+  R15: 'a first-level item without an icon shows its first letter in the rail'
+});
+
+const pick = (value, values, fallback) => values.includes(value) ? value : fallback;
+/**
+ * The width step a menu is drawn at, by the viewport (media queries, so the
+ * static markup follows it with CSS alone): phone under md (44rem), tablet
+ * from md up to xl (72rem), desktop from xl.
+ */
+
+
+function menuStep(view = globalThis) {
+  if ((0,_breakpoints_js__WEBPACK_IMPORTED_MODULE_0__.breakpointMedia)('md', {
+    below: true,
+    view
+  })?.matches === true) return 'phone';
+  if ((0,_breakpoints_js__WEBPACK_IMPORTED_MODULE_0__.breakpointMedia)('xl', {
+    below: true,
+    view
+  })?.matches === true) return 'tablet';
+  return 'desktop';
+}
+/** Calls back on every change of the step; answers the function that stops. */
+
+function watchMenuStep(callback, view = globalThis) {
+  const lists = [(0,_breakpoints_js__WEBPACK_IMPORTED_MODULE_0__.breakpointMedia)('md', {
+    below: true,
+    view
+  }), (0,_breakpoints_js__WEBPACK_IMPORTED_MODULE_0__.breakpointMedia)('xl', {
+    below: true,
+    view
+  })].filter(Boolean);
+  let last = menuStep(view);
+
+  const run = () => {
+    const next = menuStep(view);
+    if (next === last) return;
+    last = next;
+    callback(next);
+  };
+
+  for (const list of lists) list.addEventListener?.('change', run);
+
+  return () => {
+    for (const list of lists) list.removeEventListener?.('change', run);
+  };
+}
+/**
+ * Resolves what a menu was written with into what it draws (section 4). No
+ * combination is an error: every one draws a working menu.
+ *
+ * written: {tag, firstLevel, panels, branches, side, orientation, adapt,
+ *           collapse, appearance, written: {firstLevel, branches, side}}
+ *   (the inner written flags say which attributes the author set)
+ * env:     {step: phone|tablet|desktop, touch, hosted, collapsed,
+ *           rowCollapsed, iconless}
+ *   hosted: the menu stands in a layer that hosts it (a site header's panel,
+ *           a drawer): it draws its drawer content in place, never a second
+ *           drawer (resolved ambiguity 3);
+ *   collapsed: Cmd/Ctrl+B (or the pin button) holds it in its other form;
+ *   rowCollapsed: a top row that does not fit has become its button;
+ *   iconless: a first-level item has no icon.
+ *
+ * Answers {firstLevel, branches, panels, side, orientation, icons, letters,
+ * collapsed, resolved: [rule ids]}.
+ */
+
+function resolveMenuView(written = {}, env = {}) {
+  const tag = written.tag || 'sf-menu';
+  const admin = tag === 'sf-admin-menu';
+  const set = written.written || {};
+  const step = pick(env.step, ['phone', 'tablet', 'desktop'], 'desktop');
+  const resolved = [];
+
+  const hit = id => {
+    if (!resolved.includes(id)) resolved.push(id);
+  };
+
+  let panels = pick(written.panels, MENU_PANELS, admin ? 'two' : 'one');
+  let orientation = pick(written.orientation, ['vertical', 'horizontal'], 'vertical');
+  let side = pick(written.side, MENU_SIDES, 'start');
+  let firstLevel = pick(written.firstLevel, MENU_FIRST_LEVELS, admin ? 'overlay' : 'expanded');
+  let branches = pick(written.branches, MENU_BRANCHES, 'inline');
+  const collapse = pick(written.collapse, ['auto', 'always', 'narrow', 'none'], 'auto');
+  const adapt = pick(written.adapt, MENU_ADAPT, 'auto');
+  const appearance = written.appearance || 'default';
+  let icons = true;
+  let collapsed = false; // R1: two panels are the admin's.
+
+  if (!admin && panels === 'two') {
+    panels = 'one';
+    hit('R1');
+  } // R2: two panels never on top.
+
+
+  if (panels === 'two' && orientation === 'horizontal') {
+    orientation = 'vertical';
+    side = 'start';
+    hit('R2');
+  }
+
+  const horizontal = orientation === 'horizontal';
+
+  if (horizontal) {
+    // R4: the top row shows words only.
+    if (firstLevel !== 'expanded') {
+      firstLevel = 'expanded';
+      hit('R4');
+    } // R5: no first-level icons in the row (only when there are icons to drop).
+
+
+    icons = false;
+    if (env.rowIcons) hit('R5'); // R6: branches and side of a row are its panels under the item.
+
+    if (set.branches && branches !== 'inline' || set.side && side !== 'start') hit('R6');
+    branches = 'row';
+    side = 'start';
+  } else if (panels === 'two') {
+    // R3: level 2 is the column.
+    if (set.branches) hit('R3');
+    branches = 'column';
+  } // R13: hidden behind a «Меню» button at every width; R11: the phone. A
+  // menu a layer hosts draws its content in place (no second drawer), and an
+  // explicit collapse none keeps the column on a phone (resolved ambiguity 1).
+
+
+  let drawer = false;
+
+  if (!env.hosted) {
+    if (collapse === 'always') {
+      drawer = true;
+      hit('R13');
+    } else if (step === 'phone' && (horizontal ? env.rowCollapsed === true : collapse !== 'none')) {
+      drawer = true;
+      hit('R11');
+    }
+  }
+
+  if (drawer) {
+    firstLevel = 'drawer'; // R12: no room for a side panel; two panels go inside.
+
+    if (branches === 'flyout' || branches === 'column') {
+      branches = 'drill';
+      hit('R12');
+    } else if (branches === 'row') {
+      branches = 'inline';
+    }
+  } else if (!horizontal) {
+    // R9: the documentation tree keeps its words.
+    if (appearance === 'documentation-tree' && firstLevel !== 'expanded') {
+      firstLevel = 'expanded';
+      hit('R9');
+    } // R10: the tablet keeps the content's room (R9 has fixed the tree).
+
+
+    if (step === 'tablet' && adapt === 'auto' && firstLevel === 'expanded' && !resolved.includes('R9') && appearance !== 'documentation-tree' && !env.hosted) {
+      firstLevel = 'overlay';
+      hit('R10');
+    } // Cmd/Ctrl+B and the pin button: the other form of the view.
+
+
+    if (env.collapsed && appearance !== 'documentation-tree') {
+      collapsed = true;
+      firstLevel = firstLevel === 'expanded' ? 'rail' : 'expanded';
+    } // R14: no hover on touch.
+
+
+    if (env.touch && firstLevel === 'overlay') {
+      firstLevel = 'rail';
+      hit('R14');
+    }
+
+    if (branches !== 'column') {
+      // R7: a rail cannot unfold in place.
+      if (firstLevel === 'rail' && branches !== 'flyout') {
+        branches = 'flyout';
+        hit('R7');
+      } else if (firstLevel !== 'rail' && branches === 'flyout') {
+        // R8: flyouts only with the narrow rail.
+        branches = 'inline';
+        hit('R8');
+      } // R12 holds on a phone column kept by collapse none as well.
+
+
+      if (step === 'phone' && branches === 'flyout') {
+        branches = 'drill';
+        hit('R12');
+      }
+    }
+  } // R15: the rail stays one width.
+
+
+  const letters = (firstLevel === 'rail' || firstLevel === 'overlay') && env.iconless === true;
+  if (letters) hit('R15');
+  return {
+    firstLevel,
+    branches,
+    panels,
+    side,
+    orientation,
+    icons,
+    letters,
+    collapsed,
+    resolved
+  };
+} // One console.info line per element and rule, once, naming the rule and the
+// fallback (section 3.1). The element keeps which it has printed.
+
+const printed = new WeakMap();
+function noteMenuResolution(element, ids = [], tag = element?.localName || 'sf-menu') {
+  if (!element || !ids.length) return;
+  let seen = printed.get(element);
+
+  if (!seen) {
+    seen = new Set();
+    printed.set(element, seen);
+  }
+
+  for (const id of ids) {
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const name = element.id ? `#${element.id}` : '';
+    console.info(`${tag}${name}: ${id}, ${RULE_TEXT[id] || 'resolved'} (C436)`);
+  }
+}
+/** The words of a rule, for docs and probes. */
+
+function menuRuleText(id) {
+  return RULE_TEXT[id] || '';
+}
+/**
+ * Writes the reflected state on the host (section 3.1) and answers whether
+ * anything changed.
+ */
+
+function reflectMenuView(element, view) {
+  if (!element) return false;
+  const values = {
+    'data-first-level': view.firstLevel,
+    'data-branches': view.branches,
+    'data-side': view.side,
+    'data-panels': view.panels,
+    'data-collapsed': view.collapsed ? 'true' : 'false',
+    'data-resolved': (view.resolved || []).join(' ')
+  };
+  let changed = false;
+
+  for (const [name, value] of Object.entries(values)) {
+    if (element.getAttribute(name) === value) continue;
+    element.setAttribute(name, value);
+    changed = true;
+  }
+
+  return changed;
+}
+/** Whether two views draw the same. */
+
+function sameMenuView(a, b) {
+  if (!a || !b) return false;
+  return a.firstLevel === b.firstLevel && a.branches === b.branches && a.panels === b.panels && a.side === b.side && a.collapsed === b.collapsed && (a.resolved || []).join(' ') === (b.resolved || []).join(' ');
+} // --- Cmd/Ctrl+B, one menu per document (section 6) -----------------------
+
+function shortcutState(doc = globalThis.document) {
+  const root = globalThis.SF = globalThis.SF || {};
+  if (!(root.__menuShortcuts instanceof Map)) Object.defineProperty(root, '__menuShortcuts', {
+    value: new Map(),
+    configurable: true
+  });
+
+  let state = root.__menuShortcuts.get(doc);
+
+  if (!state) {
+    state = {
+      menus: new Map(),
+      bound: false
+    };
+
+    root.__menuShortcuts.set(doc, state);
+  }
+
+  return state;
+}
+
+const isMac = () => {
+  const nav = globalThis.navigator;
+  const platform = nav?.userAgentData?.platform || nav?.platform || '';
+  return /mac|iphone|ipad/iu.test(platform);
+};
+/** Whether a key press is the menu shortcut: Cmd+B on macOS (Ctrl+B too), Ctrl+B elsewhere. */
+
+
+function isMenuShortcut(event) {
+  if (!event || event.altKey || event.shiftKey) return false;
+  if (String(event.key).toLowerCase() !== 'b' && event.code !== 'KeyB') return false;
+  return isMac() ? event.metaKey || event.ctrlKey : event.ctrlKey && !event.metaKey;
+}
+/** Whether a node takes text: there Cmd/Ctrl+B is bold. */
+
+function isEditableTarget(node) {
+  const element = node?.nodeType === 1 ? node : node?.parentElement;
+  if (!element) return false;
+  if (element.closest?.('input, textarea, select')) return true;
+  return Boolean(element.isContentEditable || element.closest?.('[contenteditable]:not([contenteditable="false"])'));
+} // Inside a layer that hosts navigation: there the page's menu does not react.
+
+const HOSTING = '[data-sf-drawer-panel], [data-sf-modal-panel], dialog, [role="dialog"], .sf-site-header-panel, [data-sf-menu-drawer]';
+/** The one menu of the document that reacts to the shortcut now, or null. */
+
+function menuShortcutOwner(doc = globalThis.document) {
+  const {
+    menus
+  } = shortcutState(doc);
+  const candidates = [...menus.entries()].filter(([element, entry]) => element.isConnected && entry.accepts()).sort(([a, one], [b, two]) => {
+    if (one.priority !== two.priority) return two.priority - one.priority; // Document order.
+
+    return a.compareDocumentPosition(b) & 4 ? -1 : 1;
+  });
+
+  for (const [element] of candidates) {
+    if (element.parentElement?.closest?.(HOSTING)) continue;
+    return element;
+  }
+
+  return null;
+}
+
+function bindShortcut(doc, state) {
+  if (state.bound) return;
+  state.bound = true;
+  doc.addEventListener('keydown', event => {
+    if (event.defaultPrevented || !isMenuShortcut(event)) return;
+    if (isEditableTarget(event.target) || isEditableTarget(doc.activeElement)) return;
+    const owner = menuShortcutOwner(doc);
+    if (!owner) return;
+    const entry = state.menus.get(owner);
+    event.preventDefault();
+    entry.toggle({
+      source: 'user',
+      via: 'shortcut'
+    });
+  });
+}
+/**
+ * Registers a menu for Cmd/Ctrl+B. entry: {priority (sf-admin-menu 1,
+ * sf-menu 0), accepts() (a vertical menu now), toggle({source})}. Answers the
+ * function that leaves.
+ */
+
+
+function registerMenuShortcut(element, entry = {}) {
+  const doc = element?.ownerDocument || globalThis.document;
+  if (!element || !doc) return () => {};
+  const state = shortcutState(doc);
+  state.menus.set(element, {
+    priority: 0,
+    accepts: () => true,
+    toggle: () => {},
+    ...entry
+  });
+  bindShortcut(doc, state);
+  return () => {
+    if (state.menus.get(element)?.toggle === entry.toggle) state.menus.delete(element);
+  };
+} // --- Memory (section 6) ----------------------------------------------------
+
+const MEMORY_VERSION = 1;
+
+function preferences() {
+  return globalThis.SF?.Preferences || _preferences_js__WEBPACK_IMPORTED_MODULE_1__["default"];
+}
+/** The key sf-menu keeps a remember name under. Empty name: none. */
+
+
+function menuMemoryKey(name, tag = 'sf-menu') {
+  const clean = String(name ?? '').trim();
+  return clean ? `${tag}/${clean}` : '';
+}
+/**
+ * The kept collapsed state for a remember name, or null. A kept value whose
+ * `from` is not the written first level is dropped: a product that changes
+ * its default is not overridden by an old flip.
+ */
+
+function readMenuMemory(name, from, tag = 'sf-menu') {
+  const key = menuMemoryKey(name, tag);
+  if (!key) return null;
+  const value = preferences().read(key);
+  if (!value || typeof value !== 'object' || value.v !== MEMORY_VERSION || typeof value.collapsed !== 'boolean') return null;
+
+  if (value.from !== from) {
+    preferences().remove(key);
+    return null;
+  }
+
+  return value.collapsed;
+}
+function writeMenuMemory(name, collapsed, from, tag = 'sf-menu') {
+  const key = menuMemoryKey(name, tag);
+  if (!key) return false;
+  return preferences().write(key, {
+    v: MEMORY_VERSION,
+    collapsed: Boolean(collapsed),
+    from
+  });
+} // --- Rest intent (section 7) -------------------------------------------------
+
+/**
+ * A mouse resting on an opener: open() after `delay` while it stays inside,
+ * close() after `grace` once it has left every root. Touch and pen never open
+ * by resting (R14, decided per pointer event). A sweep that leaves before the
+ * delay opens nothing.
+ *
+ * roots(): the elements that count as inside (the opener and its layer).
+ * Answers {destroy(), cancel(), opening()}.
+ */
+// The input in use over an element (C436 R14): a press or a move of a touch
+// or a pen is touch, a mouse move or press is a mouse. A touch's own moves
+// say nothing new. Answers the stop.
+
+function watchPointerKind(element, change) {
+  const listen = event => {
+    const touch = event.pointerType === 'touch' || event.pointerType === 'pen';
+    if (event.type === 'pointermove' && touch) return;
+    change(touch);
+  };
+
+  for (const type of ['pointerdown', 'pointermove']) element.addEventListener(type, listen, true);
+
+  return () => {
+    for (const type of ['pointerdown', 'pointermove']) element.removeEventListener(type, listen, true);
+  };
+}
+function watchRestIntent({
+  roots,
+  open,
+  close,
+  delay = MENU_REST_DELAY,
+  grace = MENU_CLOSE_GRACE.overlay,
+  isOpen = () => false,
+  allowed = () => true
+}) {
+  let openTimer = 0;
+  let closeTimer = 0;
+
+  const inside = node => node instanceof Node && roots().some(root => root?.contains(node));
+
+  const clear = () => {
+    clearTimeout(openTimer);
+    clearTimeout(closeTimer);
+    openTimer = 0;
+    closeTimer = 0;
+  };
+
+  const over = event => {
+    if (event.pointerType !== 'mouse' || !inside(event.target)) return;
+    clearTimeout(closeTimer);
+    closeTimer = 0;
+    if (isOpen() || openTimer || !allowed()) return;
+    openTimer = setTimeout(() => {
+      openTimer = 0;
+      if (allowed()) open();
+    }, delay);
+  };
+
+  const out = event => {
+    if (event.pointerType !== 'mouse') return;
+    if (inside(event.relatedTarget)) return;
+    if (!inside(event.target)) return;
+    clearTimeout(openTimer);
+    openTimer = 0;
+    if (!isOpen() || closeTimer) return;
+    closeTimer = setTimeout(() => {
+      closeTimer = 0;
+      close();
+    }, grace);
+  };
+
+  const doc = globalThis.document;
+  doc.addEventListener('pointerover', over, true);
+  doc.addEventListener('pointerout', out, true);
+  return {
+    cancel: clear,
+    opening: () => Boolean(openTimer),
+
+    destroy() {
+      clear();
+      doc.removeEventListener('pointerover', over, true);
+      doc.removeEventListener('pointerout', out, true);
+    }
+
+  };
+}
+const MenuView = Object.freeze({
+  resolve: resolveMenuView,
+  step: menuStep,
+  rules: MENU_RULES,
+  ruleText: menuRuleText,
+  restDelay: MENU_REST_DELAY,
+  closeGrace: MENU_CLOSE_GRACE,
+  shortcutOwner: menuShortcutOwner
+}); // Imported by the tags that draw navigation (sf-menu, and sf-admin-menu in
+// the admin set); not published on SF: no page calls it.
+
+/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (MenuView);
+
+/***/ },
+
 /***/ "2db3a835ac11"
 (__unused_webpack_module, __webpack_exports__, __webpack_require__) {
 
@@ -1026,6 +1623,674 @@ async function openRowMenu(owner, {
 
 /***/ },
 
+/***/ "51250bf01ab0"
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   PREPAINT_READER: () => (/* binding */ PREPAINT_READER),
+/* harmony export */   STORAGE_PREFIX: () => (/* binding */ STORAGE_PREFIX),
+/* harmony export */   createPreferences: () => (/* binding */ createPreferences),
+/* harmony export */   "default": () => (__WEBPACK_DEFAULT_EXPORT__)
+/* harmony export */ });
+// SF.Preferences: what a person changes about how a thing looks -- column
+// order, widths, sort, density, a menu's column widths -- kept one way for
+// every component (owner, 2026-10-14; ui-control
+// control/designs/2026-10-14-view-preferences.md).
+//
+// - A preference is a plain JSON value under a key `<component>/<instance>`,
+//   e.g. `sf-table/cms.solutions`. No key, nothing is kept.
+// - It is read synchronously, so a component applies it before its first
+//   paint: the skeleton is already in the person's order.
+// - The browser keeps a copy always (localStorage `sf-pref:<key>`), the cache
+//   a first paint can read. A host that keeps preferences for its user
+//   (Larena) plugs in with useHost(); its values win over the cache, and every
+//   write goes to it as well, debounced per key.
+// - A page can preload the host's values: preload({key: value}), or a
+//   <script type="application/json" data-sf-preferences> (or id
+//   "sf-preferences") in the page, read before the first value is.
+//
+// The registry lives on globalThis.SF: every bundle carries its own copy of
+// this module, and two copies with two caches would disagree.
+const PREFIX = 'sf-pref:';
+const DELAY = 400;
+const KEY = /^[\w.*:-]+(?:\/[\w.*:/-]+)?$/u;
+
+function storage() {
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function validKey(key) {
+  return typeof key === 'string' && key.length > 0 && key.length <= 200 && KEY.test(key);
+}
+
+function same(a, b) {
+  try {
+    return JSON.stringify(a) === JSON.stringify(b);
+  } catch {
+    return false;
+  }
+}
+
+function plain(value) {
+  return value === null || value === undefined ? null : JSON.parse(JSON.stringify(value));
+}
+
+function createPreferences() {
+  const host = {
+    adapter: null,
+    values: new Map()
+  };
+  const listeners = new Map();
+  const timers = new Map(); // The page's own block of the host's values, read once, before the first
+  // read: a component may connect before this module's start-up ran.
+
+  let inlineRead = false;
+
+  const readInline = () => {
+    if (inlineRead) return;
+    const node = globalThis.document?.querySelector?.('script[type="application/json"][data-sf-preferences], script#sf-preferences[type="application/json"]');
+    if (!node) return;
+    inlineRead = true;
+
+    try {
+      api.preload(JSON.parse(node.textContent || '{}'));
+    } catch {
+      /* not JSON: ignored */
+    }
+  };
+
+  const notify = (key, value) => {
+    for (const listener of listeners.get(key) ?? []) {
+      try {
+        listener(plain(value), key);
+      } catch (error) {
+        console.error('SF.Preferences listener failed', key, error);
+      }
+    }
+  };
+
+  const readCache = key => {
+    const store = storage();
+    if (!store) return null;
+
+    try {
+      const raw = store.getItem(PREFIX + key);
+      return raw === null ? null : JSON.parse(raw);
+    } catch {
+      return null;
+    }
+  };
+
+  const writeCache = (key, value) => {
+    const store = storage();
+    if (!store) return;
+
+    try {
+      if (value === null) store.removeItem(PREFIX + key);else store.setItem(PREFIX + key, JSON.stringify(value));
+    } catch {// A full or refused storage keeps the value for this page only.
+    }
+  };
+
+  const saveToHost = key => {
+    clearTimeout(timers.get(key));
+    timers.delete(key);
+    const adapter = host.adapter;
+    if (!adapter) return;
+    const value = host.values.has(key) ? host.values.get(key) : readCache(key);
+
+    try {
+      const answer = value === null ? adapter.remove?.(key) : adapter.save?.(key, plain(value));
+      Promise.resolve(answer).catch(error => console.warn('SF.Preferences: the host did not keep', key, error));
+    } catch (error) {
+      console.warn('SF.Preferences: the host did not keep', key, error);
+    }
+  };
+
+  const schedule = key => {
+    if (!host.adapter) return;
+    clearTimeout(timers.get(key));
+    timers.set(key, setTimeout(() => saveToHost(key), DELAY));
+  };
+
+  const api = {
+    // The value for a key: the host's when it gave one, else this browser's.
+    read(key) {
+      if (!validKey(key)) return null;
+      readInline();
+      if (host.values.has(key)) return plain(host.values.get(key));
+      return plain(readCache(key));
+    },
+
+    // Several keys from the most general to the most particular, merged field
+    // by field: `sf-table/*` (the person's tables) under `sf-table/<instance>`.
+    readMerged(...keys) {
+      const merged = {};
+      let found = false;
+
+      for (const key of keys.flat()) {
+        const value = api.read(key);
+
+        if (value && typeof value === 'object' && !Array.isArray(value)) {
+          Object.assign(merged, value);
+          found = true;
+        }
+      }
+
+      return found ? merged : null;
+    },
+
+    write(key, value) {
+      if (!validKey(key)) return false;
+      const next = plain(value); // The value already kept is not written again: a component restoring
+      // what the host gave it (sf-resizer's value) sent it back to the host on
+      // every load (docs trial 5).
+
+      if (JSON.stringify(api.read(key)) === JSON.stringify(next)) return true;
+      if (host.values.has(key)) host.values.set(key, next);
+      writeCache(key, next);
+      schedule(key);
+      return true;
+    },
+
+    // «Сбросить вид»: gone from both.
+    remove(key) {
+      if (!validKey(key)) return false;
+      if (host.values.has(key)) host.values.set(key, null);
+      writeCache(key, null);
+      schedule(key);
+      notify(key, null);
+      return true;
+    },
+
+    subscribe(key, listener) {
+      if (!validKey(key) || typeof listener !== 'function') return () => {};
+      if (!listeners.has(key)) listeners.set(key, new Set());
+      listeners.get(key).add(listener);
+      return () => listeners.get(key)?.delete(listener);
+    },
+
+    // The host's values for this person. Each that differs from this
+    // browser's copy replaces it and is announced, so a component re-applies.
+    preload(values) {
+      if (!values || typeof values !== 'object') return;
+
+      for (const [key, value] of Object.entries(values)) {
+        if (!validKey(key)) continue;
+        const next = plain(value);
+        const before = api.read(key);
+        host.values.set(key, next);
+        writeCache(key, next);
+        if (!same(before, next)) notify(key, next);
+      }
+    },
+
+    // {save(key, value), remove(key), load?(keys) → Promise<{key: value}>}.
+    useHost(adapter) {
+      if (!adapter || typeof adapter.save !== 'function') throw new TypeError('A preferences host saves: {save(key, value)}');
+      host.adapter = adapter;
+      return api;
+    },
+
+    // Asks the host for keys it has not given yet (a component that appears
+    // after the page loaded).
+    async load(keys) {
+      const wanted = [].concat(keys).filter(key => validKey(key) && !host.values.has(key));
+      if (!wanted.length || typeof host.adapter?.load !== 'function') return;
+
+      try {
+        api.preload(await host.adapter.load(wanted));
+      } catch (error) {
+        console.warn('SF.Preferences: the host did not answer', wanted, error);
+      }
+    },
+
+    get hosted() {
+      return Boolean(host.adapter);
+    },
+
+    // Writes still waiting go now (a page that is leaving).
+    flush() {
+      for (const key of [...timers.keys()]) saveToHost(key);
+    }
+
+  }; // Another tab changed a preference.
+
+  globalThis.addEventListener?.('storage', event => {
+    if (!event.key?.startsWith(PREFIX) || event.storageArea !== storage()) return;
+    const key = event.key.slice(PREFIX.length);
+    if (host.values.has(key)) return;
+    let value = null;
+
+    try {
+      value = event.newValue === null ? null : JSON.parse(event.newValue);
+    } catch {
+      value = null;
+    }
+
+    notify(key, value);
+  });
+  globalThis.addEventListener?.('pagehide', () => api.flush());
+  readInline();
+  return Object.freeze(api);
+}
+
+if (typeof globalThis !== 'undefined') {
+  globalThis.SF = globalThis.SF || {};
+  if (!globalThis.SF.Preferences) globalThis.SF.Preferences = createPreferences();
+}
+
+const Preferences = globalThis.SF?.Preferences;
+/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (Preferences);
+ // Before the first paint (GB21, Docara K-13, decision C438): the browser's
+// copy of a preference is a public format -- localStorage `sf-pref:<key>`,
+// the JSON of its value -- so a page reads it in <head>, before the Framework
+// has run, and applies it without a copy of its own (the theme-first-paint
+// pattern). PREPAINT_READER is the reader to print there, word for word (ES5,
+// no module): sfPreference(key) answers the kept value or null. It reads the
+// browser's copy only: a host that keeps preferences for its user prints them
+// with the page (preload, the data-sf-preferences block).
+
+const STORAGE_PREFIX = PREFIX;
+const PREPAINT_READER = "function sfPreference(key){try{return JSON.parse(localStorage.getItem('sf-pref:'+key)||'null')}catch(e){return null}}";
+
+/***/ },
+
+/***/ "64feefebb417"
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   THEME_ICONS: () => (/* binding */ THEME_ICONS),
+/* harmony export */   cycleItems: () => (/* binding */ cycleItems),
+/* harmony export */   cycleState: () => (/* binding */ cycleState),
+/* harmony export */   hasCycle: () => (/* binding */ hasCycle),
+/* harmony export */   loaderOwnsTheme: () => (/* binding */ loaderOwnsTheme),
+/* harmony export */   nextTheme: () => (/* binding */ nextTheme),
+/* harmony export */   parseCycle: () => (/* binding */ parseCycle),
+/* harmony export */   preloadControlIcons: () => (/* binding */ preloadControlIcons),
+/* harmony export */   preloadSwitchIcons: () => (/* binding */ preloadSwitchIcons),
+/* harmony export */   pressCycle: () => (/* binding */ pressCycle),
+/* harmony export */   switchIconEntries: () => (/* binding */ switchIconEntries),
+/* harmony export */   themeCycleFollow: () => (/* binding */ themeCycleFollow),
+/* harmony export */   themeCycleValues: () => (/* binding */ themeCycleValues),
+/* harmony export */   themePreference: () => (/* binding */ themePreference),
+/* harmony export */   visibleTheme: () => (/* binding */ visibleTheme),
+/* harmony export */   warnCycleToggle: () => (/* binding */ warnCycleToggle),
+/* harmony export */   warnThemeNotOwned: () => (/* binding */ warnThemeNotOwned)
+/* harmony export */ });
+// One button, several values (docs review R039, owner decision D11d;
+// research ui-control control/research/2026-11-08-cycle-button.md).
+//
+// sf-button and sf-button-icon share this: the `cycle` setting is a list of
+// items shaped like sf-segmented's items ({value, label, icon} and an
+// optional `pressed`, which draws the item with the pressed look), `value`
+// is the current item, and a press moves to the next item and wraps. The
+// `theme-cycle` setting draws a ready theme switch over SF.Loader's theme
+// (the same contract as sf-segmented's theme-switch: themePreference,
+// setTheme, sf-theme-change).
+//
+// The name and the icon say the current value («Тема: тёмная»), the tooltip
+// says the current and the next («Тема: тёмная. Нажмите — как в системе»),
+// and a polite live region says the new value after a press. A cycle is a
+// plain button: it carries no aria-pressed, so pressed, label-pressed and
+// text-pressed are ignored beside it (with one console warning).
+const THEME_VALUES = ['system', 'light', 'dark']; // «Как в системе» in a cycle is the half-dark, half-light circle (D11d): a
+// monitor alone does not say a theme.
+
+const THEME_ICONS = Object.freeze({
+  system: 'contrast',
+  light: 'light_mode',
+  dark: 'dark_mode'
+});
+
+function parseList(source) {
+  if (Array.isArray(source)) return source;
+  const text = String(source ?? '').trim();
+  if (!text) return [];
+
+  if (text.startsWith('[')) {
+    try {
+      const parsed = JSON.parse(text);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  } // value::label::flags|… as sf-segmented's items take it; a flag icon=<name>
+  // names the icon, pressed draws the pressed look.
+
+
+  return text.split('|').map(entry => {
+    const [value, label = value, flags = ''] = entry.split('::');
+    const list = flags.split(',').map(flag => flag.trim()).filter(Boolean);
+    const icon = list.find(flag => flag.startsWith('icon='));
+    return {
+      value: value.trim(),
+      label: label.trim(),
+      icon: icon ? icon.slice(5) : '',
+      pressed: list.includes('pressed')
+    };
+  });
+}
+/** The cycle's items, normalised: a value each, once, in the given order. */
+
+/** Reads the attribute's JSON or value::label::flags form; a list stays a list. */
+
+
+function parseCycle(value) {
+  return parseList(value);
+}
+function cycleItems(source) {
+  const seen = new Set();
+  return parseList(source).map((item, index) => {
+    const one = typeof item === 'string' ? {
+      value: item,
+      label: item
+    } : item;
+    if (!one || typeof one !== 'object') return null;
+    const value = String(one.value ?? one.id ?? index).trim();
+    if (!value || seen.has(value)) return null;
+    seen.add(value);
+    return {
+      value,
+      label: String(one.label ?? one.text ?? value),
+      icon: String(one.icon || ''),
+      lang: String(one.lang || '').trim(),
+      pressed: Boolean(one.pressed)
+    };
+  }).filter(Boolean);
+}
+/** The themes a theme-cycle offers: all three, or the two it names. */
+
+function themeCycleValues(attribute) {
+  const named = String(attribute ?? '').trim().toLowerCase().split(/[\s,]+/u).map(word => word === 'auto' ? 'system' : word).filter(word => THEME_VALUES.includes(word));
+  const unique = [...new Set(named)]; // Two themes without «as the system» flip the visible theme; anything else
+  // (empty, one word, all three) is the full cycle.
+
+  if (unique.length === 2 && !unique.includes('system')) return ['light', 'dark'];
+  return THEME_VALUES;
+}
+
+const opposite = theme => theme === 'dark' ? 'light' : 'dark';
+
+function loader() {
+  return globalThis.SF?.Loader;
+}
+/**
+ * False when the page's host draws the theme itself and started the Loader
+ * with `theme: false` (SF_BOOT_CONFIG.theme): the Loader then neither reads
+ * nor sets a theme, and its `theme` stays at the value it began with.
+ */
+
+
+function loaderOwnsTheme() {
+  return loader()?.themeEnabled !== false;
+}
+/**
+ * The theme drawn now (light or dark), whatever the preference. The Loader's
+ * own value counts only while the Loader owns the theme; under a host that
+ * owns it (R076: a Docara example frame) the document says what is drawn.
+ */
+
+function visibleTheme() {
+  const theme = loaderOwnsTheme() ? loader()?.theme : undefined;
+  if (theme === 'dark' || theme === 'light') return theme;
+  const root = globalThis.document?.documentElement;
+  if (root?.classList?.contains('theme-dark')) return 'dark';
+  if (root?.classList?.contains('theme-light')) return 'light';
+  return globalThis.matchMedia?.('(prefers-color-scheme: dark)')?.matches ? 'dark' : 'light';
+}
+/** What the person chose: system, light or dark. */
+
+function themePreference() {
+  const preference = loader()?.themePreference;
+  return THEME_VALUES.includes(preference) ? preference : 'system';
+}
+/**
+ * The owner's order (D11d): first the theme opposite to the visible one,
+ * then the other, then «as the system». It needs the value before the
+ * current one: from an explicit theme reached from the other explicit theme
+ * the next is system; from system, or from a theme the page loaded with, the
+ * opposite theme. Two themes: always the opposite of the visible theme.
+ */
+
+function nextTheme({
+  values,
+  current,
+  previous
+}) {
+  if (!values.includes('system')) return opposite(visibleTheme());
+  if (current === 'system') return opposite(visibleTheme());
+  if (previous && previous !== 'system' && previous === opposite(current)) return 'system';
+  return opposite(current);
+}
+/**
+ * The cycle state the template reads: {items, item, next, index, name,
+ * tooltip}. `words(key, vars)` gives the element's words; `base` is the
+ * button's own name (aria-label, or the text of an sf-button).
+ */
+
+function hasCycle(host) {
+  if (host.hasAttribute('theme-cycle')) return true;
+  const own = host.getProp?.('cycle');
+  return Boolean(host.hasAttribute('cycle') || Array.isArray(own) && own.length);
+}
+function cycleState(host, {
+  base = '',
+  words
+}) {
+  if (host.hasAttribute('theme-cycle')) {
+    const values = themeCycleValues(host.getAttribute('theme-cycle'));
+    const two = !values.includes('system');
+    const current = two ? visibleTheme() : themePreference();
+
+    const label = value => words(`theme-${value}`);
+
+    const items = values.map(value => ({
+      value,
+      label: label(value),
+      icon: THEME_ICONS[value],
+      lang: '',
+      pressed: false
+    }));
+    const item = items.find(one => one.value === current) ?? items[0];
+    const nextValue = nextTheme({
+      values,
+      current: item.value,
+      previous: host.__sfCyclePrevious
+    });
+    const next = items.find(one => one.value === nextValue) ?? items[0];
+    const title = base || words('theme');
+    const now = item.value === 'system' ? words('theme-system-now', {
+      vars: {
+        theme: label(visibleTheme())
+      }
+    }) : item.label;
+    const name = `${title}: ${now}`;
+    return {
+      theme: true,
+      items,
+      item,
+      next,
+      name,
+      tooltip: words('cycle-next', {
+        vars: {
+          name,
+          next: next.label
+        }
+      })
+    };
+  }
+
+  const items = cycleItems(host.getProp?.('cycle') ?? host.getAttribute('cycle'));
+  if (!items.length) return null;
+  const at = Math.max(0, items.findIndex(one => one.value === (host.getAttribute('value') ?? '')));
+  const item = items[at];
+  const next = items[(at + 1) % items.length];
+  const name = base ? `${base}: ${item.label}` : item.label;
+  return {
+    theme: false,
+    items,
+    item,
+    next,
+    name,
+    tooltip: words('cycle-next', {
+      vars: {
+        name,
+        next: next.label
+      }
+    })
+  };
+}
+/** A cycle beside a toggle's settings: the toggle's are ignored, said once. */
+
+function warnCycleToggle(host, names) {
+  const given = names.filter(name => host.hasAttribute(name));
+  if (!given.length || host.__sfCycleWarned) return;
+  host.__sfCycleWarned = true;
+  globalThis.console?.warn?.(`[SIMAI Framework] ${host.localName}: cycle and theme-cycle are not toggles; ${given.join(', ')} ignored.`);
+}
+/**
+ * A theme cycle whose press cannot move the theme says why, once per
+ * element (R076): a host that owns the theme (the Loader started with
+ * `theme: false`), or no Loader at all. The button stays where it is and
+ * sends no change.
+ */
+
+function warnThemeNotOwned(host) {
+  if (host.__sfThemeWarned) return;
+  host.__sfThemeWarned = true;
+  const reason = loader() ? 'the page\'s theme belongs to its host (the Loader runs with theme: false); a host that hands the theme to the Loader makes it work (a Docara example: theme_switch=true)' : 'SF.Loader is absent';
+  globalThis.console?.warn?.(`[SIMAI Framework] ${host.localName} theme-cycle: the press changes nothing: ${reason}.`);
+}
+/**
+ * A person's press of a cycle: the next value, the change event and the
+ * announcement. Answers true when it moved.
+ */
+
+function pressCycle(host, state) {
+  if (!state) return false;
+  const previous = state.item.value;
+  const value = state.next.value; // Said after the drawing that follows: the flag first, as the drawing may
+  // come at once.
+
+  const before = host.__sfCyclePrevious;
+  host.__sfCycleAnnounce = true;
+  host.__sfCyclePrevious = previous;
+
+  if (state.theme) {
+    // The Loader moves the page first, so a listener of change finds the
+    // page in the theme it chose; a Loader that cannot (absent, or the
+    // theme switched off) leaves the cycle where it is.
+    host.__sfCycleExpect = value;
+
+    if (loader()?.setTheme?.(value) !== true) {
+      warnThemeNotOwned(host);
+      host.__sfCycleAnnounce = false;
+      host.__sfCyclePrevious = before;
+      host.__sfCycleExpect = undefined;
+      return false;
+    }
+  } else {
+    host.setAttribute('value', value);
+  }
+
+  host.requestComponentUpdate?.('value');
+  const item = state.items.find(one => one.value === value) ?? null;
+  host.sfEmit('change', {
+    previous,
+    value,
+    item: item ? { ...item
+    } : null
+  });
+  return true;
+}
+/**
+ * sf-theme-change for a theme cycle: a theme set elsewhere (another switch,
+ * SF.Loader.setTheme) starts the order afresh from what is shown.
+ */
+
+function themeCycleFollow(host) {
+  if (!host.hasAttribute('theme-cycle')) return;
+  const values = themeCycleValues(host.getAttribute('theme-cycle'));
+  const now = values.includes('system') ? themePreference() : visibleTheme();
+  if (host.__sfCycleExpect !== now) host.__sfCyclePrevious = undefined;
+  host.__sfCycleExpect = undefined;
+  host.requestComponentUpdate?.('theme-cycle');
+} // The icons a control can switch to, asked for before it switches (R074).
+// Only the icon on screen was tracked, so the first press that showed another
+// one asked the subset service for a grown font on the click, and the new
+// icon stayed blank while the service built it (up to ~30 s when it was busy).
+// Asked for when the control is drawn, the names join the page's first icon
+// request (held until the Loader is ready); a control added later costs one
+// grown font off the click.
+
+/**
+ * The icon entries ({icon, filled}) a cycle, a theme cycle or a toggle can
+ * show. `icons` are a toggle's own icon names: with `pressed` present they
+ * are drawn filled while on, so both forms are asked for. `filled` is the
+ * control's own filled setting (every form filled).
+ */
+
+function switchIconEntries(host, {
+  icons = [],
+  filled = false
+} = {}) {
+  const entries = [];
+
+  const add = (icon, fill) => {
+    const name = String(icon || '').trim();
+    if (name) entries.push({
+      icon: name,
+      filled: Boolean(fill || filled)
+    });
+  };
+
+  if (host.hasAttribute('theme-cycle')) {
+    themeCycleValues(host.getAttribute('theme-cycle')).forEach(value => add(THEME_ICONS[value], false));
+  } else if (hasCycle(host)) {
+    cycleItems(host.getProp?.('cycle') ?? host.getAttribute('cycle')).forEach(item => add(item.icon, item.pressed));
+  } else if (host.hasAttribute('pressed')) {
+    icons.forEach(icon => {
+      add(icon, false);
+      add(icon, true);
+    });
+  }
+
+  const seen = new Set();
+  return entries.filter(entry => {
+    const key = `${entry.icon}|${entry.filled}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+/**
+ * Asks the Loader for these icon entries once per distinct list (a render
+ * that draws the same items asks nothing). Answers the number of new names.
+ */
+
+function preloadControlIcons(host, entries) {
+  if (!Array.isArray(entries) || !entries.length) return 0;
+  const key = JSON.stringify(entries);
+  if (host.__sfPreloadedIcons === key) return 0;
+  const preload = loader()?.preloadIcons;
+  if (typeof preload !== 'function') return 0;
+  host.__sfPreloadedIcons = key;
+  return preload.call(loader(), entries) || 0;
+}
+/** switchIconEntries, asked for. */
+
+function preloadSwitchIcons(host, options = {}) {
+  return preloadControlIcons(host, switchIconEntries(host, options));
+}
+
+/***/ },
+
 /***/ "3267d93fb0d3"
 (module, __webpack_exports__, __webpack_require__) {
 
@@ -1042,21 +2307,25 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var _core_js_breakpoints_js__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__("1373e294ec38");
 /* harmony import */ var _core_js_overflow_row_js__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__("2db3a835ac11");
 /* harmony import */ var _core_js_deprecations_js__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__("d3818183b14c");
-/* harmony import */ var _component_icon_buttons_js_name_tooltip_js__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__("2abe37330ca5");
-/* harmony import */ var _js_templates_default__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__("e29406217b0b");
-/* harmony import */ var _items_mjs__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__("7332c9a6d69c");
-/* harmony import */ var _scss_index_scss__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__("831ef45545b2");
-/* harmony import */ var _component_json__WEBPACK_IMPORTED_MODULE_12__ = __webpack_require__("e0fa46ed075f");
-/* harmony import */ var _aliases_json__WEBPACK_IMPORTED_MODULE_13__ = __webpack_require__("97168578e30d");
-/* harmony import */ var _lang_index_mjs__WEBPACK_IMPORTED_MODULE_14__ = __webpack_require__("6524dc930b5f");
-var __webpack_async_dependencies__ = __webpack_handle_async_dependencies__([_core_js_smart_base__WEBPACK_IMPORTED_MODULE_0__, _core_js_element_manifest__WEBPACK_IMPORTED_MODULE_1__, _core_js_instance_path__WEBPACK_IMPORTED_MODULE_2__, _core_js_position_js__WEBPACK_IMPORTED_MODULE_3__, _core_js_open_surface_mark__WEBPACK_IMPORTED_MODULE_4__, _core_js_deprecations_js__WEBPACK_IMPORTED_MODULE_7__, _js_templates_default__WEBPACK_IMPORTED_MODULE_9__]);
-([_core_js_smart_base__WEBPACK_IMPORTED_MODULE_0__, _core_js_element_manifest__WEBPACK_IMPORTED_MODULE_1__, _core_js_instance_path__WEBPACK_IMPORTED_MODULE_2__, _core_js_position_js__WEBPACK_IMPORTED_MODULE_3__, _core_js_open_surface_mark__WEBPACK_IMPORTED_MODULE_4__, _core_js_deprecations_js__WEBPACK_IMPORTED_MODULE_7__, _js_templates_default__WEBPACK_IMPORTED_MODULE_9__] = __webpack_async_dependencies__.then ? (await __webpack_async_dependencies__)() : __webpack_async_dependencies__);
+/* harmony import */ var _core_js_layer_stack_js__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__("18003344cff0");
+/* harmony import */ var _core_js_menu_view_js__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__("a28baf77341d");
+/* harmony import */ var _component_icon_buttons_js_name_tooltip_js__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__("2abe37330ca5");
+/* harmony import */ var _js_templates_default__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__("e29406217b0b");
+/* harmony import */ var _helpers_cycle_js__WEBPACK_IMPORTED_MODULE_12__ = __webpack_require__("64feefebb417");
+/* harmony import */ var _items_mjs__WEBPACK_IMPORTED_MODULE_13__ = __webpack_require__("7332c9a6d69c");
+/* harmony import */ var _scss_index_scss__WEBPACK_IMPORTED_MODULE_14__ = __webpack_require__("831ef45545b2");
+/* harmony import */ var _component_json__WEBPACK_IMPORTED_MODULE_15__ = __webpack_require__("e0fa46ed075f");
+/* harmony import */ var _aliases_json__WEBPACK_IMPORTED_MODULE_16__ = __webpack_require__("97168578e30d");
+/* harmony import */ var _lang_index_mjs__WEBPACK_IMPORTED_MODULE_17__ = __webpack_require__("6524dc930b5f");
+var __webpack_async_dependencies__ = __webpack_handle_async_dependencies__([_core_js_smart_base__WEBPACK_IMPORTED_MODULE_0__, _core_js_element_manifest__WEBPACK_IMPORTED_MODULE_1__, _core_js_instance_path__WEBPACK_IMPORTED_MODULE_2__, _core_js_position_js__WEBPACK_IMPORTED_MODULE_3__, _core_js_open_surface_mark__WEBPACK_IMPORTED_MODULE_4__, _core_js_deprecations_js__WEBPACK_IMPORTED_MODULE_7__, _core_js_layer_stack_js__WEBPACK_IMPORTED_MODULE_8__, _js_templates_default__WEBPACK_IMPORTED_MODULE_11__]);
+([_core_js_smart_base__WEBPACK_IMPORTED_MODULE_0__, _core_js_element_manifest__WEBPACK_IMPORTED_MODULE_1__, _core_js_instance_path__WEBPACK_IMPORTED_MODULE_2__, _core_js_position_js__WEBPACK_IMPORTED_MODULE_3__, _core_js_open_surface_mark__WEBPACK_IMPORTED_MODULE_4__, _core_js_deprecations_js__WEBPACK_IMPORTED_MODULE_7__, _core_js_layer_stack_js__WEBPACK_IMPORTED_MODULE_8__, _js_templates_default__WEBPACK_IMPORTED_MODULE_11__] = __webpack_async_dependencies__.then ? (await __webpack_async_dependencies__)() : __webpack_async_dependencies__);
 /* harmony import */ var _core_js_smart_base__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(_core_js_smart_base__WEBPACK_IMPORTED_MODULE_0__);
 /* harmony import */ var _core_js_element_manifest__WEBPACK_IMPORTED_MODULE_1___default = /*#__PURE__*/__webpack_require__.n(_core_js_element_manifest__WEBPACK_IMPORTED_MODULE_1__);
 /* harmony import */ var _core_js_instance_path__WEBPACK_IMPORTED_MODULE_2___default = /*#__PURE__*/__webpack_require__.n(_core_js_instance_path__WEBPACK_IMPORTED_MODULE_2__);
 /* harmony import */ var _core_js_position_js__WEBPACK_IMPORTED_MODULE_3___default = /*#__PURE__*/__webpack_require__.n(_core_js_position_js__WEBPACK_IMPORTED_MODULE_3__);
 /* harmony import */ var _core_js_open_surface_mark__WEBPACK_IMPORTED_MODULE_4___default = /*#__PURE__*/__webpack_require__.n(_core_js_open_surface_mark__WEBPACK_IMPORTED_MODULE_4__);
 /* harmony import */ var _core_js_deprecations_js__WEBPACK_IMPORTED_MODULE_7___default = /*#__PURE__*/__webpack_require__.n(_core_js_deprecations_js__WEBPACK_IMPORTED_MODULE_7__);
+/* harmony import */ var _core_js_layer_stack_js__WEBPACK_IMPORTED_MODULE_8___default = /*#__PURE__*/__webpack_require__.n(_core_js_layer_stack_js__WEBPACK_IMPORTED_MODULE_8__);
 // sf-menu: site navigation built from data -- a site's sections, a cabinet's
 // pages, a documentation tree -- drawn as the class menu (src/component/menu),
 // so its styles apply and nothing of them is forked (owner, 2026-10-25). The
@@ -1080,9 +2349,13 @@ var __webpack_async_dependencies__ = __webpack_handle_async_dependencies__([_cor
 
 
 
+
+
+
  // The icon buttons' shared name tooltip: a rail row (data-sf-name-tip) shows
 // its name beside it on hover, keyboard focus and a long press (group build
 // 21). One listener set per page, whatever bundles carry the file.
+
 
 
 
@@ -1090,7 +2363,7 @@ var __webpack_async_dependencies__ = __webpack_handle_async_dependencies__([_cor
 // page's deprecation list until the date it leaves (journal record
 // sf-menu-item-field-aliases).
 
-(0,_items_mjs__WEBPACK_IMPORTED_MODULE_10__.onItemAlias)((from, to) => (0,_core_js_deprecations_js__WEBPACK_IMPORTED_MODULE_7__.noteDeprecated)({
+(0,_items_mjs__WEBPACK_IMPORTED_MODULE_13__.onItemAlias)((from, to) => (0,_core_js_deprecations_js__WEBPACK_IMPORTED_MODULE_7__.noteDeprecated)({
   component: 'sf-menu',
   kind: 'property',
   attribute: 'items',
@@ -1114,11 +2387,11 @@ const positioning = () => globalThis.SF?.Position || (_core_js_position_js__WEBP
 // sf-menu:toggle are dated aliases of sf-menu-navigate and sf-menu-toggle.
 
 
-const MenuElement = (0,_core_js_element_manifest__WEBPACK_IMPORTED_MODULE_1__.elementFromManifest)(_component_json__WEBPACK_IMPORTED_MODULE_12__, {
+const MenuElement = (0,_core_js_element_manifest__WEBPACK_IMPORTED_MODULE_1__.elementFromManifest)(_component_json__WEBPACK_IMPORTED_MODULE_15__, {
   base: (_core_js_smart_base__WEBPACK_IMPORTED_MODULE_0___default()),
-  lang: _lang_index_mjs__WEBPACK_IMPORTED_MODULE_14__.files,
+  lang: _lang_index_mjs__WEBPACK_IMPORTED_MODULE_17__.files,
   source: 'ru',
-  aliases: _aliases_json__WEBPACK_IMPORTED_MODULE_13__
+  aliases: _aliases_json__WEBPACK_IMPORTED_MODULE_16__
 }); // open('catalog') and open({id: 'catalog'}) both name an item (§4.4).
 // How many levels of panels an item opens: 0 for a leaf.
 
@@ -1138,11 +2411,11 @@ class SfSmartMenu extends MenuElement {
       },
       orientation: {
         default: 'vertical',
-        values: _items_mjs__WEBPACK_IMPORTED_MODULE_10__.MENU_ORIENTATIONS
+        values: _items_mjs__WEBPACK_IMPORTED_MODULE_13__.MENU_ORIENTATIONS
       },
       appearance: {
         default: 'default',
-        values: _items_mjs__WEBPACK_IMPORTED_MODULE_10__.MENU_APPEARANCES
+        values: _items_mjs__WEBPACK_IMPORTED_MODULE_13__.MENU_APPEARANCES
       },
       current: {
         default: ''
@@ -1154,11 +2427,11 @@ class SfSmartMenu extends MenuElement {
       },
       collapse: {
         default: 'auto',
-        values: _items_mjs__WEBPACK_IMPORTED_MODULE_10__.MENU_COLLAPSE
+        values: _items_mjs__WEBPACK_IMPORTED_MODULE_13__.MENU_COLLAPSE
       },
       overflow: {
         default: 'collapse',
-        values: _items_mjs__WEBPACK_IMPORTED_MODULE_10__.MENU_OVERFLOW
+        values: _items_mjs__WEBPACK_IMPORTED_MODULE_13__.MENU_OVERFLOW
       },
       moreLabel: {
         attribute: 'more-label',
@@ -1172,11 +2445,11 @@ class SfSmartMenu extends MenuElement {
       openOn: {
         attribute: 'open-on',
         default: 'hover',
-        values: _items_mjs__WEBPACK_IMPORTED_MODULE_10__.MENU_OPEN_ON
+        values: _items_mjs__WEBPACK_IMPORTED_MODULE_13__.MENU_OPEN_ON
       },
       indicator: {
         default: 'line',
-        values: _items_mjs__WEBPACK_IMPORTED_MODULE_10__.MENU_INDICATORS
+        values: _items_mjs__WEBPACK_IMPORTED_MODULE_13__.MENU_INDICATORS
       },
       label: {
         default: ''
@@ -1202,6 +2475,31 @@ class SfSmartMenu extends MenuElement {
         default: ''
       },
       rootClass: {
+        default: ''
+      },
+      // The universal menu (owner decision C436, menu-c436.md section 3).
+      firstLevel: {
+        attribute: 'first-level',
+        default: 'expanded',
+        values: _core_js_menu_view_js__WEBPACK_IMPORTED_MODULE_9__.MENU_FIRST_LEVELS
+      },
+      panels: {
+        default: 'one',
+        values: _core_js_menu_view_js__WEBPACK_IMPORTED_MODULE_9__.MENU_PANELS
+      },
+      branches: {
+        default: 'inline',
+        values: _core_js_menu_view_js__WEBPACK_IMPORTED_MODULE_9__.MENU_BRANCHES
+      },
+      side: {
+        default: 'start',
+        values: _core_js_menu_view_js__WEBPACK_IMPORTED_MODULE_9__.MENU_SIDES
+      },
+      adapt: {
+        default: 'auto',
+        values: _core_js_menu_view_js__WEBPACK_IMPORTED_MODULE_9__.MENU_ADAPT
+      },
+      remember: {
         default: ''
       }
     };
@@ -1239,13 +2537,28 @@ class SfSmartMenu extends MenuElement {
     // shared sf-menu-match highlight.
 
     this._query = '';
-    this._matchRanges = []; // A value set as a property before the element was defined is an own
+    this._matchRanges = []; // The universal menu (C436): the width step, the input in use (touch acts
+    // on the overlay as the rail, R14), Cmd/Ctrl+B's other form (undefined
+    // until the kept preference is read, before the first paint), the open
+    // layers and the root a drill went inside.
+
+    this._step = (0,_core_js_menu_view_js__WEBPACK_IMPORTED_MODULE_9__.menuStep)();
+    this._touch = false;
+    this._pinned = undefined;
+    this._pinnedFrom = undefined;
+    this._overlayOpen = false;
+    this._overlayHold = false;
+    this._flyoutId = '';
+    this._drillId = '';
+    this._view = null;
+    this._layoutSource = '';
+    this._layers = new Map(); // A value set as a property before the element was defined is an own
     // property that would hide the accessor; it is taken through it.
 
     if (Object.prototype.hasOwnProperty.call(this, 'items')) {
       const early = this.items;
       delete this.items;
-      this._items = (0,_items_mjs__WEBPACK_IMPORTED_MODULE_10__.normaliseItems)(early);
+      this._items = (0,_items_mjs__WEBPACK_IMPORTED_MODULE_13__.normaliseItems)(early);
     }
 
     this.addEventListener('click', this.onClick);
@@ -1279,7 +2592,7 @@ class SfSmartMenu extends MenuElement {
     const nav = children.find(child => child.localName === 'nav');
     const list = children.find(child => child.localName === 'ul') || nav?.querySelector(':scope > ul');
     if (!list) return;
-    this._childItems = (0,_items_mjs__WEBPACK_IMPORTED_MODULE_10__.normaliseItems)((0,_items_mjs__WEBPACK_IMPORTED_MODULE_10__.itemsFromList)(list));
+    this._childItems = (0,_items_mjs__WEBPACK_IMPORTED_MODULE_13__.normaliseItems)((0,_items_mjs__WEBPACK_IMPORTED_MODULE_13__.itemsFromList)(list));
     this._childLabel = nav?.getAttribute('aria-label') || list.getAttribute('aria-label') || '';
     (list.parentElement === nav ? nav : list).remove();
   }
@@ -1321,7 +2634,46 @@ class SfSmartMenu extends MenuElement {
     this._onFonts = () => this.measureFit();
 
     document.fonts?.addEventListener?.('loadingdone', this._onFonts);
-    document.fonts?.ready?.then?.(() => this.isConnected && this.measureFit());
+    document.fonts?.ready?.then?.(() => this.isConnected && this.measureFit()); // The width step (phone, tablet, desktop) the view resolves at (C436).
+
+    this._step = (0,_core_js_menu_view_js__WEBPACK_IMPORTED_MODULE_9__.menuStep)();
+    this._stopStep = (0,_core_js_menu_view_js__WEBPACK_IMPORTED_MODULE_9__.watchMenuStep)(step => {
+      this._step = step;
+      this._layoutSource = this._layoutSource || 'adapt';
+      this.closeLayers('adapt');
+      this.requestComponentUpdate('step');
+    }); // Cmd/Ctrl+B: one menu of the document reacts (section 6).
+
+    this._leaveShortcut = (0,_core_js_menu_view_js__WEBPACK_IMPORTED_MODULE_9__.registerMenuShortcut)(this, {
+      priority: 0,
+      accepts: () => !this.horizontal,
+      toggle: () => this.toggleCollapsedBy('user')
+    }); // The input in use, per pointer event (R14): a touch or a pen makes the
+    // overlay act as the rail, a mouse brings the overlay back.
+
+    this._stopPointerKind = (0,_core_js_menu_view_js__WEBPACK_IMPORTED_MODULE_9__.watchPointerKind)(this, touch => {
+      if (touch === this._touch) return;
+      this._touch = touch;
+
+      if (this.writtenView().firstLevel === 'overlay' || this._view?.firstLevel === 'overlay' || this._view?.resolved?.includes('R14')) {
+        this._layoutSource = this._layoutSource || 'adapt';
+        if (touch) this.setOverlayOpen(false, 'user');
+        this.requestComponentUpdate('pointer');
+      }
+    }); // The overlay opens on a mouse resting 300 ms on the rail and closes
+    // 150 ms after it left the rail and the overlay (section 7).
+
+    this._overlayRest = (0,_core_js_menu_view_js__WEBPACK_IMPORTED_MODULE_9__.watchRestIntent)({
+      roots: () => [this.railList(), this.overlayLayer()].filter(Boolean),
+      allowed: () => this._view?.firstLevel === 'overlay' && !this._touch,
+      isOpen: () => this._overlayOpen,
+      open: () => this.setOverlayOpen(true, 'user'),
+      close: () => {
+        if (!this.overlayLayer()?.contains(document.activeElement)) this.setOverlayOpen(false, 'user');
+      },
+      delay: _core_js_menu_view_js__WEBPACK_IMPORTED_MODULE_9__.MENU_REST_DELAY,
+      grace: _core_js_menu_view_js__WEBPACK_IMPORTED_MODULE_9__.MENU_CLOSE_GRACE.overlay
+    });
   }
 
   onDisconnected() {
@@ -1350,16 +2702,26 @@ class SfSmartMenu extends MenuElement {
     this._scrollObserver = null;
     this._scrollWatched = null;
     this.setMatchRanges([]);
+    this._stopStep?.();
+    this._leaveShortcut?.();
+    this._overlayRest?.destroy();
+    this._stopPointerKind?.();
+
+    for (const owner of [...this._layers.keys()]) this.leaveLayer(owner);
+
+    this._overlayOpen = false;
+    this._flyoutId = '';
+    this._panelOpen = false;
   } // The items, from the property or the attribute, else from the markup.
 
 
   get items() {
     if (this._items !== undefined) return this._items;
-    return (0,_items_mjs__WEBPACK_IMPORTED_MODULE_10__.normaliseItems)(this.getAttribute('items'));
+    return (0,_items_mjs__WEBPACK_IMPORTED_MODULE_13__.normaliseItems)(this.getAttribute('items'));
   }
 
   set items(next) {
-    this._items = (0,_items_mjs__WEBPACK_IMPORTED_MODULE_10__.normaliseItems)(next);
+    this._items = (0,_items_mjs__WEBPACK_IMPORTED_MODULE_13__.normaliseItems)(next);
     this._autoCollapsed = false;
     this.requestComponentUpdate('items');
   }
@@ -1389,17 +2751,17 @@ class SfSmartMenu extends MenuElement {
   get treeItems() {
     const items = this.menuItems;
     if (!this.moreActive) return items;
-    const row = (0,_items_mjs__WEBPACK_IMPORTED_MODULE_10__.withoutGroups)(items);
+    const row = (0,_items_mjs__WEBPACK_IMPORTED_MODULE_13__.withoutGroups)(items);
     const hidden = new Set(this._overflowHidden);
     return [...row.filter(item => !hidden.has(item.id)), this.moreItem(row.filter(item => hidden.has(item.id)))];
   } // «Ещё» -- the more-label words -- or «Меню» when no item stays in the row.
 
 
   moreItem(children = []) {
-    const none = children.length > 0 && children.length === (0,_items_mjs__WEBPACK_IMPORTED_MODULE_10__.withoutGroups)(this.menuItems).length;
+    const none = children.length > 0 && children.length === (0,_items_mjs__WEBPACK_IMPORTED_MODULE_13__.withoutGroups)(this.menuItems).length;
     const label = none ? this.getAttribute('toggle-label') || this.sfWord('toggle-label') : this.getAttribute('more-label') || this.sfWord('more-label');
     return {
-      id: _items_mjs__WEBPACK_IMPORTED_MODULE_10__.MORE_ID,
+      id: _items_mjs__WEBPACK_IMPORTED_MODULE_13__.MORE_ID,
       label,
       href: '',
       icon: '',
@@ -1423,14 +2785,14 @@ class SfSmartMenu extends MenuElement {
 
 
   get horizontal() {
-    return this.orientation === 'horizontal' && _items_mjs__WEBPACK_IMPORTED_MODULE_10__.ROW_APPEARANCES.includes(this.appearance);
-  } // The row became a button that opens the same links as a column.
+    return this.orientation === 'horizontal' && _items_mjs__WEBPACK_IMPORTED_MODULE_13__.ROW_APPEARANCES.includes(this.appearance);
+  } // The menu is a «Меню» button: the drawer (R11, R13), or -- in a layer
+  // that hosts it -- the former button over the same links in place.
 
 
   get collapsed() {
-    if (this.collapse === 'always') return true;
-    if (this.collapse === 'narrow') return this._narrow;
-    return this.collapseOnPhone && this._narrow && this._autoCollapsed;
+    if (this.hosted) return this.rowCollapsed;
+    return this.drawnView.firstLevel === 'drawer';
   } // Branches open as panels beside the row: a row that is shown as a row.
 
 
@@ -1441,17 +2803,559 @@ class SfSmartMenu extends MenuElement {
 
 
   get groupsDrawn() {
-    return !this.flyouts && this.appearance !== 'rail';
+    return !this.flyouts && !this.railDrawn;
   }
 
   get panelOpen() {
     return this.collapsed && this._panelOpen;
+  } // --- The universal menu (owner decision C436, menu-c436.md) -------------
+  // A menu a layer hosts -- a site header's bar and its panel, a drawer, a
+  // window, any dialog -- draws its content in place: the header's drawer is the one
+  // that opens on a phone, never a second one (resolved ambiguity 3).
+
+
+  get hosted() {
+    return Boolean(this.parentElement?.closest?.('.sf-site-header, .sf-site-header-panel, [data-sf-drawer-panel], [data-sf-modal-panel], dialog, [role="dialog"]'));
+  } // The former button form (C30): collapse always, narrow under md, or a row
+  // that did not fit on a phone. Outside a hosting layer it is the drawer now.
+
+
+  get rowCollapsed() {
+    if (this.collapse === 'always') return true;
+    if (this.collapse === 'narrow') return this._narrow;
+    return this.collapseOnPhone && this._narrow && this._autoCollapsed;
+  } // appearance="rail" without first-level: the dated alias of
+  // first-level="rail" until 2027-01-01 (journal
+  // value-menu-appearance-rail-to-first-level).
+
+
+  get legacyRail() {
+    return this.appearance === 'rail' && !this.hasAttribute('first-level');
+  } // What the menu was written with, in the base's vocabulary.
+
+
+  writtenView() {
+    const legacy = this.legacyRail;
+
+    if (legacy && !this._legacyNoted) {
+      this._legacyNoted = true;
+      (0,_core_js_deprecations_js__WEBPACK_IMPORTED_MODULE_7__.noteDeprecated)({
+        component: 'sf-menu',
+        tag: 'sf-menu',
+        kind: 'value',
+        attribute: 'appearance',
+        from: 'rail',
+        to: 'first-level="rail"',
+        since: '2026-11-28',
+        remove_after: '2027-01-01'
+      });
+    }
+
+    const firstLevel = this.hasAttribute('first-level') ? this.firstLevel : legacy ? 'rail' : 'expanded';
+    return {
+      tag: 'sf-menu',
+      firstLevel,
+      panels: this.panels,
+      branches: this.branches,
+      side: this.side,
+      orientation: this.orientation === 'horizontal' && _items_mjs__WEBPACK_IMPORTED_MODULE_13__.ROW_APPEARANCES.includes(this.appearance) ? 'horizontal' : 'vertical',
+      adapt: this.adapt,
+      collapse: this.collapse,
+      appearance: legacy ? 'navigation' : this.appearance,
+      written: {
+        firstLevel: this.hasAttribute('first-level'),
+        branches: this.hasAttribute('branches'),
+        side: this.hasAttribute('side')
+      }
+    };
+  } // Cmd/Ctrl+B's other form, read from the kept preference before the first
+  // paint (section 6). A kept value of another written first level is dropped.
+
+
+  pinnedState(from) {
+    if (this._pinned === undefined || this._pinnedFrom !== from) {
+      this._pinnedFrom = from;
+      this._pinned = this.remember ? (0,_core_js_menu_view_js__WEBPACK_IMPORTED_MODULE_9__.readMenuMemory)(this.remember, from) === true : false;
+    }
+
+    return this._pinned;
+  } // The view the menu draws now (section 4), or at another step.
+
+
+  currentView(step = this._step) {
+    const written = this.writtenView();
+    const tops = (0,_items_mjs__WEBPACK_IMPORTED_MODULE_13__.withoutGroups)(this.menuItems);
+    return (0,_core_js_menu_view_js__WEBPACK_IMPORTED_MODULE_9__.resolveMenuView)(written, {
+      step,
+      touch: this._touch,
+      hosted: this.hosted,
+      collapsed: this.pinnedState(written.firstLevel),
+      rowCollapsed: this.rowCollapsed,
+      rowIcons: written.orientation === 'horizontal' && tops.some(item => item.icon),
+      iconless: tops.some(item => !item.icon)
+    });
+  }
+
+  get drawnView() {
+    return this._view || this.currentView();
+  } // The rail stands in the flow: the rail view, and the overlay's.
+
+
+  get railDrawn() {
+    const level = this.drawnView.firstLevel;
+    return level === 'rail' || level === 'overlay';
+  }
+
+  get railFlyouts() {
+    return this.drawnView.firstLevel === 'rail' && this.drawnView.branches === 'flyout';
+  }
+
+  get drillActive() {
+    return this.drawnView.branches === 'drill';
+  } // The pin button: a menu that names its first-level view, drawn as a
+  // vertical menu in the page (not a drawer, not a hosted column, not the
+  // documentation tree).
+
+
+  get pinShown() {
+    const view = this.drawnView;
+    return this.hasAttribute('first-level') && !this.horizontal && view.firstLevel !== 'drawer' && !this.hosted && this.appearance !== 'documentation-tree';
+  } // The steps the view changes at (R10, R11), printed on the <nav> for the
+  // static markup's media rules (section 10).
+
+
+  adaptSteps(view) {
+    if (this.horizontal || this.hosted || view.firstLevel === 'drawer') return [];
+    const steps = [];
+    const written = this.writtenView();
+    if (written.firstLevel === 'expanded' && this.adapt === 'auto' && this.appearance !== 'documentation-tree' && !view.collapsed && this._step !== 'tablet') steps.push('tablet');
+    if (this.collapse !== 'none') steps.push('phone');
+    return steps;
+  } // The glyphs this menu may draw later than its first drawing.
+
+
+  laterGlyphs() {
+    const glyphs = ['arrow_back'];
+    if (this.pinShown) glyphs.push('left_panel_close', 'left_panel_open');
+    return glyphs.map(icon => ({
+      icon
+    }));
+  } // What the element draws at the tablet step (R10) in place of its column:
+  // the rail of the view resolved for that step, its items without groups,
+  // its pin button. Drawn only for the first-paint snapshot (printStandIns);
+  // only the static markup's tablet rule shows it (GB22 return R1).
+
+
+  tabletRail(all, view) {
+    const tablet = this.currentView('tablet');
+    if (tablet.firstLevel !== 'rail' && tablet.firstLevel !== 'overlay') return null;
+    return {
+      items: (0,_items_mjs__WEBPACK_IMPORTED_MODULE_13__.withoutGroups)(all),
+      letters: tablet.letters,
+      rowIcons: tablet.icons,
+      pin: this.pinShown ? {
+        pressed: tablet.collapsed,
+        expanded: false,
+        label: this.sfWord('pin-expand')
+      } : null,
+      bordered: this.bordered,
+      side: tablet.side ?? view.side
+    };
+  }
+
+  railList() {
+    return this.railDrawn ? this.querySelector(':scope > nav > ul.sf-menu[data-sf-menu-rail]') : null;
+  }
+
+  overlayLayer() {
+    return this.querySelector(':scope > nav > [data-sf-menu-overlay]');
+  }
+
+  flyoutLayer(id) {
+    return id ? this.querySelector(`:scope > nav > [data-sf-menu-flyout="${CSS.escape(id)}"]`) : null;
+  }
+
+  drawerLayer() {
+    return this.querySelector(':scope > nav > [data-sf-menu-drawer]');
+  } // Cmd/Ctrl+B and the pin button for this element (section 6); the same as
+  // toggleCollapsed() with another source.
+
+
+  toggleCollapsedBy(source) {
+    const view = this.currentView();
+    if (view.firstLevel === 'drawer') return {
+      outcome: 'refused',
+      reason: 'drawer'
+    };
+    if (this.horizontal) return {
+      outcome: 'refused',
+      reason: 'row'
+    };
+    if (this.appearance === 'documentation-tree') return {
+      outcome: 'refused',
+      reason: 'fixed'
+    };
+    const from = this.writtenView().firstLevel;
+    this._pinned = !this.pinnedState(from);
+    this._pinnedFrom = from;
+    if (this.remember) (0,_core_js_menu_view_js__WEBPACK_IMPORTED_MODULE_9__.writeMenuMemory)(this.remember, this._pinned, from);
+    this._layoutSource = source;
+    this.closeLayers(source); // Drawn in the same frame as the press (section 10): the reflected state
+    // now, the rows in the update the press asked for.
+
+    this._view = this.currentView();
+    (0,_core_js_menu_view_js__WEBPACK_IMPORTED_MODULE_9__.reflectMenuView)(this, this._view);
+    this.requestComponentUpdate('collapsed');
+    return {
+      outcome: 'applied'
+    };
+  }
+
+  toggleCollapsed() {
+    return this.toggleCollapsedBy('method');
+  } // sf-menu-toggle for a layer that names no branch (section 8).
+
+
+  emitLayer(layer, open, source, item = null) {
+    this.sfEmit('toggle', {
+      id: item ? item.id : null,
+      open,
+      source,
+      item,
+      layer
+    });
+  }
+
+  enterLayer(owner, options) {
+    if (!owner) return;
+
+    this._layers.set(owner, options.kind || 'surface');
+
+    (0,_core_js_layer_stack_js__WEBPACK_IMPORTED_MODULE_8__.openLayer)(owner, options);
+  }
+
+  leaveLayer(owner, {
+    restoreFocus = false
+  } = {}) {
+    if (!owner || !this._layers.has(owner)) return false;
+
+    this._layers.delete(owner);
+
+    return (0,_core_js_layer_stack_js__WEBPACK_IMPORTED_MODULE_8__.closeLayer)(owner, {
+      restoreFocus
+    });
+  } // Every open layer closes: a change of the view starts from closed layers.
+
+
+  closeLayers(source = 'adapt') {
+    if (this._overlayOpen) this.setOverlayOpen(false, source);
+    if (this._flyoutId) this.setFlyout('', source);
+    if (this._panelOpen && this.drawnView.firstLevel === 'drawer') this.setPanelOpen(false, source);
+  } // The overlay (first-level="overlay"): the expanded first level drawn over
+  // the content, in the top layer, over the rail's own area (section 10).
+
+
+  setOverlayOpen(open, source = 'method') {
+    const next = Boolean(open) && this.drawnView.firstLevel === 'overlay';
+    if (next === this._overlayOpen) return false;
+    this._overlayOpen = next;
+    this._overlayRest?.cancel();
+    this.requestComponentUpdate('overlay');
+    this.emitLayer('overlay', next, source);
+    return true;
+  } // A rail root's flyout (R7): one open at a time; the neighbour switches at once.
+
+
+  setFlyout(id, source = 'method') {
+    const next = id && this.railFlyouts ? String(id) : '';
+    if (next === this._flyoutId) return false;
+    const before = this._flyoutId ? this.item(this._flyoutId) : null;
+    this._flyoutId = next;
+    this.requestComponentUpdate('flyout');
+    if (before) this.sfEmit('toggle', {
+      id: before.id,
+      open: false,
+      source,
+      item: before,
+      layer: 'flyout'
+    });
+    if (next) this.sfEmit('toggle', {
+      id: next,
+      open: true,
+      source,
+      item: this.item(next),
+      layer: 'flyout'
+    });
+    return true;
+  } // Drill (branches="drill"): going inside a root; «Назад» comes back.
+
+
+  setDrill(id, source = 'user') {
+    const next = id ? String(id) : '';
+    if (next === this._drillId) return false;
+    const before = this._drillId;
+    this._drillId = next;
+    this.requestComponentUpdate('drill');
+    const item = this.item(next || before);
+    if (item) this.sfEmit('toggle', {
+      id: item.id,
+      open: Boolean(next),
+      source,
+      item,
+      layer: 'inline'
+    });
+    return true;
+  } // The rail rests closed after Escape until the focus has left it.
+
+
+  focusRailItem(id) {
+    const rail = this.railList();
+    const target = id && rail?.querySelector(`[data-sf-menu-item="${CSS.escape(id)}"] > .sf-menu-element`) || rail?.querySelector('.sf-menu-element');
+    target?.focus();
+  } // The layers are placed after each drawing: the overlay over the rail, a
+  // flyout beside its root, the drawer at its edge.
+
+
+  syncLayers() {
+    const view = this.drawnView;
+    const overlay = this.overlayLayer();
+
+    if (overlay && this._overlayOpen && view.firstLevel === 'overlay') {
+      if (!this._layers.has(overlay)) {
+        this._overlayLift = (0,_core_js_position_js__WEBPACK_IMPORTED_MODULE_3__.liftToTopLayer)(overlay);
+        this.enterLayer(overlay, {
+          kind: 'surface',
+          root: () => this,
+          onEscape: () => this.overlayEscape(),
+          onOutsidePress: () => this.setOverlayOpen(false, 'user')
+        });
+
+        this._onOverlayPlace = () => this.placeOverlay();
+
+        globalThis.addEventListener('scroll', this._onOverlayPlace, true);
+        globalThis.addEventListener('resize', this._onOverlayPlace);
+      }
+
+      this.placeOverlay();
+    } else {
+      this.releaseOverlay();
+    } // Flyouts.
+
+
+    const flyId = this.railFlyouts ? this._flyoutId : '';
+
+    for (const panel of this.querySelectorAll(':scope > nav > [data-sf-menu-flyout]')) {
+      const id = panel.dataset.sfMenuFlyout;
+
+      if (id === flyId && !panel.hidden) {
+        if (!this._layers.has(panel)) {
+          const row = this.railList()?.querySelector(`[data-sf-menu-item="${CSS.escape(id)}"]`);
+          if (!row) continue;
+          const end = view.side === 'end';
+          const anchor = positioning().anchor(row, panel, {
+            side: end ? 'inline-start' : 'inline-end',
+            align: 'start',
+            offset: 'var(--sf-space-1\\/4)',
+            fitHeight: true
+          });
+          this._flyoutAnchor = anchor;
+          this.enterLayer(panel, {
+            kind: 'surface',
+            root: () => this,
+            onEscape: () => this.flyoutEscape(),
+            onOutsidePress: () => this.setFlyout('', 'user')
+          });
+        } else {
+          this._flyoutAnchor?.update();
+        }
+      } else if (this._layers.has(panel)) {
+        this.releaseFlyout(panel);
+      }
+    } // The drawer.
+
+
+    const drawer = this.drawerLayer();
+
+    if (drawer && this._panelOpen && view.firstLevel === 'drawer') {
+      if (!this._layers.has(drawer)) {
+        this._drawerLift = (0,_core_js_position_js__WEBPACK_IMPORTED_MODULE_3__.liftToTopLayer)(drawer);
+        this._drawerReturn = this.querySelector(':scope > nav > [data-sf-menu-panel-toggle]');
+        this.enterLayer(drawer, {
+          kind: 'panel',
+          locksPage: true,
+          trapsFocus: true,
+          returnTo: this._drawerReturn,
+          root: () => drawer.querySelector('.sf-smart-menu-drawer-panel'),
+          focusIn: () => this.focusDrawer(),
+          onEscape: () => this.drawerEscape(),
+          onTab: event => this.drawerTab(event)
+        });
+
+        const settle = () => this.focusDrawer();
+
+        if (typeof globalThis.requestAnimationFrame === 'function') globalThis.requestAnimationFrame(settle);else settle();
+      }
+    } else {
+      this.releaseDrawer();
+    }
+  }
+
+  placeOverlay() {
+    const overlay = this.overlayLayer();
+    const rail = this.railList();
+    if (!overlay || !rail) return;
+    const box = rail.getBoundingClientRect();
+    const rtl = getComputedStyle(this.querySelector(':scope > nav') || this).direction === 'rtl';
+    const atLeft = this.drawnView.side === 'start' !== rtl;
+    const width = overlay.getBoundingClientRect().width;
+    const left = atLeft ? box.left : box.right - width;
+    const room = Math.max(box.height, document.documentElement.clientHeight - Math.max(box.top, 0));
+
+    const set = (name, value) => {
+      if (overlay.style.getPropertyValue(name) !== value) overlay.style.setProperty(name, value);
+    };
+
+    set('left', `${Math.round(left)}px`);
+    set('top', `${Math.round(box.top)}px`);
+    set('min-height', `${Math.round(box.height)}px`);
+    set('max-height', `${Math.round(room)}px`);
+  }
+
+  releaseOverlay() {
+    const overlay = [...this._layers.entries()].find(([owner]) => owner.matches?.('[data-sf-menu-overlay]'))?.[0];
+
+    if (this._onOverlayPlace) {
+      globalThis.removeEventListener('scroll', this._onOverlayPlace, true);
+      globalThis.removeEventListener('resize', this._onOverlayPlace);
+      this._onOverlayPlace = null;
+    }
+
+    this._overlayLift?.();
+    this._overlayLift = null;
+    if (overlay) this.leaveLayer(overlay);
+  }
+
+  releaseFlyout(panel) {
+    this._flyoutAnchor?.stop();
+    this._flyoutAnchor = null;
+    this.leaveLayer(panel);
+  }
+
+  releaseDrawer() {
+    const drawer = [...this._layers.keys()].find(owner => owner.matches?.('[data-sf-menu-drawer]'));
+    if (!drawer) return;
+    const wasTop = this.leaveLayer(drawer);
+    this._drawerLift?.();
+    this._drawerLift = null;
+
+    if (this._drawerFocusBack) {
+      this._drawerFocusBack = false;
+      const button = this.querySelector(':scope > nav > [data-sf-menu-panel-toggle]');
+      (0,_core_js_layer_stack_js__WEBPACK_IMPORTED_MODULE_8__.returnLayerFocus)(wasTop, button?.getClientRects().length ? button : this._drawerReturn, []);
+    }
+  }
+
+  overlayEscape() {
+    if (!this._overlayOpen) return false;
+    const focused = document.activeElement?.closest?.('[data-sf-menu-item]')?.dataset.sfMenuItem;
+    const root = focused ? ((0,_items_mjs__WEBPACK_IMPORTED_MODULE_13__.pathTo)(this.menuItems, focused) || [])[0] || focused : '';
+    this._overlayHold = true;
+    this.setOverlayOpen(false, 'user');
+    this.whenRendered(() => this.focusRailItem(root), {
+      next: true
+    });
+    return true;
+  }
+
+  flyoutEscape() {
+    if (!this._flyoutId) return false;
+    const id = this._flyoutId;
+    this.setFlyout('', 'user');
+    this.whenRendered(() => this.focusRailItem(id), {
+      next: true
+    });
+    return true;
+  }
+
+  drawerEscape() {
+    if (!this._panelOpen) return false;
+
+    if (this._drillId) {
+      this.drillBack();
+      return true;
+    }
+
+    this._drawerFocusBack = true;
+    this.setPanelOpen(false, 'user');
+    return true;
+  }
+
+  drawerTab(event) {
+    const panel = this.drawerLayer()?.querySelector('.sf-smart-menu-drawer-panel');
+    const items = (0,_core_js_layer_stack_js__WEBPACK_IMPORTED_MODULE_8__.focusablesIn)(panel);
+
+    if (!items.length) {
+      event.preventDefault();
+      panel?.focus();
+      return;
+    }
+
+    const at = items.indexOf(document.activeElement);
+
+    if (event.shiftKey && at <= 0) {
+      event.preventDefault();
+      items[items.length - 1].focus();
+    } else if (!event.shiftKey && at === items.length - 1) {
+      event.preventDefault();
+      items[0].focus();
+    }
+  }
+
+  focusDrawer() {
+    const panel = this.drawerLayer()?.querySelector('.sf-smart-menu-drawer-panel');
+    if (!panel || !this._panelOpen) return;
+    if (panel.contains(document.activeElement)) return;
+    const current = panel.querySelector('[aria-current="page"]');
+    (current || (0,_core_js_layer_stack_js__WEBPACK_IMPORTED_MODULE_8__.focusablesIn)(panel)[0] || panel).focus({
+      preventScroll: true
+    });
+  }
+
+  drillBack() {
+    const id = this._drillId;
+    if (!id) return false;
+    this.setDrill('', 'user');
+    this.focusAfterRender(`[data-sf-menu-drill="${CSS.escape(id)}"]`);
+    return true;
+  } // After each drawing: the reflected state, the rules' console lines and
+  // sf-menu-layout for a change that is not the first drawing (section 8).
+
+
+  syncView() {
+    const view = this._view;
+    if (!view) return;
+    (0,_core_js_menu_view_js__WEBPACK_IMPORTED_MODULE_9__.reflectMenuView)(this, view);
+    (0,_core_js_menu_view_js__WEBPACK_IMPORTED_MODULE_9__.noteMenuResolution)(this, view.resolved, 'sf-menu');
+    const before = this._reportedView;
+    this._reportedView = view;
+    const source = this._layoutSource || 'adapt';
+    this._layoutSource = '';
+    if (!before || (0,_core_js_menu_view_js__WEBPACK_IMPORTED_MODULE_9__.sameMenuView)(before, view)) return;
+    this.sfEmit('layout', {
+      firstLevel: view.firstLevel,
+      branches: view.branches,
+      panels: view.panels,
+      side: view.side,
+      collapsed: view.collapsed,
+      resolved: [...view.resolved],
+      source
+    });
   } // The id of the item that is the current page, or null.
 
 
   get currentId() {
     const here = globalThis.location;
-    return (0,_items_mjs__WEBPACK_IMPORTED_MODULE_10__.currentItemId)(this.menuItems, {
+    return (0,_items_mjs__WEBPACK_IMPORTED_MODULE_13__.currentItemId)(this.menuItems, {
       current: this.getProp('current'),
       pathname: here?.pathname || '',
       hash: here?.hash || '',
@@ -1463,7 +3367,7 @@ class SfSmartMenu extends MenuElement {
 
   get openIds() {
     this.syncMode();
-    return [...(0,_items_mjs__WEBPACK_IMPORTED_MODULE_10__.openBranches)(this.treeItems, this._openState, this.currentId, !this.flyouts)];
+    return [...(0,_items_mjs__WEBPACK_IMPORTED_MODULE_13__.openBranches)(this.treeItems, this._openState, this.currentId, !this.flyouts)];
   }
 
   isOpen(id) {
@@ -1471,7 +3375,7 @@ class SfSmartMenu extends MenuElement {
   }
 
   item(id) {
-    return (0,_items_mjs__WEBPACK_IMPORTED_MODULE_10__.findItem)(this.treeItems, id);
+    return (0,_items_mjs__WEBPACK_IMPORTED_MODULE_13__.findItem)(this.treeItems, id);
   } // The actions open, close and toggle {id} and close-all (§4.4): each
   // answers an outcome, applied or refused with a reason.
 
@@ -1504,8 +3408,8 @@ class SfSmartMenu extends MenuElement {
   // that is not above it, closing one closes the panels inside it. A column's
   // groups open and close each on its own. A disabled branch is not opened or
   // closed by the person. Answers an outcome: applied, or refused with
-  // unknown (no such branch), compact (the rail: no groups; the reason keeps
-  // its name, an outcome is not an attribute value), disabled or already.
+  // unknown (no such branch), disabled, fixed or already; a rail root opens
+  // its flyout instead (C436 R7).
 
 
   setOpen(id, open, source = 'method') {
@@ -1513,12 +3417,20 @@ class SfSmartMenu extends MenuElement {
     if (!item || !item.children.length) return {
       outcome: 'refused',
       reason: 'unknown'
-    };
-    if (this.appearance === 'rail') return {
-      outcome: 'refused',
-      reason: 'compact'
-    }; // A group that is not collapsible, or a group a row does not draw, stays
+    }; // A rail root opens its flyout (R7; appearance="rail" opened none before).
+
+    if (this.railFlyouts && this.menuItems.some(top => top.id === item.id)) {
+      if (Boolean(open) === (this._flyoutId === item.id)) return {
+        outcome: 'refused',
+        reason: 'already'
+      };
+      this.setFlyout(open ? item.id : '', source);
+      return {
+        outcome: 'applied'
+      };
+    } // A group that is not collapsible, or a group a row does not draw, stays
     // as it is.
+
 
     if (item.group && (!item.collapsible || !this.groupsDrawn)) return {
       outcome: 'refused',
@@ -1541,7 +3453,7 @@ class SfSmartMenu extends MenuElement {
     const after = new Set(before);
 
     if (this.flyouts) {
-      const above = new Set((0,_items_mjs__WEBPACK_IMPORTED_MODULE_10__.pathTo)(this.treeItems, item.id) || []);
+      const above = new Set((0,_items_mjs__WEBPACK_IMPORTED_MODULE_13__.pathTo)(this.treeItems, item.id) || []);
 
       for (const other of before) if (!above.has(other)) after.delete(other);
 
@@ -1568,7 +3480,7 @@ class SfSmartMenu extends MenuElement {
 
   applyOpen(before, after, source, asked) {
     const changed = [];
-    (0,_items_mjs__WEBPACK_IMPORTED_MODULE_10__.walkItems)(this.treeItems, one => {
+    (0,_items_mjs__WEBPACK_IMPORTED_MODULE_13__.walkItems)(this.treeItems, one => {
       if (one.children.length && before.has(one.id) !== after.has(one.id)) changed.push(one);
     });
     if (!changed.length) return false;
@@ -1577,17 +3489,20 @@ class SfSmartMenu extends MenuElement {
 
     this.requestComponentUpdate('open'); // The branch asked for first, then the ones it closed, innermost first.
 
-    const depth = one => ((0,_items_mjs__WEBPACK_IMPORTED_MODULE_10__.pathTo)(this.treeItems, one.id) || []).length;
+    const depth = one => ((0,_items_mjs__WEBPACK_IMPORTED_MODULE_13__.pathTo)(this.treeItems, one.id) || []).length;
 
     changed.sort((a, b) => a.id === asked ? -1 : b.id === asked ? 1 : depth(b) - depth(a)); // sf-menu-toggle, then its old name sf-menu:toggle with the same detail
     // (aliases.json, until 2026-12-01).
+
+    const layer = this.flyouts ? 'panel' : 'inline';
 
     for (const one of changed) {
       this.sfEmit('toggle', {
         id: one.id,
         open: after.has(one.id),
         source,
-        item: one
+        item: one,
+        layer
       });
     }
 
@@ -1598,12 +3513,14 @@ class SfSmartMenu extends MenuElement {
   setPanelOpen(open, source = 'method') {
     if (!this.collapsed || this._panelOpen === Boolean(open)) return false;
     this._panelOpen = Boolean(open);
+    if (!this._panelOpen) this._drillId = '';
     this.requestComponentUpdate('panel');
     this.sfEmit('toggle', {
       id: null,
       open: this._panelOpen,
       source,
-      item: null
+      item: null,
+      layer: this.drawnView.firstLevel === 'drawer' ? 'drawer' : 'panel'
     });
     return true;
   } // A change between a row, a column and a button starts from closed panels:
@@ -1618,6 +3535,7 @@ class SfSmartMenu extends MenuElement {
       this._openState.clear();
 
       this._panelOpen = false;
+      this._drillId = '';
     }
 
     this._mode = mode;
@@ -1639,6 +3557,55 @@ class SfSmartMenu extends MenuElement {
   }
 
   onClick = event => {
+    const pin = this.ownControl(event.target, '[data-sf-menu-pin]');
+
+    if (pin) {
+      this.toggleCollapsedBy('user');
+      return;
+    }
+
+    if (this.ownControl(event.target, '[data-sf-menu-scrim]')) {
+      this._drawerFocusBack = true;
+      this.setPanelOpen(false, 'user');
+      return;
+    }
+
+    const back = this.ownControl(event.target, '[data-sf-menu-back]');
+
+    if (back) {
+      this.drillBack();
+      return;
+    }
+
+    const drill = this.ownControl(event.target, '[data-sf-menu-drill]');
+
+    if (drill) {
+      const id = drill.dataset.sfMenuDrill;
+      this.setDrill(id, 'user');
+      this.focusAfterRender('[data-sf-menu-back]');
+      return;
+    } // A rail root with children: in the rail its flyout; in the overlay the
+    // overlay, with the focus on that root's row.
+
+
+    const railRoot = this.ownControl(event.target, '[data-sf-menu-rail-root]');
+
+    if (railRoot) {
+      const id = railRoot.dataset.sfMenuRailRoot;
+
+      if (this.railFlyouts) {
+        this.setFlyout(this._flyoutId === id ? '' : id, 'user');
+      } else if (this.drawnView.firstLevel === 'overlay') {
+        this._overlayHold = false;
+        this.setOverlayOpen(true, 'user');
+        this.whenRendered(() => this.focusOverlayItem(id), {
+          next: true
+        });
+      }
+
+      return;
+    }
+
     const panelToggle = this.ownControl(event.target, '[data-sf-menu-panel-toggle]');
 
     if (panelToggle) {
@@ -1707,9 +3674,59 @@ class SfSmartMenu extends MenuElement {
     clearTimeout(timer);
 
     this._hoverTimers.delete(key);
+  } // A rail root's flyout by a resting mouse (C436 sections 5, 7): 300 ms on
+  // the root opens it, a neighbour root switches at once while one is open,
+  // 300 ms outside the root and its flyout closes it. Touch and a pen never.
+
+
+  railRest(event, over) {
+    if (!this.railFlyouts || event.pointerType !== 'mouse') return false;
+    const open = this._flyoutId;
+
+    const inOpen = node => node instanceof Node && open && (this.flyoutLayer(open)?.contains(node) || this.railList()?.querySelector(`[data-sf-menu-rail-root="${CSS.escape(open)}"]`)?.contains(node));
+
+    clearTimeout(this._flyRestTimer);
+    this._flyRestTimer = 0;
+
+    if (over) {
+      if (inOpen(event.target)) {
+        clearTimeout(this._flyCloseTimer);
+        this._flyCloseTimer = 0;
+        return true;
+      }
+
+      const root = event.target?.closest?.('[data-sf-menu-rail-root]');
+      if (!root || !this.railList()?.contains(root) || root.disabled) return true;
+      const id = root.dataset.sfMenuRailRoot;
+
+      if (open) {
+        clearTimeout(this._flyCloseTimer);
+        this._flyCloseTimer = 0;
+        this.setFlyout(id, 'user');
+        return true;
+      }
+
+      this._flyRestTimer = setTimeout(() => {
+        this._flyRestTimer = 0;
+        if (this.isConnected && this.railFlyouts) this.setFlyout(id, 'user');
+      }, _core_js_menu_view_js__WEBPACK_IMPORTED_MODULE_9__.MENU_REST_DELAY);
+      return true;
+    }
+
+    if (open && !inOpen(event.relatedTarget) && !this._flyCloseTimer) {
+      this._flyCloseTimer = setTimeout(() => {
+        this._flyCloseTimer = 0;
+        const panel = this.flyoutLayer(this._flyoutId);
+        if (panel?.contains(document.activeElement)) return;
+        this.setFlyout('', 'user');
+      }, _core_js_menu_view_js__WEBPACK_IMPORTED_MODULE_9__.MENU_CLOSE_GRACE.flyout);
+    }
+
+    return true;
   }
 
   onPointerOver = event => {
+    if (this.railRest(event, true)) return;
     if (!this.hoverOpens(event)) return;
     const chain = new Set(this.itemChain(event.target));
 
@@ -1721,10 +3738,11 @@ class SfSmartMenu extends MenuElement {
     const [id] = chain;
     const item = id ? this.item(id) : null;
     if (!item?.children.length || item.disabled || this.isOpen(id)) return;
-    const delay = this.flyoutRegion(item) ? _items_mjs__WEBPACK_IMPORTED_MODULE_10__.HOVER_REGION_OPEN_DELAY : _items_mjs__WEBPACK_IMPORTED_MODULE_10__.HOVER_OPEN_DELAY;
+    const delay = this.flyoutRegion(item) ? _items_mjs__WEBPACK_IMPORTED_MODULE_13__.HOVER_REGION_OPEN_DELAY : _items_mjs__WEBPACK_IMPORTED_MODULE_13__.HOVER_OPEN_DELAY;
     this.hoverTimer(`open\u0000${id}`, delay, () => this.setOpen(id, true, 'user'));
   };
   onPointerOut = event => {
+    if (this.railRest(event, false)) return;
     if (!this.hoverOpens(event)) return;
     const next = event.relatedTarget instanceof Node && this.contains(event.relatedTarget) ? new Set(this.itemChain(event.relatedTarget)) : new Set();
 
@@ -1735,7 +3753,7 @@ class SfSmartMenu extends MenuElement {
 
     for (const id of this.openIds) {
       if (next.has(id)) continue;
-      this.hoverTimer(`close\u0000${id}`, _items_mjs__WEBPACK_IMPORTED_MODULE_10__.HOVER_CLOSE_DELAY, () => {
+      this.hoverTimer(`close\u0000${id}`, _items_mjs__WEBPACK_IMPORTED_MODULE_13__.HOVER_CLOSE_DELAY, () => {
         if (this.isOpen(id)) this.setOpen(id, false, 'user');
       });
     }
@@ -1750,6 +3768,7 @@ class SfSmartMenu extends MenuElement {
 
   onKeydown = event => {
     if (this.searchActive && this.searchKey(event)) return;
+    if (this.viewKey(event)) return;
     if (!this.flyouts || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
     const key = event.key;
     if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(key)) return;
@@ -1758,7 +3777,65 @@ class SfSmartMenu extends MenuElement {
     const region = event.target.closest('.sf-menu-region');
     const handled = region && li.contains(region) ? this.regionKey(region, event.target, key) : li.dataset.sfMenuLevel === '1' ? this.rowKey(li, key) : this.panelKey(li, event.target, key);
     if (handled) event.preventDefault();
-  }; // The control a row's item is reached by: its link, or its branch button.
+  }; // The keys of the C436 views (section 6): a rail root's flyout opens
+  // inward and closes outward; a drill goes back by ArrowLeft and Escape.
+
+  viewKey(event) {
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return false;
+    const key = event.key;
+    const rtl = getComputedStyle(this.querySelector(':scope > nav') || this).direction === 'rtl';
+    const inward = rtl ? 'ArrowLeft' : 'ArrowRight';
+    const outward = rtl ? 'ArrowRight' : 'ArrowLeft';
+
+    if (this.railFlyouts) {
+      const root = event.target?.closest?.('[data-sf-menu-rail-root]');
+
+      if (root && key === inward && this.railList()?.contains(root)) {
+        const id = root.dataset.sfMenuRailRoot;
+        this.setFlyout(id, 'user');
+        this.whenRendered(() => {
+          const panel = this.flyoutLayer(id);
+          panel?.querySelector('a[href], button:not(:disabled)')?.focus();
+        }, {
+          next: true
+        });
+        event.preventDefault();
+        return true;
+      }
+
+      const panel = event.target?.closest?.('[data-sf-menu-flyout]');
+
+      if (panel && this.contains(panel)) {
+        if (key === outward) {
+          event.preventDefault();
+          this.flyoutEscape();
+          return true;
+        }
+
+        if (key === 'ArrowDown' || key === 'ArrowUp') {
+          const controls = [...panel.querySelectorAll('a[href], button:not(:disabled)')].filter(node => node.getClientRects().length && !node.closest('[hidden]'));
+          const at = controls.indexOf(event.target.closest('a[href], button'));
+
+          if (at >= 0) {
+            event.preventDefault();
+            controls[(at + (key === 'ArrowDown' ? 1 : -1) + controls.length) % controls.length].focus();
+            return true;
+          }
+        }
+      }
+    }
+
+    if (this._drillId && (key === outward || key === 'Escape' && this.drawnView.firstLevel !== 'drawer')) {
+      if (event.target?.closest?.('input, textarea')) return false;
+      event.preventDefault();
+      if (key === 'Escape') event.stopPropagation();
+      this.drillBack();
+      return true;
+    }
+
+    return false;
+  } // The control a row's item is reached by: its link, or its branch button.
+
 
   rowControl(li) {
     const row = li?.querySelector(':scope > .sf-menu-element');
@@ -1895,17 +3972,55 @@ class SfSmartMenu extends MenuElement {
     if (!allowed) event.preventDefault(); // Gone to the page: nothing stays open over it.
 
     if (this.flyouts) this.closeFlyouts('user');
+    if (this.drawnView.firstLevel === 'drawer' && this._panelOpen) this._drawerFocusBack = true;
     this.setPanelOpen(false, 'user');
+    this.setOverlayOpen(false, 'user');
+    this.setFlyout('', 'user');
+  } // The row of an item in the overlay, or its first row.
+
+
+  focusOverlayItem(id) {
+    const overlay = this.overlayLayer();
+    if (!overlay) return;
+    const li = id ? overlay.querySelector(`[data-sf-menu-item="${CSS.escape(id)}"]`) : null;
+    const target = li && this.rowControl(li) || overlay.querySelector('a[href], button:not(:disabled)');
+    target?.focus();
   }
 
-  onFocusChange = () => {
+  onFocusChange = event => {
     this.syncSurface();
+    if (this.drawnView.firstLevel !== 'overlay') return;
+    const rail = this.railList();
+    if (!rail?.contains(event.target)) return;
+    if (this._overlayHold || this._overlayOpen) return; // Keyboard focus only: a mouse press opens it by its own click.
+
+    if (!event.target.matches?.(':focus-visible')) return;
+    const id = event.target.closest('[data-sf-menu-item]')?.dataset.sfMenuItem || '';
+    this.setOverlayOpen(true, 'user');
+    this.whenRendered(() => this.focusOverlayItem(id), {
+      next: true
+    });
   }; // Focus that leaves the element closes a row's panels (WAI-ARIA disclosure
   // navigation); focus that leaves the page keeps them.
 
   onFocusOut = event => {
     const next = event.relatedTarget;
-    if (next instanceof Node && !this.contains(next) && this.flyouts) this.closeFlyouts('user');
+    if (next instanceof Node && !this.contains(next) && this.flyouts) this.closeFlyouts('user'); // The overlay closes when the focus leaves it (Tab out of the menu, or
+    // back to the rail); the rail stays closed until the focus has left it.
+
+    const overlay = this.overlayLayer();
+    const rail = this.railList();
+
+    if (this._overlayOpen && overlay?.contains(event.target) && !(next instanceof Node && overlay.contains(next))) {
+      // A press that only moved focus to the overlay's own body keeps it.
+      if (!(next === null && overlay.matches(':hover'))) {
+        if (next instanceof Node && rail?.contains(next)) this._overlayHold = true;
+        this.setOverlayOpen(false, 'user');
+      }
+    }
+
+    if (rail?.contains(event.target) && !(next instanceof Node && (rail.contains(next) || overlay?.contains(next)))) this._overlayHold = false;
+    if (this._flyoutId && !(next instanceof Node && this.contains(next)) && next !== null) this.setFlyout('', 'user');
     queueMicrotask(() => this.syncSurface());
   }; // A row's open panel is a surface over the page; the panel of a button is
   // one while the focus is in it. Either holds the shared open-surface mark,
@@ -1913,8 +4028,10 @@ class SfSmartMenu extends MenuElement {
   // only as the innermost open layer.
 
   syncSurface() {
-    const flyoutOpen = this.flyouts && this.openIds.length > 0;
-    const panel = this.panelOpen && this.contains(document.activeElement);
+    const flyoutOpen = this.flyouts && this.openIds.length > 0; // The phone's drawer is a layer of the stack itself (C436): the button's
+    // panel mark is not held over it.
+
+    const panel = this.panelOpen && this.drawnView.firstLevel !== 'drawer' && this.contains(document.activeElement);
     this.holdSurface(this.isConnected && (flyoutOpen || panel || this._escapeTaken));
   }
 
@@ -1938,7 +4055,10 @@ class SfSmartMenu extends MenuElement {
 
 
   onDocumentKeydown = event => {
-    if (event.key !== 'Escape' || event.defaultPrevented || !(0,_core_js_open_surface_mark__WEBPACK_IMPORTED_MODULE_4__.isTopOpenSurface)(this)) return; // The mark stays up until the press has reached every listener: the
+    if (event.key !== 'Escape' || event.defaultPrevented || !(0,_core_js_open_surface_mark__WEBPACK_IMPORTED_MODULE_4__.isTopOpenSurface)(this)) return; // The drawer is a layer of the stack: its Escape steps back out of a
+    // drill first, then closes it (C436 section 9).
+
+    if (this.drawnView.firstLevel === 'drawer') return; // The mark stays up until the press has reached every listener: the
     // re-render after closing runs between two of them, and a drawer reading
     // only the mark would otherwise close on the press that closed the panel.
 
@@ -1974,7 +4094,7 @@ class SfSmartMenu extends MenuElement {
     const open = new Set(this.openIds);
     if (!open.size) return null;
 
-    const depth = id => ((0,_items_mjs__WEBPACK_IMPORTED_MODULE_10__.pathTo)(this.treeItems, id) || []).length;
+    const depth = id => ((0,_items_mjs__WEBPACK_IMPORTED_MODULE_13__.pathTo)(this.treeItems, id) || []).length;
 
     const focused = document.activeElement;
     const ids = [...open].sort((a, b) => depth(b) - depth(a));
@@ -1998,7 +4118,7 @@ class SfSmartMenu extends MenuElement {
 
 
   get searchActive() {
-    return Boolean(this.search) && !this.flyouts && this.appearance !== 'rail';
+    return Boolean(this.search) && !this.flyouts && !this.railDrawn;
   }
 
   get searchQuery() {
@@ -2010,7 +4130,7 @@ class SfSmartMenu extends MenuElement {
     const query = this.searchQuery;
     if (!query) return null;
     const all = this.menuItems;
-    return (0,_items_mjs__WEBPACK_IMPORTED_MODULE_10__.filterItems)(this.groupsDrawn ? all : (0,_items_mjs__WEBPACK_IMPORTED_MODULE_10__.withoutGroups)(all), query);
+    return (0,_items_mjs__WEBPACK_IMPORTED_MODULE_13__.filterItems)(this.groupsDrawn ? all : (0,_items_mjs__WEBPACK_IMPORTED_MODULE_13__.withoutGroups)(all), query);
   }
 
   searchField() {
@@ -2107,7 +4227,7 @@ class SfSmartMenu extends MenuElement {
 
 
   syncSearchHighlight() {
-    const query = (0,_items_mjs__WEBPACK_IMPORTED_MODULE_10__.foldWords)(this.searchQuery).trim();
+    const query = (0,_items_mjs__WEBPACK_IMPORTED_MODULE_13__.foldWords)(this.searchQuery).trim();
     const ranges = [];
 
     if (query) {
@@ -2115,7 +4235,7 @@ class SfSmartMenu extends MenuElement {
         // The words are a text node between the template's markers.
         for (const words of node.childNodes) {
           if (words.nodeType !== 3) continue;
-          const folded = (0,_items_mjs__WEBPACK_IMPORTED_MODULE_10__.foldWords)(words.data);
+          const folded = (0,_items_mjs__WEBPACK_IMPORTED_MODULE_13__.foldWords)(words.data);
           let at = folded.indexOf(query);
 
           while (at !== -1) {
@@ -2464,7 +4584,7 @@ class SfSmartMenu extends MenuElement {
     const gap = parseFloat(getComputedStyle(list).columnGap) || 0;
     const ids = tops.map(li => li.dataset.sfMenuItem || li.dataset.sfMenuPlaceholder);
     const currentId = this.currentId;
-    const above = currentId ? [currentId, ...((0,_items_mjs__WEBPACK_IMPORTED_MODULE_10__.pathTo)(this.menuItems, currentId) || [])] : []; // keep-current false: the current section leaves the row in its turn,
+    const above = currentId ? [currentId, ...((0,_items_mjs__WEBPACK_IMPORTED_MODULE_13__.pathTo)(this.menuItems, currentId) || [])] : []; // keep-current false: the current section leaves the row in its turn,
     // and «Ещё» holding it says so (its mark and its name).
 
     const keep = this.keepCurrent === false ? -1 : ids.findIndex(id => above.includes(id)); // The room in fractional pixels (the row engine's rowRoom; clientWidth
@@ -2534,7 +4654,7 @@ class SfSmartMenu extends MenuElement {
 
     const rowSize = `${Math.ceil(whole)}px`;
     if (nav.style.getPropertyValue('--sf-menu--row-size') !== rowSize) nav.style.setProperty('--sf-menu--row-size', rowSize);
-    const stays = new Set((0,_items_mjs__WEBPACK_IMPORTED_MODULE_10__.fitRow)(widths, moreWidth, room, gap, keep));
+    const stays = new Set((0,_items_mjs__WEBPACK_IMPORTED_MODULE_13__.fitRow)(widths, moreWidth, room, gap, keep));
     this.setOverflowHidden(ids.filter((_, at) => !stays.has(at)), nav.clientWidth, driven);
   }
 
@@ -2576,7 +4696,7 @@ class SfSmartMenu extends MenuElement {
     if (this.flyouts) this.closeFlyouts('method');
     this._overflowHidden = hidden;
     this.requestComponentUpdate('overflow');
-    const all = (0,_items_mjs__WEBPACK_IMPORTED_MODULE_10__.withoutGroups)(this.menuItems).length;
+    const all = (0,_items_mjs__WEBPACK_IMPORTED_MODULE_13__.withoutGroups)(this.menuItems).length;
     this.sfEmit('overflow', {
       hidden: [...hidden],
       fits: hidden.length < all || all === 0
@@ -2590,19 +4710,36 @@ class SfSmartMenu extends MenuElement {
     this.syncSurface();
     this.watchColumnScroll();
     this.syncSearchHighlight();
+    this.syncLayers();
+    this.syncView();
     return undefined;
   }
 
   templateContext() {
-    const props = this.getPropsContext();
+    const props = this.getPropsContext(); // The view first (C436 section 4), reflected before the paint so the
+    // sheet draws the same frame the template does.
+
+    const view = this.currentView();
+    this._view = view;
+    (0,_core_js_menu_view_js__WEBPACK_IMPORTED_MODULE_9__.reflectMenuView)(this, view);
+    if (view.firstLevel !== 'overlay') this._overlayOpen = false;
+    if (!(view.firstLevel === 'rail' && view.branches === 'flyout')) this._flyoutId = '';
+    if (view.branches !== 'drill') this._drillId = '';
     this.syncMode();
     const all = this.menuItems;
     const result = this.searchResult();
-    const items = result ? result.items : this.groupsDrawn ? all : (0,_items_mjs__WEBPACK_IMPORTED_MODULE_10__.withoutGroups)(all);
+    const items = result ? result.items : this.groupsDrawn ? all : (0,_items_mjs__WEBPACK_IMPORTED_MODULE_13__.withoutGroups)(all);
     const currentId = this.currentId;
     const tree = this.treeItems;
     const moreActive = this.moreActive;
     const selector = this.collapse === 'narrow' && this.collapsed;
+    const adapts = this.adaptSteps(view); // The glyphs a later state draws -- the drill's «Назад», the pin
+    // button's other form -- are asked of the icon subset with the first
+    // drawing, among the page's first icons, so the font holds them when
+    // that state is drawn: asked when the row appeared, the glyph came a
+    // third of a second after it (GB22 acceptance note N3).
+
+    (0,_helpers_cycle_js__WEBPACK_IMPORTED_MODULE_12__.preloadControlIcons)(this, this.laterGlyphs());
     return this.createTemplateContext({ ...props,
       component: this,
       // The host's path id (§7.1.1, simai/ui-source#41): <path>--list and
@@ -2616,20 +4753,20 @@ class SfSmartMenu extends MenuElement {
       open: result ? result.open : new Set(this.openIds),
       currentId,
       // The branches above the current page: a closed one draws the bar (C23).
-      holding: new Set(currentId ? (0,_items_mjs__WEBPACK_IMPORTED_MODULE_10__.pathTo)(tree, currentId) || [] : []),
+      holding: new Set(currentId ? (0,_items_mjs__WEBPACK_IMPORTED_MODULE_13__.pathTo)(tree, currentId) || [] : []),
       // overflow more: the first-level items that left the row (drawn there
       // as placeholders) and the «Ещё» branch that holds them.
       hidden: new Set(moreActive ? this._overflowHidden : []),
       moreItem: moreActive ? tree[tree.length - 1] : null,
       moreShown: moreActive && this._overflowHidden.length > 0,
-      moreId: _items_mjs__WEBPACK_IMPORTED_MODULE_10__.MORE_ID,
+      moreId: _items_mjs__WEBPACK_IMPORTED_MODULE_13__.MORE_ID,
       // «Ещё» holding the current page says so in its name (C371, with
       // keep-current false or a current section too wide to stay).
       holdsCurrentName: label => `${label}, ${this.sfWord('holds-current')}`,
       regionContent: name => this.regionNodes(name),
       // collapse narrow: the button is a selector showing the current item.
       selector,
-      selectedItem: selector && currentId ? (0,_items_mjs__WEBPACK_IMPORTED_MODULE_10__.findItem)(all, currentId) : null,
+      selectedItem: selector && currentId ? (0,_items_mjs__WEBPACK_IMPORTED_MODULE_13__.findItem)(all, currentId) : null,
       statusWord: status => this.sfWord(`status-${status}`),
       // A split row's chevron is named after its section: «Каталог: подразделы».
       subsectionsName: label => `${label}: ${this.sfWord('subsections')}`,
@@ -2646,8 +4783,38 @@ class SfSmartMenu extends MenuElement {
       flyouts: this.flyouts,
       collapsed: this.collapsed,
       panelOpen: this.panelOpen,
-      rail: this.appearance === 'rail',
-      appearance: this.appearance,
+      rail: this.railDrawn,
+      appearance: this.legacyRail ? 'navigation' : this.appearance,
+      legacyRail: this.legacyRail,
+      view,
+      // The column an overlay or a drawer draws: every item, groups too.
+      columnItems: result ? result.items : all,
+      hosted: this.hosted,
+      overlay: view.firstLevel === 'overlay',
+      overlayOpen: this._overlayOpen,
+      railFlyouts: view.firstLevel === 'rail' && view.branches === 'flyout',
+      nameTips: view.firstLevel === 'rail',
+      flyoutId: this._flyoutId,
+      drill: view.branches === 'drill',
+      drillId: this._drillId,
+      drillItem: this._drillId ? (0,_items_mjs__WEBPACK_IMPORTED_MODULE_13__.findItem)(all, this._drillId) : null,
+      drawer: view.firstLevel === 'drawer' && !this.hosted,
+      rowIcons: view.icons,
+      letters: view.letters,
+      backWords: this.sfWord('back'),
+      pin: this.pinShown ? {
+        pressed: view.collapsed,
+        expanded: view.firstLevel === 'expanded',
+        label: this.sfWord(view.firstLevel === 'expanded' ? 'pin-collapse' : 'pin-expand')
+      } : null,
+      side: view.side,
+      adapts,
+      // A column that becomes the overlay rail at the tablet step (R10)
+      // prints that rail for the static markup's tablet rule (section 10):
+      // the rows and the pin as the element draws them at that step.
+      // Printed only: the snapshot's boot asks for it (printStandIns), a live
+      // page never does, so the live element's rows are its own alone.
+      tablet: adapts.includes('tablet') && globalThis.SF_BOOT_CONFIG?.printStandIns === true ? this.tabletRail(all, view) : null,
       label: this.getAttribute('aria-label') || this.getProp('label') || this._childLabel,
       toggleLabel: this.getAttribute('toggle-label') || this.sfWord('toggle-label'),
       domId: id => this.domId(id),
@@ -2670,7 +4837,7 @@ class SfSmartMenu extends MenuElement {
   }
 
   template() {
-    return (0,_js_templates_default__WEBPACK_IMPORTED_MODULE_9__.renderMenuTemplate)(this.templateContext());
+    return (0,_js_templates_default__WEBPACK_IMPORTED_MODULE_11__.renderMenuTemplate)(this.templateContext());
   }
 
 }
@@ -2748,12 +4915,26 @@ function renderStatus(context, item) {
 function renderExternal(context, item) {
   if (!item.external) return lit__WEBPACK_IMPORTED_MODULE_0__.nothing;
   return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<i class="sf-icon sf-menu-element-external" aria-hidden="true">arrow_outward</i>${item.target === '_blank' ? (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<span class="sf-menu-element-status">${context.newTabWords}</span>` : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}`;
+} // The icon slot: the item's icon; in a rail a first-level item without one
+// shows its first letter, so the rail stays one width (C436 R15). A top row
+// draws no first-level icon (R5).
+
+
+function renderIcon(context, item, level) {
+  if (level === 1 && context.flyouts && context.rowIcons === false) return lit__WEBPACK_IMPORTED_MODULE_0__.nothing;
+  if (item.icon) return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<i class="sf-icon sf-menu-element-icon" aria-hidden="true">${item.icon}</i>`;
+
+  if (level === 1 && context.letters && context.railRow) {
+    return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<span class="sf-menu-element-icon sf-smart-menu-letter" aria-hidden="true">${Array.from(String(item.label || '').trim())[0] || ''}</span>`;
+  }
+
+  return lit__WEBPACK_IMPORTED_MODULE_0__.nothing;
 } // What a row holds, in the class order: an icon, the words, a status dot and a
 // counter.
 
 
-function renderWrapContent(context, item) {
-  return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`${item.icon ? (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<i class="sf-icon sf-menu-element-icon" aria-hidden="true">${item.icon}</i>` : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}<span class="sf-menu-element-text">${item.label}</span>${renderStatus(context, item)}${renderBadge(item)}${renderExternal(context, item)}`;
+function renderWrapContent(context, item, level = 0) {
+  return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`${renderIcon(context, item, level)}<span class="sf-menu-element-text">${item.label}</span>${renderStatus(context, item)}${renderBadge(item)}${renderExternal(context, item)}`;
 } // A link's own target: rel noopener for a new tab.
 
 
@@ -2761,7 +4942,7 @@ const targetOf = item => item.target || lit__WEBPACK_IMPORTED_MODULE_0__.nothing
 
 const relOf = item => item.target === '_blank' ? 'noopener' : lit__WEBPACK_IMPORTED_MODULE_0__.nothing;
 
-const renderWrap = (context, item) => (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<span class="sf-menu-element-wrap">${renderWrapContent(context, item)}</span>`; // The branch's disclosure glyph as the class draws it inside a button row: an
+const renderWrap = (context, item, level = 0) => (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<span class="sf-menu-element-wrap">${renderWrapContent(context, item, level)}</span>`; // The branch's disclosure glyph as the class draws it inside a button row: an
 // icon-button box hidden from assistive technology, the button being the row.
 
 
@@ -2787,7 +4968,7 @@ function renderRow(context, item, level, branch, open, submenuId, placeholder = 
   // and a long press (C59 timing, as the admin set's rail, C320; group build
   // 21), through the icon buttons' shared name tooltip (data-sf-name-tip).
 
-  const tip = context.rail && !placeholder ? 'inline-end' : lit__WEBPACK_IMPORTED_MODULE_0__.nothing;
+  const tip = context.nameTips && context.railRow && !placeholder ? context.side === 'end' ? 'inline-start' : 'inline-end' : lit__WEBPACK_IMPORTED_MODULE_0__.nothing;
 
   if (!branch) {
     // A destination is a link; an unavailable one keeps its place as a link
@@ -2796,11 +4977,11 @@ function renderRow(context, item, level, branch, open, submenuId, placeholder = 
     if (linked) {
       return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<a class=${classes} href=${item.href} aria-current=${current ? 'page' : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
                      target=${targetOf(item)} rel=${relOf(item)}
-                     data-sf-menu-link=${own(item.id)} data-sf-name-tip=${tip}>${renderWrap(context, item)}</a>`;
+                     data-sf-menu-link=${own(item.id)} data-sf-name-tip=${tip}>${renderWrap(context, item, level)}</a>`;
     }
 
-    if (item.disabled) return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<a class=${classes} aria-disabled="true">${renderWrap(context, item)}</a>`;
-    return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<span class=${classes} aria-current=${current ? 'page' : lit__WEBPACK_IMPORTED_MODULE_0__.nothing} data-sf-name-tip=${tip}>${renderWrap(context, item)}</span>`;
+    if (item.disabled) return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<a class=${classes} aria-disabled="true">${renderWrap(context, item, level)}</a>`;
+    return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<span class=${classes} aria-current=${current ? 'page' : lit__WEBPACK_IMPORTED_MODULE_0__.nothing} data-sf-name-tip=${tip}>${renderWrap(context, item, level)}</span>`;
   }
 
   const glyph = branchGlyph(context, level, open); // A branch that is also a destination: the link and the disclosure button
@@ -2810,7 +4991,7 @@ function renderRow(context, item, level, branch, open, submenuId, placeholder = 
     return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<div class=${classes}>
       ${linked ? (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<a class="sf-menu-element-wrap" href=${item.href} aria-current=${current ? 'page' : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
                   target=${targetOf(item)} rel=${relOf(item)}
-                  data-sf-menu-link=${own(item.id)}>${renderWrapContent(context, item)}</a>` : (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<a class="sf-menu-element-wrap" aria-disabled="true">${renderWrapContent(context, item)}</a>`}
+                  data-sf-menu-link=${own(item.id)}>${renderWrapContent(context, item, level)}</a>` : (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<a class="sf-menu-element-wrap" aria-disabled="true">${renderWrapContent(context, item, level)}</a>`}
       <button class="sf-icon-button" type="button" aria-expanded=${open ? 'true' : 'false'} aria-controls=${own(submenuId)}
               aria-label=${context.subsectionsName(item.label)} ?disabled=${item.disabled}
               data-sf-menu-toggle=${own(item.id)}><span class="sf-icon" aria-hidden="true">${glyph}</span></button>
@@ -2823,7 +5004,63 @@ function renderRow(context, item, level, branch, open, submenuId, placeholder = 
   const named = holds && item.id === context.moreId && context.holdsCurrentName ? context.holdsCurrentName(item.label) : lit__WEBPACK_IMPORTED_MODULE_0__.nothing;
   return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<button class=${classes} type="button" aria-expanded=${open ? 'true' : 'false'} aria-controls=${own(submenuId)}
                       aria-label=${own(named)}
-                      ?disabled=${item.disabled} data-sf-menu-toggle=${own(item.id)}>${renderWrap(context, item)}${renderTrailing(glyph)}</button>`;
+                      ?disabled=${item.disabled} data-sf-menu-toggle=${own(item.id)}>${renderWrap(context, item, level)}${renderTrailing(glyph)}</button>`;
+} // A rail root (first-level rail or overlay, C436): a link, or -- with
+// children -- a button that opens its flyout (rail) or the overlay with the
+// focus on its row (overlay). The same markup in both, so a touch that turns
+// the overlay into the rail (R14) presses the same element.
+
+
+function renderRailItem(context, item) {
+  const branch = item.children.length > 0;
+  const ctx = { ...context,
+    railRow: true
+  }; // The tablet stand-in (renderTabletStandIn) draws the same rows without
+  // the hooks the element's code finds its own rows by.
+
+  const own = value => context.standIn ? lit__WEBPACK_IMPORTED_MODULE_0__.nothing : value;
+
+  if (!branch) {
+    return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<li class="sf-menu-item" data-sf-menu-item=${own(item.id)} data-sf-menu-level="1">${renderRow(ctx, item, 1, false, false, '', Boolean(context.standIn))}</li>`;
+  }
+
+  const current = context.currentId === item.id;
+  const holds = context.holding.has(item.id);
+  const open = context.railFlyouts ? context.flyoutId === item.id : context.overlayOpen;
+  const controls = context.railFlyouts ? `${context.id}--flyout-${context.domId(item.id)}` : `${context.id}--overlay`;
+  const tip = context.nameTips ? context.side === 'end' ? 'inline-start' : 'inline-end' : lit__WEBPACK_IMPORTED_MODULE_0__.nothing;
+  const classes = joinClasses('sf-menu-element', 'sf-menu-element--level-1', 'sf-menu-element--has-submenu', open ? 'open' : '', holds && !current ? 'sf-menu-element--holds-current' : '', item.disabled ? 'disabled' : '');
+  return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<li class=${joinClasses('sf-menu-item', 'sf-menu-item--has-submenu', open ? 'open' : '')} data-sf-menu-item=${own(item.id)} data-sf-menu-level="1">
+    <button class=${classes} type="button" aria-expanded=${open ? 'true' : 'false'} aria-controls=${own(controls)}
+            aria-current=${current ? 'page' : lit__WEBPACK_IMPORTED_MODULE_0__.nothing} ?disabled=${item.disabled}
+            data-sf-menu-rail-root=${own(item.id)} data-sf-name-tip=${own(tip)}>${renderWrap(ctx, item, 1)}</button>
+  </li>`;
+} // A drill root (branches="drill", C436): a button that goes inside the root.
+
+
+function renderDrillRoot(context, item) {
+  const holds = context.holding.has(item.id);
+  const classes = joinClasses('sf-menu-element', 'sf-menu-element--level-1', 'sf-menu-element--has-submenu', holds ? 'sf-menu-element--holds-current' : '', item.disabled ? 'disabled' : '');
+  return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<li class="sf-menu-item sf-menu-item--has-submenu" data-sf-menu-item=${item.id} data-sf-menu-level="1">
+    <button class=${classes} type="button" ?disabled=${item.disabled} data-sf-menu-drill=${item.id}>${renderWrap(context, item, 1)}${renderTrailing('chevron_right')}</button>
+  </li>`;
+} // Inside a drilled root: «Назад», the root's own page, then its children.
+
+
+function renderDrilled(context, root) {
+  return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`
+    <li class="sf-menu-item" data-sf-menu-back-row>
+      <button class="sf-menu-element sf-menu-element--level-1" type="button" data-sf-menu-back>
+        <span class="sf-menu-element-wrap"><i class="sf-icon sf-menu-element-icon" aria-hidden="true" data-sf-icon-mirror>arrow_back</i><span class="sf-menu-element-text">${context.backWords}</span></span>
+      </button>
+    </li>
+    ${root.href ? (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<li class="sf-menu-item" data-sf-menu-item=${root.id} data-sf-menu-level="1">${renderRow(context, { ...root,
+    children: []
+  }, 1, false, false, '')}</li>` : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
+    ${renderItems({ ...context,
+    inDrill: true
+  }, root.children, 1)}
+  `;
 } // A region's own row: a link, or the words of an item without an address, in
 // the class row of its place (head, link or small link).
 
@@ -2873,8 +5110,8 @@ function renderRegion(context, item, open, submenuId) {
 }
 
 function renderItem(context, item, level) {
-  // The rail opens no branch: its rows are the first level alone.
-  const branch = item.children.length > 0 && !context.rail; // A first-level item of a row that went to «Ещё»: its placeholder.
+  const branch = item.children.length > 0;
+  if (branch && level === 1 && context.drill && !context.flyouts && !context.inDrill) return renderDrillRoot(context, item); // A first-level item of a row that went to «Ещё»: its placeholder.
 
   if (level === 1 && context.hidden.has(item.id)) {
     return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`
@@ -2931,7 +5168,52 @@ function renderItems(context, items, level) {
 // at its end.
 // A selector (collapse narrow) shows the current item instead -- its icon and
 // words -- and is named by the menu and that item: «Разделы: Адрес».
+// The phone's stand-in (C436 section 10): the same button in a menu that
+// becomes a drawer below md, printed last in the nav, out of the tab order
+// and of the accessibility tree, drawn only by the printed markup's phone
+// rule, so the printed page shows the button there before the script runs.
+// The live element never uses it.
 
+
+function renderPhoneStandIn(context) {
+  if (!context.adapts.includes('phone')) return lit__WEBPACK_IMPORTED_MODULE_0__.nothing;
+  return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<button class="sf-menu-element sf-menu-element--level-1 sf-menu-element--has-submenu sf-smart-menu-toggle" type="button" tabindex="-1" aria-hidden="true" data-sf-menu-phone-toggle>
+    <span class="sf-menu-element-wrap"><i class="sf-icon sf-menu-element-icon" aria-hidden="true">menu</i><span class="sf-menu-element-text">${context.toggleLabel}</span></span>
+    ${renderTrailing('keyboard_arrow_down')}
+  </button>`;
+} // The tablet's stand-in (C436 section 10, GB22 return R1): a column that
+// becomes the overlay rail at the tablet step prints that rail -- its rows
+// and its pin button, drawn by the rail's own renderers from the view
+// resolved for that step -- after its pin, without the hooks the element's
+// code finds its rows by. It is drawn only when the first-paint snapshot
+// asks for printed stand-ins (SF_BOOT_CONFIG.printStandIns), so a live page
+// never carries it; in the static markup it is display none but under the
+// tablet rule, which shows it in the column's place and hides the column:
+// there it is the menu a person reads and tabs through before the script,
+// and it is the rail the element draws at that step.
+
+
+function renderTabletStandIn(context) {
+  const tablet = context.tablet;
+  if (!tablet) return lit__WEBPACK_IMPORTED_MODULE_0__.nothing;
+  const ctx = { ...context,
+    standIn: true,
+    rail: true,
+    flyouts: false,
+    railFlyouts: false,
+    overlayOpen: false,
+    flyoutId: '',
+    nameTips: false,
+    letters: tablet.letters,
+    rowIcons: tablet.rowIcons,
+    pin: tablet.pin,
+    side: tablet.side
+  };
+  const classes = joinClasses('sf-menu', 'sf-menu--rail', 'sf-menu--compact', tablet.bordered ? 'sf-menu--bordered' : '');
+  return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<ul class=${classes} data-sf-menu-tablet>
+    ${(0,lit_directives_repeat_js__WEBPACK_IMPORTED_MODULE_1__.repeat)(tablet.items, item => item.id, item => renderRailItem(ctx, item))}
+  </ul>${renderPin(ctx)}`;
+}
 
 function renderPanelToggle(context) {
   const open = context.panelOpen;
@@ -2968,13 +5250,107 @@ function renderSearch(context) {
 // no kind of sf-menu C30 names draws them, and they marked no current page.
 
 
-const presentation = appearance => appearance === 'default' ? 'navigation' : appearance;
+const presentation = appearance => appearance === 'default' ? 'navigation' : appearance; // The rows of a column: the items, or inside a drilled root its rows.
+
+
+function renderColumnRows(context, items) {
+  if (context.drill && context.drillItem) return renderDrilled(context, context.drillItem);
+  return renderItems(context, items, 1);
+} // The class of the column a view draws (C30 navigation look, the bordered
+// frame), without the row's classes.
+
+
+function columnClasses(context, extra = '') {
+  return joinClasses('sf-menu', `sf-menu--${presentation(context.appearance)}`, context.bordered ? 'sf-menu--bordered' : '', extra);
+} // The overlay (first-level="overlay", C436): the expanded first level drawn
+// over the content in the top layer. Its rows are drawn while it is open.
+
+
+function renderOverlay(context) {
+  return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<div class="sf-smart-menu-layer sf-smart-menu-overlay" id=${`${context.id}--overlay`} data-sf-menu-overlay
+                   data-side=${context.side} ?hidden=${!context.overlayOpen}>
+    ${context.overlayOpen ? (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<ul class=${columnClasses(context)}>${renderColumnRows(context, context.columnItems)}</ul>` : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
+  </div>`;
+} // A rail root's flyout (R7): a group named by its root, the root's own page
+// first, its children under it (deeper levels in place).
+
+
+function renderFlyouts(context) {
+  return (0,lit_directives_repeat_js__WEBPACK_IMPORTED_MODULE_1__.repeat)(context.items.filter(item => item.children.length), item => item.id, item => {
+    const open = context.flyoutId === item.id;
+    return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<ul class=${columnClasses(context, 'sf-smart-menu-layer sf-smart-menu-flyout')} id=${`${context.id}--flyout-${context.domId(item.id)}`}
+                    role="group" aria-label=${item.label} data-sf-menu-flyout=${item.id} data-side=${context.side} ?hidden=${!open}>
+      ${open ? (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`${item.href ? (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<li class="sf-menu-item" data-sf-menu-item=${`${item.id}`} data-sf-menu-level="1">${renderRow(context, { ...item,
+      children: []
+    }, 1, false, false, '')}</li>` : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}${renderItems(context, item.children, 1)}` : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
+    </ul>`;
+  });
+} // The drawer (R11, R13): a modal layer from the menu's side edge; the first
+// level expanded, branches drill or in place. Its rows are drawn while open.
+
+
+function renderDrawer(context) {
+  return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<div class="sf-smart-menu-drawer" data-sf-menu-drawer data-side=${context.side} ?hidden=${!context.panelOpen}>
+    <div class="sf-smart-menu-drawer-scrim" data-sf-menu-scrim></div>
+    <div class="sf-smart-menu-drawer-panel" id=${`${context.id}--list`} role="dialog" aria-modal="true" aria-label=${context.label || context.toggleLabel} tabindex="-1" ?hidden=${!context.panelOpen}>
+      ${context.panelOpen ? (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<ul class=${columnClasses(context)}>${renderColumnRows(context, context.columnItems)}</ul>` : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
+    </div>
+  </div>`;
+} // The pin button (C436 section 6): the same as Cmd/Ctrl+B, aria-pressed while
+// the menu stands in its other form. A row of the menu's own look.
+
+
+function renderPin(context) {
+  const pin = context.pin;
+  if (!pin) return lit__WEBPACK_IMPORTED_MODULE_0__.nothing;
+  const glyph = pin.expanded ? 'left_panel_close' : 'left_panel_open';
+  const standIn = Boolean(context.standIn);
+  return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<ul class=${joinClasses('sf-menu', context.rail ? 'sf-menu--rail' : `sf-menu--${presentation(context.appearance)}`, 'sf-smart-menu-pin')}
+                  data-sf-menu-tablet=${standIn ? '' : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}>
+    <li class="sf-menu-item">
+      <button class="sf-menu-element sf-menu-element--level-1" type="button" aria-pressed=${pin.pressed ? 'true' : 'false'} ?data-sf-menu-pin=${!standIn}
+              data-sf-name-tip=${context.rail && !standIn ? context.side === 'end' ? 'inline-start' : 'inline-end' : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}>
+        <span class="sf-menu-element-wrap"><i class="sf-icon sf-menu-element-icon" aria-hidden="true" data-sf-icon-mirror>${glyph}</i><span class="sf-menu-element-text">${pin.label}</span></span>
+      </button>
+    </li>
+  </ul>`;
+}
 
 function renderMenuTemplate(context) {
-  const listClasses = joinClasses('sf-menu', context.flyouts ? 'sf-menu--horizontal' : '', `sf-menu--${presentation(context.appearance)}`, // The rail writes its former class beside its own until 2027-01-01, so a
-  // page selector that reached sf-menu--compact still does (C134; journal
-  // class-menu-compact-to-rail).
-  context.appearance === 'rail' ? 'sf-menu--compact' : '', // The row's current section: a line on the header's edge (default) or,
+  if (context.drawer) {
+    return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`
+      <nav class=${joinClasses('sf-smart-menu', 'sf-smart-menu--collapsed', 'sf-smart-menu--drawer', context.rootClass)}
+           style=${context.rootStyle || lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
+           aria-label=${context.label || lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
+           data-orientation="vertical"
+           data-sf-menu-owned>
+        ${renderPanelToggle(context)}
+        ${renderDrawer(context)}
+      </nav>
+    `;
+  }
+
+  if (context.rail) {
+    const railClasses = joinClasses('sf-menu', 'sf-menu--rail', 'sf-menu--compact', context.bordered ? 'sf-menu--bordered' : '');
+    return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`
+      <nav class=${joinClasses('sf-smart-menu', 'sf-smart-menu--rail', context.rootClass)}
+           style=${context.rootStyle || lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
+           aria-label=${context.label || lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
+           data-orientation="vertical"
+           data-sf-menu-adapts=${context.adapts.join(' ') || lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
+           data-sf-menu-owned>
+        <ul class=${railClasses} id=${`${context.id}--list`} data-sf-menu-rail>
+          ${(0,lit_directives_repeat_js__WEBPACK_IMPORTED_MODULE_1__.repeat)(context.items, item => item.id, item => renderRailItem(context, item))}
+        </ul>
+        ${context.overlay ? renderOverlay(context) : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
+        ${context.railFlyouts ? renderFlyouts(context) : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
+        ${renderPin(context)}
+        ${renderPhoneStandIn(context)}
+      </nav>
+    `;
+  }
+
+  const listClasses = joinClasses('sf-menu', context.flyouts ? 'sf-menu--horizontal' : '', `sf-menu--${presentation(context.appearance)}`, // The row's current section: a line on the header's edge (default) or,
   // with indicator fill, the C23 plate (C30).
   context.flyouts && context.indicator === 'fill' ? 'sf-menu--indicator-fill' : '', // A column with a border of its own: the path's line lies on it (R072 e).
   !context.flyouts && context.bordered ? 'sf-menu--bordered' : '');
@@ -2984,13 +5360,17 @@ function renderMenuTemplate(context) {
          aria-label=${context.label || lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
          data-orientation=${context.flyouts ? 'horizontal' : 'vertical'}
          data-overflow=${context.moreItem ? 'more' : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
+         data-sf-menu-adapts=${context.adapts.join(' ') || lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
          data-sf-menu-owned>
       ${context.collapsed ? renderPanelToggle(context) : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
       ${context.search ? renderSearch(context) : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
       <ul class=${listClasses} id=${`${context.id}--list`} ?hidden=${context.collapsed && !context.panelOpen || context.searchEmpty}>
-        ${renderItems(context, context.items, 1)}${context.moreItem ? renderItem(context, context.moreItem, 1) : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
+        ${context.drill && !context.flyouts ? renderColumnRows(context, context.items) : renderItems(context, context.items, 1)}${context.moreItem ? renderItem(context, context.moreItem, 1) : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
       </ul>
       ${context.search && context.searchEmpty ? (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<p class="sf-smart-menu-search-empty">${context.searchEmptyWords}</p>` : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
+      ${context.flyouts ? lit__WEBPACK_IMPORTED_MODULE_0__.nothing : renderPin(context)}
+      ${context.flyouts || context.collapsed ? lit__WEBPACK_IMPORTED_MODULE_0__.nothing : renderTabletStandIn(context)}
+      ${context.collapsed ? lit__WEBPACK_IMPORTED_MODULE_0__.nothing : renderPhoneStandIn(context)}
     </nav>
   `;
 }
@@ -3026,6 +5406,13 @@ module.exports = (globalThis.SF && globalThis.SF.runtimeModule ? globalThis.SF.r
 (module) {
 
 module.exports = (globalThis.SF && globalThis.SF.runtimeModule ? globalThis.SF.runtimeModule("instance-path", 1) : new Promise((resolve, reject) => globalThis.addEventListener("sf-runtime-ready", () => globalThis.SF.runtimeModule("instance-path", 1).then(resolve, reject), { once: true })));
+
+/***/ },
+
+/***/ "18003344cff0"
+(module) {
+
+module.exports = (globalThis.SF && globalThis.SF.runtimeModule ? globalThis.SF.runtimeModule("layer-stack", 1) : new Promise((resolve, reject) => globalThis.addEventListener("sf-runtime-ready", () => globalThis.SF.runtimeModule("layer-stack", 1).then(resolve, reject), { once: true })));
 
 /***/ },
 
@@ -3535,14 +5922,14 @@ module.exports = /*#__PURE__*/JSON.parse('{"$comment":"Dated aliases of sf-menu 
 /***/ "e0fa46ed075f"
 (module) {
 
-module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.menu","tag":"sf-menu","version":"1.16.0","kind":"leaf","settings":{"items":{"type":"list","default":[],"of":{"id":"id","label":"string","href":{"type":"string","optional":true},"icon":{"type":"icon","optional":true},"badge":{"type":"string","optional":true},"count":{"type":"number","optional":true},"status":{"type":"enum","values":["success","warning","error","info","neutral"],"optional":true},"current":{"type":"boolean","optional":true},"disabled":{"type":"boolean","optional":true},"open":{"type":"boolean","optional":true},"children":{"type":"list","optional":true},"region":{"type":"string","optional":true},"target":{"type":"string","optional":true},"external":{"type":"boolean","optional":true},"group":{"type":"boolean","optional":true},"collapsible":{"type":"boolean","optional":true},"items":{"type":"list","optional":true}}},"orientation":{"type":"enum","values":["vertical","horizontal"],"default":"vertical"},"appearance":{"type":"enum","values":["default","documentation-tree","rail","navigation","framed"],"default":"default"},"current-from-location":{"type":"boolean","default":false},"collapse":{"type":"enum","values":["auto","always","narrow","none"],"default":"auto"},"overflow":{"type":"enum","values":["more","collapse","none"],"default":"collapse"},"more-label":{"type":"string","default-from":"runtime.more-label"},"keep-current":{"type":"boolean","default":true},"open-on":{"type":"enum","values":["click","hover"],"default":"hover"},"indicator":{"type":"enum","values":["line","fill"],"default":"line"},"label":{"type":"string","default":""},"toggle-label":{"type":"string","default-from":"runtime.toggle-label"},"sticky":{"type":"boolean","default":false},"bordered":{"type":"boolean","default":false},"search":{"type":"boolean","default":false},"search-placeholder":{"type":"string","default-from":"runtime.search-placeholder"}},"values":{"current":{"type":"string","default":""}},"events":{"navigate":{"carries":{"id":"id","href":"string","item":"object"},"cancelable":true},"toggle":{"carries":{"id":{"type":"id","nullable":true},"open":"boolean","source":{"type":"enum","values":["user","method"]},"item":{"type":"object","nullable":true}}},"overflow":{"carries":{"hidden":{"type":"list","of":"id"},"fits":{"type":"boolean"}}},"search":{"carries":{"query":"string","count":"number"}}},"actions":{"open":{"with":{"id":"id"}},"close":{"with":{"id":"id"}},"toggle":{"with":{"id":"id"}},"close-all":{}},"presentation":{"skeleton":{"late":["items"]}},"css-variables":{"--sf-menu-background-color":{"type":"color","state":"default"},"--sf-menu-gap":{"type":"length","state":"default"},"--sf-menu-item-color":{"type":"color","state":"default"},"--sf-menu-item-background-color":{"type":"color","state":"default"},"--sf-menu-item-border-color":{"type":"color","state":"default"},"--sf-menu-item-radius":{"type":"length","state":"default"},"--sf-menu-submenu-background-color":{"type":"color","state":"open"},"--sf-menu-submenu-border-color":{"type":"color","state":"open"},"--sf-menu-submenu-radius":{"type":"length","state":"open"},"--sf-menu-sticky-top":{"type":"length","state":"default"}}}');
+module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.menu","tag":"sf-menu","version":"1.17.1","kind":"leaf","settings":{"items":{"type":"list","default":[],"of":{"id":"id","label":"string","href":{"type":"string","optional":true},"icon":{"type":"icon","optional":true},"badge":{"type":"string","optional":true},"count":{"type":"number","optional":true},"status":{"type":"enum","values":["success","warning","error","info","neutral"],"optional":true},"current":{"type":"boolean","optional":true},"disabled":{"type":"boolean","optional":true},"open":{"type":"boolean","optional":true},"children":{"type":"list","optional":true},"region":{"type":"string","optional":true},"target":{"type":"string","optional":true},"external":{"type":"boolean","optional":true},"group":{"type":"boolean","optional":true},"collapsible":{"type":"boolean","optional":true},"items":{"type":"list","optional":true}}},"orientation":{"type":"enum","values":["vertical","horizontal"],"default":"vertical"},"appearance":{"type":"enum","values":["default","documentation-tree","rail","navigation","framed"],"default":"default"},"first-level":{"type":"enum","values":["expanded","overlay","rail"],"default":"expanded"},"panels":{"type":"enum","values":["one","two"],"default":"one"},"branches":{"type":"enum","values":["inline","flyout","drill"],"default":"inline"},"side":{"type":"enum","values":["start","end"],"default":"start"},"adapt":{"type":"enum","values":["auto","none"],"default":"auto"},"remember":{"type":"string","default":""},"current-from-location":{"type":"boolean","default":false},"collapse":{"type":"enum","values":["auto","always","narrow","none"],"default":"auto"},"overflow":{"type":"enum","values":["more","collapse","none"],"default":"collapse"},"more-label":{"type":"string","default-from":"runtime.more-label"},"keep-current":{"type":"boolean","default":true},"open-on":{"type":"enum","values":["click","hover"],"default":"hover"},"indicator":{"type":"enum","values":["line","fill"],"default":"line"},"label":{"type":"string","default":""},"toggle-label":{"type":"string","default-from":"runtime.toggle-label"},"sticky":{"type":"boolean","default":false},"bordered":{"type":"boolean","default":false},"search":{"type":"boolean","default":false},"search-placeholder":{"type":"string","default-from":"runtime.search-placeholder"}},"values":{"current":{"type":"string","default":""}},"events":{"navigate":{"carries":{"id":"id","href":"string","item":"object"},"cancelable":true},"toggle":{"carries":{"id":{"type":"id","nullable":true},"open":"boolean","source":{"type":"enum","values":["user","method","adapt"]},"item":{"type":"object","nullable":true},"layer":{"type":"enum","values":["overlay","drawer","flyout","panel","inline"],"optional":true}}},"overflow":{"carries":{"hidden":{"type":"list","of":"id"},"fits":{"type":"boolean"}}},"search":{"carries":{"query":"string","count":"number"}},"layout":{"carries":{"firstLevel":{"type":"enum","values":["expanded","overlay","rail","drawer"]},"branches":{"type":"enum","values":["inline","flyout","drill","column","row"]},"panels":{"type":"enum","values":["one","two"]},"side":{"type":"enum","values":["start","end"]},"collapsed":"boolean","resolved":{"type":"list","of":"string"},"source":{"type":"enum","values":["user","adapt","method"]}}}},"actions":{"open":{"with":{"id":"id"}},"close":{"with":{"id":"id"}},"toggle":{"with":{"id":"id"}},"close-all":{},"toggle-collapsed":{}},"presentation":{"skeleton":{"late":["items"]}},"css-variables":{"--sf-menu-background-color":{"type":"color","state":"default"},"--sf-menu-gap":{"type":"length","state":"default"},"--sf-menu-item-color":{"type":"color","state":"default"},"--sf-menu-item-background-color":{"type":"color","state":"default"},"--sf-menu-item-border-color":{"type":"color","state":"default"},"--sf-menu-item-radius":{"type":"length","state":"default"},"--sf-menu-submenu-background-color":{"type":"color","state":"open"},"--sf-menu-submenu-border-color":{"type":"color","state":"open"},"--sf-menu-submenu-radius":{"type":"length","state":"open"},"--sf-menu-sticky-top":{"type":"length","state":"default"}},"host-states":{"data-first-level":"string","data-branches":"string","data-side":"string","data-panels":"string","data-collapsed":"string","data-resolved":"string"}}');
 
 /***/ },
 
 /***/ "33262fd5308c"
 (module) {
 
-module.exports = /*#__PURE__*/JSON.parse('{"title":"Menu","runtime":{"toggle-label":"Menu","more-label":"More","holds-current":"holds the current page","status-success":"all good","status-warning":"needs attention","status-error":"error","status-info":"something new","status-neutral":"no data","subsections":"subsections","search-placeholder":"Search","search-found":"Found: {n}","search-empty":"Nothing found","new-tab":"opens in a new tab"}}');
+module.exports = /*#__PURE__*/JSON.parse('{"title":"Menu","runtime":{"toggle-label":"Menu","more-label":"More","holds-current":"holds the current page","status-success":"all good","status-warning":"needs attention","status-error":"error","status-info":"something new","status-neutral":"no data","subsections":"subsections","search-placeholder":"Search","search-found":"Found: {n}","search-empty":"Nothing found","new-tab":"opens in a new tab","back":"Back","pin-collapse":"Collapse menu","pin-expand":"Pin menu"}}');
 
 /***/ }
 

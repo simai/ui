@@ -3338,6 +3338,7 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   choiceOrder: () => (/* binding */ choiceOrder),
 /* harmony export */   colorCode: () => (/* binding */ colorCode),
 /* harmony export */   colorFill: () => (/* binding */ colorFill),
+/* harmony export */   cssSupports: () => (/* binding */ cssSupports),
 /* harmony export */   entriesFor: () => (/* binding */ entriesFor),
 /* harmony export */   fieldOptions: () => (/* binding */ fieldOptions),
 /* harmony export */   findItem: () => (/* binding */ findItem),
@@ -3351,6 +3352,7 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   optionMoves: () => (/* binding */ optionMoves),
 /* harmony export */   optionPhones: () => (/* binding */ optionPhones),
 /* harmony export */   optionPins: () => (/* binding */ optionPins),
+/* harmony export */   optionSwatch: () => (/* binding */ optionSwatch),
 /* harmony export */   orderMap: () => (/* binding */ orderMap),
 /* harmony export */   orderPatch: () => (/* binding */ orderPatch),
 /* harmony export */   panelGroups: () => (/* binding */ panelGroups),
@@ -3372,7 +3374,7 @@ __webpack_require__.r(__webpack_exports__);
 // An item is a setting or what stands between settings:
 //
 //   {id, type: 'switch', text, value: true}                         a boolean
-//   {id, type: 'choice', text, value: 'dark', options: [{id, text}]} one of a few
+//   {id, type: 'choice', text, value: 'dark', options: [{id, text, icon?, swatch?}]} one of a few
 //   {id, type: 'range', text, value: 100, min, max, step, unit}      a number
 //   {id, type: 'color', text, value: 'blue', options?, custom?}       a colour
 //   {type: 'heading', text}, {type: 'separator'}
@@ -3441,7 +3443,56 @@ function colorCode(value) {
 }
 /** The CSS colour a colour value paints: a hue's tone for the theme (50 light, 70 dark), or the code. */
 
-const colorFill = value => HUES.includes(value) ? `light-dark(var(--sf-${value}-50), var(--sf-${value}-70))` : colorCode(value); // The hues a colour row offers: its options (names, or {id, text}) that are
+const colorFill = value => HUES.includes(value) ? `light-dark(var(--sf-${value}-50), var(--sf-${value}-70))` : colorCode(value); // ─── an option's swatch (GB22, owner remark 2026-11-28) ──────────────────
+//
+// A choice's option may carry `swatch`: the colour it stands for -- a
+// reader's accent colour, a site's theme -- drawn as a filled circle on the
+// outline hairline before its name, where its icon would stand, in every
+// look (drill and rows through sf-menu-context, panel in this element's own
+// markup). The value is one CSS colour ('#2563eb', 'oklch(60% 0.2 260)',
+// 'var(--sf-blue-50)') or {light, dark}: one per theme, painted
+// light-dark(light, dark), so the circle follows the resolved theme -- an
+// area's too -- and changes the moment the theme does. A colour the browser
+// does not take (CSS.supports('color', ...)) is no swatch: the option shows
+// its icon, or nothing, as before; of {light, dark} both must be colours.
+// With an icon, the swatch wins. The circle is decorative (aria-hidden): the
+// name stays the option's label. The value reaches CSS as a custom property
+// set by style.setProperty, never written into a declaration.
+// Where there is no CSS.supports (a server printing entries, the contract
+// test), a colour is what could not close a declaration: letters, digits,
+// #, %, spaces and the punctuation of a colour function.
+
+const SWATCH_TEXT = /^[#\w\s(),.%/-]+$/u;
+
+function cssColor(value, supports) {
+  if (typeof value !== 'string') return '';
+  const text = value.trim();
+  if (!text || text.length > 200) return '';
+  return supports('color', text) ? text : '';
+}
+/** Whether a property takes a value: CSS.supports in a browser, the plain-text test elsewhere. */
+
+
+function cssSupports(property, value) {
+  const css = globalThis.CSS;
+  if (css && typeof css.supports === 'function') return css.supports(property, value);
+  return SWATCH_TEXT.test(value);
+}
+/**
+ * An option's swatch as the CSS colour it paints: one colour as it is,
+ * {light, dark} as light-dark(light, dark) (the light one alone where the
+ * browser has no light-dark()), '' for anything that is not a colour.
+ */
+
+function optionSwatch(swatch, supports = cssSupports) {
+  if (typeof swatch === 'string') return cssColor(swatch, supports);
+  if (!swatch || typeof swatch !== 'object' || Array.isArray(swatch)) return '';
+  const light = cssColor(swatch.light, supports);
+  const dark = cssColor(swatch.dark, supports);
+  if (!light || !dark) return '';
+  const both = `light-dark(${light}, ${dark})`;
+  return supports('color', both) ? both : light;
+} // The hues a colour row offers: its options (names, or {id, text}) that are
 // palette hues, else the default ten.
 
 function colorOptions(item) {
@@ -3742,12 +3793,18 @@ function settingEntry(item, look, word = plainWord, folded = NONE) {
     value: itemValue(item)
   };
   const value = itemValue(item);
-  const options = optionsOf(item).map(option => ({ ...own(option, ['id', 'text', 'icon']),
-    ...(option.disabled ? {
-      disabled: true
-    } : {}),
-    checked: option.id === value
-  }));
+  const options = optionsOf(item).map(option => {
+    const swatch = optionSwatch(option.swatch);
+    return { ...own(option, swatch ? ['id', 'text'] : ['id', 'text', 'icon']),
+      ...(swatch ? {
+        swatch
+      } : {}),
+      ...(option.disabled ? {
+        disabled: true
+      } : {}),
+      checked: option.id === value
+    };
+  });
   return { ...base,
     ...(look === 'drill' ? {
       view: 'drill'
@@ -4180,11 +4237,14 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */ });
 /* harmony import */ var lit__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("2a080a730149");
 /* harmony import */ var lit_directives_repeat_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__("efa66f8927d1");
-/* harmony import */ var _settings_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__("bb67a9697f33");
-var __webpack_async_dependencies__ = __webpack_handle_async_dependencies__([lit__WEBPACK_IMPORTED_MODULE_0__, lit_directives_repeat_js__WEBPACK_IMPORTED_MODULE_1__]);
-([lit__WEBPACK_IMPORTED_MODULE_0__, lit_directives_repeat_js__WEBPACK_IMPORTED_MODULE_1__] = __webpack_async_dependencies__.then ? (await __webpack_async_dependencies__)() : __webpack_async_dependencies__);
+/* harmony import */ var lit_directives_ref_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__("8137feb490e0");
+/* harmony import */ var _settings_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__("bb67a9697f33");
+var __webpack_async_dependencies__ = __webpack_handle_async_dependencies__([lit__WEBPACK_IMPORTED_MODULE_0__, lit_directives_repeat_js__WEBPACK_IMPORTED_MODULE_1__, lit_directives_ref_js__WEBPACK_IMPORTED_MODULE_2__]);
+([lit__WEBPACK_IMPORTED_MODULE_0__, lit_directives_repeat_js__WEBPACK_IMPORTED_MODULE_1__, lit_directives_ref_js__WEBPACK_IMPORTED_MODULE_2__] = __webpack_async_dependencies__.then ? (await __webpack_async_dependencies__)() : __webpack_async_dependencies__);
 /* harmony import */ var lit__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(lit__WEBPACK_IMPORTED_MODULE_0__);
 /* harmony import */ var lit_directives_repeat_js__WEBPACK_IMPORTED_MODULE_1___default = /*#__PURE__*/__webpack_require__.n(lit_directives_repeat_js__WEBPACK_IMPORTED_MODULE_1__);
+/* harmony import */ var lit_directives_ref_js__WEBPACK_IMPORTED_MODULE_2___default = /*#__PURE__*/__webpack_require__.n(lit_directives_ref_js__WEBPACK_IMPORTED_MODULE_2__);
+
 
 
  // sf-settings' panel look (owner decision C106, 2026-11-12): the settings of a
@@ -4208,7 +4268,49 @@ var __webpack_async_dependencies__ = __webpack_handle_async_dependencies__([lit_
 // list are one Tab stop with the arrows inside (DP-4); index.js keeps the
 // roving tabindex and the keys.
 
-const icon = (name, className) => (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<span class=${className} aria-hidden="true"><i class="sf-icon">${name}</i></span>`; // What a row shows after its text: the check of a checked row (a fields list,
+const icon = (name, className) => (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<span class=${className} aria-hidden="true"><i class="sf-icon">${name}</i></span>`; // An option's colour (GB22): a circle on the outline hairline before its
+// name, in the icon's place of the row's line (the sheet sizes it). The
+// colour reaches CSS by style.setProperty on the element, never as text in
+// a declaration; a row without one among rows with one keeps its place, so
+// the names start on one line (C105 H2). It stands on the handle's line in
+// the template: no new text node, so the first-paint markup is unchanged.
+
+
+const SWATCH_PROPERTY = '--sf-settings-row--swatch';
+
+function paint(color) {
+  return element => {
+    if (element) element.style.setProperty(SWATCH_PROPERTY, color);
+  };
+} // The row's lead, in one icon slot (GB22, DEV msg-bac72305): the option's
+// colour circle, else its icon (an option's icon, a switch's or a range's
+// setting icon), else, in a list where another row has one, the slot kept
+// empty, so the names start on one line with and without (C105 H2). The
+// circle wins over an icon, as in the menu looks.
+
+
+function lead(row) {
+  if (row.swatch) return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<span class="sf-settings-row-swatch" aria-hidden="true" ${(0,lit_directives_ref_js__WEBPACK_IMPORTED_MODULE_2__.ref)(paint(row.swatch))}></span>`;
+  if (row.icon) return icon(row.icon, 'sf-settings-row-icon');
+  return row.leads ? (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<span class="sf-settings-row-swatch-place" aria-hidden="true"></span>` : lit__WEBPACK_IMPORTED_MODULE_0__.nothing;
+} // A setting's icon (an item's icon, as the menu looks draw it before the
+// setting's name): a string names a glyph; anything else draws none.
+
+
+const iconName = value => typeof value === 'string' && value.trim() ? value.trim() : ''; // Whether any row of a list leads with a circle or an icon: then every row
+// of it keeps the slot.
+
+
+const withLeads = rows => {
+  const leads = rows.some(row => row.swatch || row.icon);
+  return rows.map(row => ({ ...row,
+    leads
+  }));
+}; // A label over a list (a choice's name, a fields list's): the setting's icon
+// in the rows' icon slot, so its text starts where the names under it do.
+
+
+const labelIcon = item => iconName(item.icon) ? icon(iconName(item.icon), 'sf-settings-panel-label-icon') : lit__WEBPACK_IMPORTED_MODULE_0__.nothing; // What a row shows after its text: the check of a checked row (a fields list,
 // C106 (2)), the switch of a switch, nothing for a choice (the fill alone).
 
 
@@ -4239,7 +4341,7 @@ function renderRow(row, context) {
             tabindex=${row.current ? '0' : '-1'}
             data-sf-setting=${row.setting}
             data-sf-option=${row.option ?? lit__WEBPACK_IMPORTED_MODULE_0__.nothing}>
-            ${row.handle ? icon('drag_indicator', 'sf-settings-row-handle') : row.sorts ? icon('drag_indicator', 'sf-settings-row-handle-place') : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
+            ${row.handle ? icon('drag_indicator', 'sf-settings-row-handle') : row.sorts ? icon('drag_indicator', 'sf-settings-row-handle-place') : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}${lead(row)}
             <span class="sf-settings-row-text">
                 <span class="sf-settings-row-label">${row.text}</span>
                 ${row.caption ? (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<span class="sf-settings-row-caption">${row.caption}</span>` : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
@@ -4315,7 +4417,7 @@ function renderItems(items, context) {
   const flush = () => {
     if (!switches.length) return;
     const key = `switches:${switches[0].setting}`;
-    parts.push(listOf(key, 'group', '', switches, context));
+    parts.push(listOf(key, 'group', '', withLeads(switches), context));
     switches = [];
   };
 
@@ -4332,7 +4434,7 @@ function renderItems(items, context) {
       continue;
     }
 
-    if (!(0,_settings_js__WEBPACK_IMPORTED_MODULE_2__.holdsValue)(item)) continue;
+    if (!(0,_settings_js__WEBPACK_IMPORTED_MODULE_3__.holdsValue)(item)) continue;
 
     if (item.type === 'switch') {
       switches.push({
@@ -4340,11 +4442,12 @@ function renderItems(items, context) {
         kind: 'switch',
         role: 'switch',
         setting: item.id,
-        checked: (0,_settings_js__WEBPACK_IMPORTED_MODULE_2__.itemValue)(item),
+        checked: (0,_settings_js__WEBPACK_IMPORTED_MODULE_3__.itemValue)(item),
         text: item.text ?? '',
         caption: item.caption,
         disabled: Boolean(item.disabled),
-        hidden: !(0,_settings_js__WEBPACK_IMPORTED_MODULE_2__.matches)(context.query, item.text, item.caption, item.keywords)
+        icon: iconName(item.icon),
+        hidden: !(0,_settings_js__WEBPACK_IMPORTED_MODULE_3__.matches)(context.query, item.text, item.caption, item.keywords)
       });
       continue;
     }
@@ -4352,15 +4455,16 @@ function renderItems(items, context) {
     flush();
 
     if (item.type === 'choice') {
-      const value = (0,_settings_js__WEBPACK_IMPORTED_MODULE_2__.itemValue)(item);
-      const hit = (0,_settings_js__WEBPACK_IMPORTED_MODULE_2__.matches)(context.query, item.text); // A choice that orders (a filter's templates, C106 (3), (6)): the
+      const value = (0,_settings_js__WEBPACK_IMPORTED_MODULE_3__.itemValue)(item);
+      const hit = (0,_settings_js__WEBPACK_IMPORTED_MODULE_3__.matches)(context.query, item.text); // A choice that orders (a filter's templates, C106 (3), (6)): the
       // fill alone for the chosen one, the handle at the start, the pin
       // at the end, the pinned on top -- a fields list's row without its
       // check.
 
-      const arranges = (0,_settings_js__WEBPACK_IMPORTED_MODULE_2__.choiceArranges)(item);
-      const options = arranges ? (0,_settings_js__WEBPACK_IMPORTED_MODULE_2__.choiceOptions)(item) : (Array.isArray(item.options) ? item.options : []).filter(option => option && option.id !== undefined && option.id !== null);
-      const rows = options.map(option => ({
+      const arranges = (0,_settings_js__WEBPACK_IMPORTED_MODULE_3__.choiceArranges)(item);
+      const options = arranges ? (0,_settings_js__WEBPACK_IMPORTED_MODULE_3__.choiceOptions)(item) : (Array.isArray(item.options) ? item.options : []).filter(option => option && option.id !== undefined && option.id !== null);
+      const swatches = options.map(option => (0,_settings_js__WEBPACK_IMPORTED_MODULE_3__.optionSwatch)(option.swatch));
+      const rows = withLeads(options.map((option, at) => ({
         key: String(option.id),
         kind: 'option',
         role: 'radio',
@@ -4369,14 +4473,16 @@ function renderItems(items, context) {
         checked: option.id === value,
         text: option.text ?? '',
         disabled: Boolean(item.disabled || option.disabled),
+        swatch: swatches[at],
+        icon: swatches[at] ? '' : iconName(option.icon),
         pinned: arranges && Boolean(item.pinnable && option.pinned),
         sorts: Boolean(item.sortable),
         pins: Boolean(item.pinnable),
-        handle: (0,_settings_js__WEBPACK_IMPORTED_MODULE_2__.optionMoves)(item, option),
-        pin: (0,_settings_js__WEBPACK_IMPORTED_MODULE_2__.optionPins)(item, option),
-        hidden: !hit && !(0,_settings_js__WEBPACK_IMPORTED_MODULE_2__.matches)(context.query, option.text, option.keywords)
-      }));
-      if (item.text) parts.push((0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<div class="sf-settings-panel-label" role="presentation" ?hidden=${rows.every(row => row.hidden)}>${item.text}</div>`);
+        handle: (0,_settings_js__WEBPACK_IMPORTED_MODULE_3__.optionMoves)(item, option),
+        pin: (0,_settings_js__WEBPACK_IMPORTED_MODULE_3__.optionPins)(item, option),
+        hidden: !hit && !(0,_settings_js__WEBPACK_IMPORTED_MODULE_3__.matches)(context.query, option.text, option.keywords)
+      })));
+      if (item.text) parts.push((0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<div class="sf-settings-panel-label" role="presentation" ?hidden=${rows.every(row => row.hidden)}>${labelIcon(item)}${item.text}</div>`);
       parts.push(listOf(`choice:${item.id}`, 'radiogroup', item.text, rows, context, {
         sortable: Boolean(item.sortable)
       }));
@@ -4385,7 +4491,7 @@ function renderItems(items, context) {
 
     if (item.type === 'fields') {
       const phones = Boolean(item.phoneSwitch);
-      const rows = (0,_settings_js__WEBPACK_IMPORTED_MODULE_2__.fieldOptions)(item).map(option => ({
+      const rows = (0,_settings_js__WEBPACK_IMPORTED_MODULE_3__.fieldOptions)(item).map(option => ({
         key: String(option.id),
         kind: 'field',
         role: 'checkbox',
@@ -4397,19 +4503,19 @@ function renderItems(items, context) {
         disabled: Boolean(item.disabled || option.disabled),
         sorts: Boolean(item.sortable),
         pins: Boolean(item.pinnable),
-        handle: (0,_settings_js__WEBPACK_IMPORTED_MODULE_2__.optionMoves)(item, option),
-        pin: (0,_settings_js__WEBPACK_IMPORTED_MODULE_2__.optionPins)(item, option),
+        handle: (0,_settings_js__WEBPACK_IMPORTED_MODULE_3__.optionMoves)(item, option),
+        pin: (0,_settings_js__WEBPACK_IMPORTED_MODULE_3__.optionPins)(item, option),
         phones,
-        phone: (0,_settings_js__WEBPACK_IMPORTED_MODULE_2__.optionPhones)(item, option),
+        phone: (0,_settings_js__WEBPACK_IMPORTED_MODULE_3__.optionPhones)(item, option),
         onPhone: phones && Boolean(option.phone),
-        hidden: !(0,_settings_js__WEBPACK_IMPORTED_MODULE_2__.matches)(context.query, option.text, option.keywords)
+        hidden: !(0,_settings_js__WEBPACK_IMPORTED_MODULE_3__.matches)(context.query, option.text, option.keywords)
       })); // A list with phone switches names their column at its end, over
       // the switches («На телефоне»); each switch carries its own name,
       // so the caption is not read out.
 
       const caption = phones ? (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<span class="sf-settings-panel-label-end" aria-hidden="true">${context.words.phone}</span>` : lit__WEBPACK_IMPORTED_MODULE_0__.nothing;
       const label = item.text && context.layout !== 'tabs' ? item.text : '';
-      if (label || phones) parts.push((0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<div class=${['sf-settings-panel-label', phones ? 'sf-settings-panel-label--phones' : ''].filter(Boolean).join(' ')} role="presentation" ?hidden=${rows.every(row => row.hidden)}>${label}${caption}</div>`);
+      if (label || phones) parts.push((0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<div class=${['sf-settings-panel-label', phones ? 'sf-settings-panel-label--phones' : ''].filter(Boolean).join(' ')} role="presentation" ?hidden=${rows.every(row => row.hidden)}>${label ? labelIcon(item) : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}${label}${caption}</div>`);
       parts.push(listOf(`fields:${item.id}`, 'group', item.text, rows, context, {
         sortable: Boolean(item.sortable)
       }));
@@ -4417,12 +4523,12 @@ function renderItems(items, context) {
     }
 
     if (item.type === 'range') {
-      parts.push((0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<label class="sf-settings-row sf-settings-row--range" ?hidden=${!(0,_settings_js__WEBPACK_IMPORTED_MODULE_2__.matches)(context.query, item.text)}>
-                <span class="sf-settings-row-text"><span class="sf-settings-row-label">${item.text ?? ''}</span></span>
+      parts.push((0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<label class="sf-settings-row sf-settings-row--range" ?hidden=${!(0,_settings_js__WEBPACK_IMPORTED_MODULE_3__.matches)(context.query, item.text)}>
+                ${iconName(item.icon) ? icon(iconName(item.icon), 'sf-settings-row-icon') : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}<span class="sf-settings-row-text"><span class="sf-settings-row-label">${item.text ?? ''}</span></span>
                 <input class="sf-settings-row-range" type="range" data-sf-setting=${item.id}
-                    min=${item.min ?? 0} max=${item.max ?? 100} step=${item.step ?? 1} .value=${String((0,_settings_js__WEBPACK_IMPORTED_MODULE_2__.itemValue)(item))}
-                    ?disabled=${Boolean(item.disabled)} aria-valuetext=${`${(0,_settings_js__WEBPACK_IMPORTED_MODULE_2__.itemValue)(item)}${item.unit ?? ''}`}>
-                <output class="sf-settings-row-value">${(0,_settings_js__WEBPACK_IMPORTED_MODULE_2__.itemValue)(item)}${item.unit ?? ''}</output>
+                    min=${item.min ?? 0} max=${item.max ?? 100} step=${item.step ?? 1} .value=${String((0,_settings_js__WEBPACK_IMPORTED_MODULE_3__.itemValue)(item))}
+                    ?disabled=${Boolean(item.disabled)} aria-valuetext=${`${(0,_settings_js__WEBPACK_IMPORTED_MODULE_3__.itemValue)(item)}${item.unit ?? ''}`}>
+                <output class="sf-settings-row-value">${(0,_settings_js__WEBPACK_IMPORTED_MODULE_3__.itemValue)(item)}${item.unit ?? ''}</output>
             </label>`);
     }
   }
@@ -4557,6 +4663,13 @@ module.exports = (globalThis.SF && globalThis.SF.runtimeModule ? globalThis.SF.r
 
 /***/ },
 
+/***/ "8137feb490e0"
+(module) {
+
+module.exports = (globalThis.SF && globalThis.SF.runtimeModule ? globalThis.SF.runtimeModule("lit/directives/ref.js", 1) : new Promise((resolve, reject) => globalThis.addEventListener("sf-runtime-ready", () => globalThis.SF.runtimeModule("lit/directives/ref.js", 1).then(resolve, reject), { once: true })));
+
+/***/ },
+
 /***/ "efa66f8927d1"
 (module) {
 
@@ -4624,7 +4737,7 @@ module.exports = /*#__PURE__*/JSON.parse('{"$comment":"Dated aliases of sf-setti
 /***/ "72cabd0f91e5"
 (module) {
 
-module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.settings","tag":"sf-settings","version":"1.12.1","kind":"leaf","settings":{"items":{"type":"list","schema":{"items":{"type":"object","properties":{"id":{"type":"string"},"type":{"type":"string","enum":["switch","choice","range","color","heading","separator","group","fields"]},"text":{"type":"string"},"caption":{"type":"string"},"icon":{"type":"string"},"value":{},"options":{"type":"array"},"min":{"type":"number"},"max":{"type":"number"},"step":{"type":"number"},"unit":{"type":"string"},"items":{"type":"array"},"tile":{"type":"boolean"},"custom":{"type":"boolean"},"disabled":{"type":"boolean"},"sortable":{"type":"boolean"},"pinnable":{"type":"boolean"},"keywords":{"type":"array"},"devices":{"type":"array","items":{"type":"string","enum":["phone","desktop"]}},"phoneSwitch":{"type":"boolean"},"phone":{"type":"boolean"}},"required":["type"]}},"default":[]},"look":{"type":"enum","values":["drill","rows","panel"],"default":"drill"},"apply":{"type":"enum","values":["instant","button"],"default":"instant"},"search":{"type":"boolean","default":false},"size":{"type":"enum","values":["1/2","1"],"default":"1"},"for":{"type":"string","default":""},"remember":{"type":"string","default":""},"device":{"type":"enum","values":["auto","phone","desktop"],"default":"auto"},"label":{"type":"string","default-from":"runtime.label"},"apply-count":{"type":"number","optional":true},"close-label":{"type":"string","default-from":"runtime.close"},"reset-label":{"type":"string","default-from":"runtime.reset"},"search-placeholder":{"type":"string","default-from":"runtime.search"},"empty-text":{"type":"string","default-from":"runtime.empty"},"pin-label":{"type":"string","default-from":"runtime.pin"},"unpin-label":{"type":"string","default-from":"runtime.unpin"},"move-label":{"type":"string","default-from":"runtime.move-hint"}},"values":{"values":{"type":"object"},"tab":{"type":"number"}},"events":{"change":{"x-native":false,"carries":{"id":{"type":"string"},"value":{"type":"id"},"previous":{"type":"id"},"item":{"type":"object"}},"cancelable":true},"changed":{"x-native":false,"carries":{"id":{"type":"string"},"value":{"type":"id"},"previous":{"type":"id"},"item":{"type":"object"}}},"reset":{"carries":{},"cancelable":true,"own-verb":true},"open":{"carries":{},"cancelable":true},"opened":{"carries":{}},"close":{"carries":{"reason":{"type":"enum","values":["close","escape","outside","cancelled","api"]},"unsaved":"boolean"},"cancelable":true},"closed":{"carries":{"reason":{"type":"enum","values":["close","escape","outside","cancelled","api"]}}},"arrange":{"carries":{"id":{"type":"string"},"order":{"type":"list"},"previous":{"type":"list"},"value":{"type":"id"},"item":{"type":"object"}},"cancelable":true},"arranged":{"carries":{"id":{"type":"string"},"order":{"type":"list"},"previous":{"type":"list"},"value":{"type":"id"},"item":{"type":"object"}}}},"actions":{"set-value":{"with":{"id":"string","value":{"type":"id"}}},"set-all":{"with":{"values":"object"}},"show":{"with":{"id":"string"},"waits":true},"reset":{"emits":"reset"},"open":{"with":{"tab":{"type":"number","optional":true}},"waits":true},"close":{}},"layer":{"kind":"surface","locks-page":false,"traps-focus":false},"host-states":{"data-look":"string"},"css-variables":{"--sf-settings-panel-width":{"type":"length","state":"default"},"--sf-settings-panel-height":{"type":"length","state":"default"}}}');
+module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.settings","tag":"sf-settings","version":"1.13.1","kind":"leaf","settings":{"items":{"type":"list","schema":{"items":{"type":"object","properties":{"id":{"type":"string"},"type":{"type":"string","enum":["switch","choice","range","color","heading","separator","group","fields"]},"text":{"type":"string"},"caption":{"type":"string"},"icon":{"type":"string"},"value":{},"options":{"type":"array"},"min":{"type":"number"},"max":{"type":"number"},"step":{"type":"number"},"unit":{"type":"string"},"items":{"type":"array"},"tile":{"type":"boolean"},"custom":{"type":"boolean"},"disabled":{"type":"boolean"},"sortable":{"type":"boolean"},"pinnable":{"type":"boolean"},"keywords":{"type":"array"},"devices":{"type":"array","items":{"type":"string","enum":["phone","desktop"]}},"phoneSwitch":{"type":"boolean"},"phone":{"type":"boolean"}},"required":["type"]}},"default":[]},"look":{"type":"enum","values":["drill","rows","panel"],"default":"drill"},"apply":{"type":"enum","values":["instant","button"],"default":"instant"},"search":{"type":"boolean","default":false},"size":{"type":"enum","values":["1/2","1"],"default":"1"},"for":{"type":"string","default":""},"remember":{"type":"string","default":""},"device":{"type":"enum","values":["auto","phone","desktop"],"default":"auto"},"label":{"type":"string","default-from":"runtime.label"},"apply-count":{"type":"number","optional":true},"close-label":{"type":"string","default-from":"runtime.close"},"reset-label":{"type":"string","default-from":"runtime.reset"},"search-placeholder":{"type":"string","default-from":"runtime.search"},"empty-text":{"type":"string","default-from":"runtime.empty"},"pin-label":{"type":"string","default-from":"runtime.pin"},"unpin-label":{"type":"string","default-from":"runtime.unpin"},"move-label":{"type":"string","default-from":"runtime.move-hint"}},"values":{"values":{"type":"object"},"tab":{"type":"number"}},"events":{"change":{"x-native":false,"carries":{"id":{"type":"string"},"value":{"type":"id"},"previous":{"type":"id"},"item":{"type":"object"}},"cancelable":true},"changed":{"x-native":false,"carries":{"id":{"type":"string"},"value":{"type":"id"},"previous":{"type":"id"},"item":{"type":"object"}}},"reset":{"carries":{},"cancelable":true,"own-verb":true},"open":{"carries":{},"cancelable":true},"opened":{"carries":{}},"close":{"carries":{"reason":{"type":"enum","values":["close","escape","outside","cancelled","api"]},"unsaved":"boolean"},"cancelable":true},"closed":{"carries":{"reason":{"type":"enum","values":["close","escape","outside","cancelled","api"]}}},"arrange":{"carries":{"id":{"type":"string"},"order":{"type":"list"},"previous":{"type":"list"},"value":{"type":"id"},"item":{"type":"object"}},"cancelable":true},"arranged":{"carries":{"id":{"type":"string"},"order":{"type":"list"},"previous":{"type":"list"},"value":{"type":"id"},"item":{"type":"object"}}}},"actions":{"set-value":{"with":{"id":"string","value":{"type":"id"}}},"set-all":{"with":{"values":"object"}},"show":{"with":{"id":"string"},"waits":true},"reset":{"emits":"reset"},"open":{"with":{"tab":{"type":"number","optional":true}},"waits":true},"close":{}},"layer":{"kind":"surface","locks-page":false,"traps-focus":false},"host-states":{"data-look":"string"},"css-variables":{"--sf-settings-panel-width":{"type":"length","state":"default"},"--sf-settings-panel-height":{"type":"length","state":"default"}}}');
 
 /***/ },
 
