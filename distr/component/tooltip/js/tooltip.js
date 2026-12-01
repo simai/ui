@@ -652,6 +652,7 @@ class SfTooltipController {
     this.focusInside = false;
     this.dismissed = false;
     this.originalDescription = null;
+    this.authorDescribed = false;
     this.originalRole = null;
     this.originalHidden = false;
     this.onPointerEnter = this.handlePointerEnter.bind(this);
@@ -697,7 +698,13 @@ class SfTooltipController {
       this.surface.id = (0,_core_js_instance_path_js__WEBPACK_IMPORTED_MODULE_3__.partId)(path, 'tooltip');
     }
 
-    this.originalDescription = this.trigger.getAttribute('aria-describedby');
+    this.originalDescription = this.trigger.getAttribute('aria-describedby'); // An id the author gave the tooltip is part of the host contract
+    // (coordinator decision 2026-12-01 on C160): the page's aria-describedby
+    // may point to it, and a reference the author wrote stays, even when the
+    // words repeat the trigger's name. Only the link this controller adds is
+    // taken back for a repeated name.
+
+    this.authorDescribed = descriptionTokens(this.trigger).includes(this.surface.id);
     this.originalRole = this.surface.getAttribute('role');
     this.originalHidden = this.surface.hidden;
     this.syncDescription();
@@ -731,7 +738,7 @@ class SfTooltipController {
   syncDescription() {
     if (!this.trigger || !this.surface) return;
     const descriptions = new Set(descriptionTokens(this.trigger));
-    if ((0,_name_repeat_js__WEBPACK_IMPORTED_MODULE_5__.repeatsName)((0,_name_repeat_js__WEBPACK_IMPORTED_MODULE_5__.triggerName)(this.trigger, this.surface), (0,_name_repeat_js__WEBPACK_IMPORTED_MODULE_5__.tooltipText)(this.surface))) descriptions.delete(this.surface.id);else descriptions.add(this.surface.id);
+    if (this.authorDescribed) descriptions.add(this.surface.id);else if ((0,_name_repeat_js__WEBPACK_IMPORTED_MODULE_5__.repeatsName)((0,_name_repeat_js__WEBPACK_IMPORTED_MODULE_5__.triggerName)(this.trigger, this.surface), (0,_name_repeat_js__WEBPACK_IMPORTED_MODULE_5__.tooltipText)(this.surface))) descriptions.delete(this.surface.id);else descriptions.add(this.surface.id);
     const value = [...descriptions].join(' ');
 
     if (value) {
