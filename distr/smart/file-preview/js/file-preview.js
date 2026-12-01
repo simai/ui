@@ -1275,6 +1275,7 @@ class SfFilePreview extends FilePreviewElement {
     const errorText = String(this.getAttribute('error-text') || '').trim();
     const view = this.shownView;
     const stored = Boolean(this.stored);
+    const inList = view === 'row' && Boolean(this.parentElement?.closest?.('.sf-file-preview-list'));
     return this.createTemplateContext({ ...props,
       component: this,
       fileName: name,
@@ -1282,7 +1283,11 @@ class SfFilePreview extends FilePreviewElement {
       fileSize: this.shownSize,
       fileKind: this.fileKind,
       view,
-      lines: view === 'row' ? 2 : 1,
+      // A row of a list (.sf-file-preview-list, owner choice A round 2): the
+      // name on one line, cut in the middle with its extension (C455), so
+      // every row of the list is one rung; a lone row keeps two (C149 (2)).
+      inList,
+      lines: view === 'row' && !inList ? 2 : 1,
       meta: this.meta,
       duration: this.shownDuration,
       picture: this.picture,
@@ -1603,7 +1608,7 @@ class SfFilePreview extends FilePreviewElement {
     this._fitObserver = null;
     this._fitObserved = null;
   } // Draws the whole name; when it needs more lines than its view gives (two in
-  // a row, one in a chip or a tile), draws the longest head that fits, an
+  // a row, one in a row of a list, a chip or a tile), draws the longest head that fits, an
   // ellipsis and the tail with the extension, broken by words as the whole.
 
 
@@ -1622,10 +1627,18 @@ class SfFilePreview extends FilePreviewElement {
     const tail = full.slice(-KEPT_TAIL);
     const head = full.slice(0, -KEPT_TAIL);
     if (!head) return;
-    name.setAttribute('data-fitted', '');
+    name.setAttribute('data-fitted', ''); // One line breaks nowhere: no <wbr> in the cut text either (C455).
+
+    const oneLine = Number(name.dataset.lines) <= 1;
 
     const draw = length => {
       const shown = `${head.slice(0, length).replace(/[\s_.\-–—/+]+$/u, '')}…${tail}`;
+
+      if (oneLine) {
+        fit.replaceChildren(document.createTextNode(shown));
+        return;
+      }
+
       fit.replaceChildren(...shown.split(JOINT).flatMap((part, index) => index ? [document.createElement('wbr'), document.createTextNode(part)] : [document.createTextNode(part)]));
     };
 
@@ -1640,11 +1653,16 @@ class SfFilePreview extends FilePreviewElement {
 
     draw(low);
     this._fitCut = true;
-  } // The name takes more room than its lines (the clamp hides the rest).
+  } // The name takes more room than its lines (the clamp hides the rest). The
+  // scroll sizes are whole pixels, so a text up to a pixel past the box (a
+  // name 646.8 wide in a 646 box, its last letter clipped) is measured by the
+  // drawn span's own box as well (GB23 r1).
 
 
   overflows(name) {
-    return name.scrollHeight > name.clientHeight + 1 || name.scrollWidth > name.clientWidth + 1;
+    if (name.scrollHeight > name.clientHeight + 1 || name.scrollWidth > name.clientWidth + 1) return true;
+    const shown = name.querySelector(name.hasAttribute('data-fitted') ? '.sf-file-preview-fit' : '.sf-file-preview-full');
+    return Boolean(shown) && shown.getBoundingClientRect().width > name.getBoundingClientRect().width + 0.5;
   } // The detail is data only (§8): the id, and for the old names' listeners
   // the action and the file (detail-adds rows of aliases.json).
 
@@ -1776,7 +1794,11 @@ function renderHolder(context) {
 
 
 function renderName(context) {
-  const inner = (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<span class="sf-file-preview-full" aria-hidden="true">${nameParts(context.fileName)}</span><span
+  // One line (a row of a list, a chip, a tile) draws the name without <wbr>:
+  // a <wbr> ends the line even under nowrap, the name then grows to 2-4 lines
+  // and the middle cut never sees an overflow (C455, «Договор_поставки_…»).
+  const whole = Number(context.lines) > 1 ? nameParts(context.fileName) : context.fileName;
+  const inner = (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<span class="sf-file-preview-full" aria-hidden="true">${whole}</span><span
     class="sf-file-preview-fit" aria-hidden="true"></span><span class="sf-file-preview-said">${context.fileName}${context.said}</span>`;
 
   if (context.linked) {
@@ -1816,12 +1838,13 @@ function renderLine(context) {
     // The reason is said when it appears (role alert, as sf-form's summary
     // and sf-alert-bar's live line; defects-d12): the row drew it in silence.
     // Not when the host says it in its own status line (data-said-by).
-    // A chip cuts it to one line, so the whole reason is its title as well.
+    // A chip and a row of a list (C455) cut it to one line, so the whole
+    // reason is its title as well.
     return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<span class="sf-file-preview-error" role=${context.announced ? 'alert' : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
-      title=${context.view === 'chip' ? context.words.failed : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}>${context.words.failed}</span>`;
+      title=${context.view === 'chip' || context.inList ? context.words.failed : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}>${context.words.failed}</span>`;
   }
 
-  return context.meta ? (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<span class="sf-file-preview-meta sf-file-preview-size" aria-hidden="true" title=${context.view === 'tile' ? context.meta : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}>${context.meta}</span>` : lit__WEBPACK_IMPORTED_MODULE_0__.nothing;
+  return context.meta ? (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<span class="sf-file-preview-meta sf-file-preview-size" aria-hidden="true" title=${context.view === 'tile' || context.inList ? context.meta : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}>${context.meta}</span>` : lit__WEBPACK_IMPORTED_MODULE_0__.nothing;
 } // Erasing a stored file is asked in place (C149 (8), C25: a question where
 // the removal cannot be taken back): sf-confirm under the row, the danger
 // answer «Удалить», «Отмена» quiet.
@@ -2085,7 +2108,7 @@ module.exports = /*#__PURE__*/JSON.parse('{"$comment":"Dated aliases of sf-file-
 /***/ "f3f4ec5c87ca"
 (module) {
 
-module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.file-preview","tag":"sf-file-preview","version":"1.5.6","kind":"leaf","settings":{"file-name":{"type":"string","default":"File"},"file-size":{"type":"string","default":""},"file-date":{"type":"string","default":""},"icon":{"type":"icon","default":"description"},"href":{"type":"string","default":""},"kind":{"type":"enum","values":["auto","icon","image"],"default":"auto"},"mime-type":{"type":"string","default":""},"image-url":{"type":"string","default":""},"duration":{"type":"string","default":""},"surface":{"type":"boolean","default":false},"appearance":{"type":"enum","values":["row","chip","tile"],"default":"row"},"download":{"type":"boolean","default":true},"target":{"type":"string","default":""},"actions":{"type":"boolean","default":true},"download-action":{"type":"boolean","default":true},"remove-action":{"type":"boolean","default":true},"stored":{"type":"boolean","default":false},"disabled":{"type":"boolean","default":false},"state":{"type":"enum","values":["ready","uploading","error"],"default":"ready"},"value":{"type":"number","optional":true,"min":0,"max":100},"error-text":{"type":"string","default":""},"download-label":{"type":"string","default-from":"runtime.download-label"},"remove-label":{"type":"string","default-from":"runtime.remove-label"},"compact":{"type":"boolean","default":false}},"values":{},"events":{"download":{"carries":{"id":"string","action":"string","value":"object"},"cancelable":true},"detach":{"carries":{"id":"string","action":"string","value":"object"},"cancelable":true},"retry":{"carries":{"id":"string","action":"string","value":"object"}}},"actions":{},"css-variables":{"--sf-file-preview-background-color":{"type":"color","state":"default"},"--sf-file-preview-padding":{"type":"length","state":"default"},"--sf-file-preview-radius":{"type":"length","state":"default"},"--sf-file-preview-gap":{"type":"length","state":"default"},"--sf-file-preview-holder-size":{"type":"length","state":"default"},"--sf-file-preview-holder-background-color":{"type":"color","state":"default"},"--sf-file-preview-holder-color":{"type":"color","state":"default"}}}');
+module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.file-preview","tag":"sf-file-preview","version":"1.6.1","kind":"leaf","settings":{"file-name":{"type":"string","default":"File"},"file-size":{"type":"string","default":""},"file-date":{"type":"string","default":""},"icon":{"type":"icon","default":"description"},"href":{"type":"string","default":""},"kind":{"type":"enum","values":["auto","icon","image"],"default":"auto"},"mime-type":{"type":"string","default":""},"image-url":{"type":"string","default":""},"duration":{"type":"string","default":""},"surface":{"type":"boolean","default":false},"appearance":{"type":"enum","values":["row","chip","tile"],"default":"row"},"download":{"type":"boolean","default":true},"target":{"type":"string","default":""},"actions":{"type":"boolean","default":true},"download-action":{"type":"boolean","default":true},"remove-action":{"type":"boolean","default":true},"stored":{"type":"boolean","default":false},"disabled":{"type":"boolean","default":false},"state":{"type":"enum","values":["ready","uploading","error"],"default":"ready"},"value":{"type":"number","optional":true,"min":0,"max":100},"error-text":{"type":"string","default":""},"download-label":{"type":"string","default-from":"runtime.download-label"},"remove-label":{"type":"string","default-from":"runtime.remove-label"},"compact":{"type":"boolean","default":false}},"values":{},"events":{"download":{"carries":{"id":"string","action":"string","value":"object"},"cancelable":true},"detach":{"carries":{"id":"string","action":"string","value":"object"},"cancelable":true},"retry":{"carries":{"id":"string","action":"string","value":"object"}}},"actions":{},"css-variables":{"--sf-file-preview-background-color":{"type":"color","state":"default"},"--sf-file-preview-padding":{"type":"length","state":"default"},"--sf-file-preview-radius":{"type":"length","state":"default"},"--sf-file-preview-gap":{"type":"length","state":"default"},"--sf-file-preview-holder-size":{"type":"length","state":"default"},"--sf-file-preview-holder-background-color":{"type":"color","state":"default"},"--sf-file-preview-holder-color":{"type":"color","state":"default"}}}');
 
 /***/ },
 

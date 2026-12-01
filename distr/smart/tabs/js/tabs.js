@@ -551,6 +551,12 @@ __webpack_require__.r(__webpack_exports__);
 //   right-to-left page 'end' is the left edge), and a menu that does not fit
 //   still flips to the other side and is shifted inside the window. At a
 //   point, 'end' puts the menu's end corner at the point.
+// - search: a search field over the rows (core.runtime 1.74.0; record
+//   sections «Найти поле», owner decision C456): true, or sf-menu-context's
+//   search object ({placeholder, empty, remote}); the menu narrows the rows
+//   itself, or tells the page the query (remote). Set before the menu opens,
+//   so the field is there on the first frame -- a page no longer waits for
+//   the menu and then sets .search on it. Left out, no field.
 //
 // The menu is fetched by the Loader the first time (SF.Loader.ensure), one on
 // the page -- on the body, or in the open modal dialog the anchor is in, since
@@ -650,7 +656,8 @@ function installMenuOpen() {
       label = '',
       size = '',
       returnTo = null
-    } = options || {}; // Logical, so a right-to-left page mirrors it; anything else is start.
+    } = options || {};
+    const search = options?.search === true ? {} : options?.search && typeof options.search === 'object' ? options.search : null; // Logical, so a right-to-left page mirrors it; anything else is start.
 
     const align = ALIGNS.has(options?.align) ? options.align : 'start';
     const atPoint = !(anchor instanceof Element);
@@ -690,7 +697,7 @@ function installMenuOpen() {
     // of the body it stands on.
 
     (0,_density_js__WEBPACK_IMPORTED_MODULE_0__.followDensity)(menu, atPoint ? returnTo : anchor);
-    menu.search = null;
+    menu.search = search;
     menu.entries = Array.isArray(entries) ? entries : [];
     return new Promise(resolve => {
       pending = {
@@ -2105,7 +2112,9 @@ class SfTabs extends TabsElement {
     // that frame is painted.
 
 
-    this.observeTabBoxes(); // The text face arriving later widens every tab without resizing the box.
+    this.observeTabBoxes(); // A scrolling row (overflow="scroll") marks its hidden edges as it scrolls.
+
+    this.watchRowScroll(this.scrollRow() ? this.tabList : null); // The text face arriving later widens every tab without resizing the box.
 
     if (!this._fontsListener && globalThis.document?.fonts?.addEventListener) {
       this._fontsListener = () => this.scheduleOverflow();
@@ -2254,6 +2263,7 @@ class SfTabs extends TabsElement {
     }
 
     this._resizeObserver?.disconnect();
+    this.watchRowScroll(null);
     this._observed = null;
     this._observedTrigger = null;
     this._observedTabs = null;
@@ -3033,7 +3043,8 @@ class SfTabs extends TabsElement {
 
   layoutOverflow() {
     this.layoutRow();
-    this.syncRowTips(); // The sheet shares a narrow row of two to four tabs by itself, so the
+    this.syncRowTips();
+    this.markRowEdges(); // The sheet shares a narrow row of two to four tabs by itself, so the
     // printed first frame is the laid row (C96 item 7 by C181 (2)); a narrow
     // row whose tabs keep their own widths says so with data-sf-tabs-own.
 
@@ -3411,6 +3422,87 @@ class SfTabs extends TabsElement {
     if (choice?.id != null && this.isConnected) this.activate(Number(choice.id), null, {
       person: true
     });
+  } // ─── a scrolling row (overflow="scroll") ─────────────────────────────────
+  // The row is the tabs' own scroll box: a selection made anywhere -- a press,
+  // a key, «Ещё», the page -- brings the selected tab whole into the row's
+  // view, so a tab half under the row's edge is not left there after a press
+  // (r22 record sections, owner R47 / R48). Only the row scrolls, never the
+  // page around it. The row's scroll-padding is kept clear (the edge fade's
+  // width when the fade is on).
+
+
+  scrollRow() {
+    if (this.overflow !== 'scroll' || this.look === 'vertical') return null;
+    const list = this.tabList;
+    return list && list.getAttribute('aria-orientation') !== 'vertical' ? list : null;
+  }
+
+  keepSelectedInView() {
+    const list = this.scrollRow();
+    if (!list || list.scrollWidth <= list.clientWidth + 1) return;
+    const target = this.tabTargets[this.activeIndex];
+    if (!target || !target.getClientRects().length) return;
+    const style = getComputedStyle(list);
+    const rtl = style.direction === 'rtl';
+    const padStart = parseFloat(style.scrollPaddingInlineStart) || 0;
+    const padEnd = parseFloat(style.scrollPaddingInlineEnd) || 0;
+    const row = list.getBoundingClientRect();
+    const box = target.getBoundingClientRect();
+    const left = row.left + (rtl ? padEnd : padStart);
+    const right = row.right - (rtl ? padStart : padEnd);
+    let delta = 0; // A tab wider than the room stands at the row's start.
+
+    if (box.width > right - left) delta = rtl ? box.right - right : box.left - left;else if (box.left < left) delta = box.left - left;else if (box.right > right) delta = box.right - right;
+    if (Math.abs(delta) < 0.5) return;
+    const still = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+    list.scrollBy({
+      left: delta,
+      behavior: still ? 'auto' : 'smooth'
+    });
+  } // The edges past which tabs are hidden (data-sf-tabs-edge: start, end or
+  // both), for the edge fade, which is off by default (.sf-tabs--edge-fade on
+  // the element or its tabs; a new look waiting for the owner's, C292).
+
+
+  edgeFade() {
+    return this.classList.contains('sf-tabs--edge-fade') || Boolean(this.querySelector(':scope > .sf-tabs.sf-tabs--edge-fade'));
+  }
+
+  markRowEdges() {
+    const list = this.tabList;
+    if (!list) return;
+    const row = this.scrollRow();
+    let edge = '';
+
+    if (row && this.edgeFade() && row.scrollWidth > row.clientWidth + 1) {
+      const offset = Math.abs(row.scrollLeft);
+      const start = offset > 0.5;
+      const end = offset + row.clientWidth < row.scrollWidth - 0.5;
+      edge = start && end ? 'both' : start ? 'start' : end ? 'end' : '';
+    }
+
+    if (edge) {
+      if (list.getAttribute('data-sf-tabs-edge') !== edge) list.setAttribute('data-sf-tabs-edge', edge);
+    } else if (list.hasAttribute('data-sf-tabs-edge')) list.removeAttribute('data-sf-tabs-edge');
+  }
+
+  watchRowScroll(list) {
+    if (this._scrollWatched === list) return;
+    this._scrollWatched?.removeEventListener('scroll', this._onRowScroll);
+    this._scrollWatched = list || null;
+    if (!list) return;
+
+    this._onRowScroll ??= () => {
+      if (this._edgeFrame) return;
+      this._edgeFrame = requestAnimationFrame(() => {
+        this._edgeFrame = 0;
+        this.markRowEdges();
+      });
+    };
+
+    list.addEventListener('scroll', this._onRowScroll, {
+      passive: true
+    });
   } // The standard menu «Ещё» and the settings open (core/js/overflow-row.js).
 
 
@@ -3728,6 +3820,7 @@ class SfTabs extends TabsElement {
     // and the new panel hidden, so a field in it could not take the focus).
 
     this.showSelection();
+    this.keepSelectedInView();
     if (person && !fromAddress) this.writeAddress(item);
 
     if (person) {
@@ -4296,7 +4389,7 @@ module.exports = /*#__PURE__*/JSON.parse('{"$comment":"Dated aliases of sf-tabs 
 /***/ "84d032c55810"
 (module) {
 
-module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.tabs","tag":"sf-tabs","version":"1.6.2","kind":"leaf","settings":{"type":{"type":"enum","values":["underline","pills","full","vertical"],"optional":true},"size":{"type":"enum","values":["1/2","1","2"],"default":"1"},"variant":{"type":"string","default":"buttons"},"scheme":{"type":"string","default":"default"},"top-position":{"type":"string","default":"start"},"active-index":{"type":"number","integer":true,"min":0,"default":0},"items":{"type":"list","default":[],"of":{"id":"id","label":"string","icon":{"type":"icon","optional":true},"count":{"type":"number","optional":true},"errors":{"type":"number","optional":true},"href":{"type":"string","optional":true},"disabled":{"type":"boolean","optional":true},"hint":{"type":"string","optional":true},"pinned":{"type":"boolean","optional":true},"devices":{"type":"list","optional":true}}},"top-class":{"type":"string","default":""},"panel-class":{"type":"string","default":""},"overflow":{"type":"enum","values":["scroll","wrap","more"],"default":"more"},"fit":{"type":"enum","values":["auto","always","never"],"default":"auto"},"fold":{"type":"enum","values":["auto","never"],"default":"auto"},"configurable":{"type":"boolean","default":false},"lazy":{"type":"boolean","default":false},"hash":{"type":"boolean","default":false},"sticky":{"type":"boolean","default":false},"settings":{"type":"object"}},"values":{"selected":{"type":"id","default":""}},"events":{"change":{"x-native":false,"carries":{"selected":"id","previous":"number","current":"number","item":"object","items":"list"}},"settings-change":{"carries":{"order":{"type":"list","schema":{"items":{"type":"string"}}},"hidden":{"type":"list","schema":{"items":{"type":"string"}}},"reason":{"type":"enum","values":["order","visibility"],"optional":true}},"own-verb":true},"settings-reset":{"carries":{},"own-verb":true}},"actions":{"set-data":{"with":{"data":"object","reason":{"type":"string","optional":true}}},"set-panels":{"with":{"panels":"list","reason":{"type":"string","optional":true}}},"go-to":{"with":{"index":"number"}},"go-to-error":{"with":{}}},"css-variables":{"--sf-tabs-color":{"type":"color","state":"default"},"--sf-tabs-indicator-color":{"type":"color","state":"selected"},"--sf-tabs-indicator-width":{"type":"length","state":"selected"},"--sf-tabs-border-color":{"type":"color","state":"default"},"--sf-tabs-border-width":{"type":"length","state":"default"},"--sf-tabs-gap":{"type":"length","state":"default"},"--sf-tabs-sticky-top":{"type":"length","state":"default"}}}');
+module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.tabs","tag":"sf-tabs","version":"1.7.0","kind":"leaf","settings":{"type":{"type":"enum","values":["underline","pills","full","vertical"],"optional":true},"size":{"type":"enum","values":["1/2","1","2"],"default":"1"},"variant":{"type":"string","default":"buttons"},"scheme":{"type":"string","default":"default"},"top-position":{"type":"string","default":"start"},"active-index":{"type":"number","integer":true,"min":0,"default":0},"items":{"type":"list","default":[],"of":{"id":"id","label":"string","icon":{"type":"icon","optional":true},"count":{"type":"number","optional":true},"errors":{"type":"number","optional":true},"href":{"type":"string","optional":true},"disabled":{"type":"boolean","optional":true},"hint":{"type":"string","optional":true},"pinned":{"type":"boolean","optional":true},"devices":{"type":"list","optional":true}}},"top-class":{"type":"string","default":""},"panel-class":{"type":"string","default":""},"overflow":{"type":"enum","values":["scroll","wrap","more"],"default":"more"},"fit":{"type":"enum","values":["auto","always","never"],"default":"auto"},"fold":{"type":"enum","values":["auto","never"],"default":"auto"},"configurable":{"type":"boolean","default":false},"lazy":{"type":"boolean","default":false},"hash":{"type":"boolean","default":false},"sticky":{"type":"boolean","default":false},"settings":{"type":"object"}},"values":{"selected":{"type":"id","default":""}},"events":{"change":{"x-native":false,"carries":{"selected":"id","previous":"number","current":"number","item":"object","items":"list"}},"settings-change":{"carries":{"order":{"type":"list","schema":{"items":{"type":"string"}}},"hidden":{"type":"list","schema":{"items":{"type":"string"}}},"reason":{"type":"enum","values":["order","visibility"],"optional":true}},"own-verb":true},"settings-reset":{"carries":{},"own-verb":true}},"actions":{"set-data":{"with":{"data":"object","reason":{"type":"string","optional":true}}},"set-panels":{"with":{"panels":"list","reason":{"type":"string","optional":true}}},"go-to":{"with":{"index":"number"}},"go-to-error":{"with":{}}},"css-variables":{"--sf-tabs-color":{"type":"color","state":"default"},"--sf-tabs-indicator-color":{"type":"color","state":"selected"},"--sf-tabs-indicator-width":{"type":"length","state":"selected"},"--sf-tabs-border-color":{"type":"color","state":"default"},"--sf-tabs-border-width":{"type":"length","state":"default"},"--sf-tabs-gap":{"type":"length","state":"default"},"--sf-tabs-sticky-top":{"type":"length","state":"default"}}}');
 
 /***/ },
 

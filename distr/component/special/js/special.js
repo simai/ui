@@ -3471,6 +3471,13 @@ function installSkipLink(doc = globalThis.document) {
   draw();
   _page_language_js__WEBPACK_IMPORTED_MODULE_1__.language.onChange?.(() => {
     if (link.isConnected) draw();
+  }); // And it follows the page's lang (core.runtime 1.74.0, L10N-F1; Smart
+  // standard §11.1): a change of <html lang> to a language whose words are
+  // built in (ru to en) loads no pack and announces nothing, so the link
+  // kept «Перейти к содержимому» on an English page.
+
+  (0,_page_language_js__WEBPACK_IMPORTED_MODULE_1__.followLanguage)(link, () => {
+    if (link.isConnected) draw();
   });
   doc.body.prepend(link);
   return link;

@@ -1137,3 +1137,99 @@
     }
   }
 }
+@layer sf.components {
+  :is(.sf-bar > sf-tabs > .sf-tabs, .sf-bar > .sf-tabs, .sf-bar > * > sf-tabs > .sf-tabs):not(.sf-tabs--pills):not(.sf-tabs--vertical) {
+    flex: 1 1 auto;
+    align-self: stretch;
+    min-width: 0;
+    min-inline-size: 0;
+    margin-top: calc(var(--sf-bar--gap, var(--sf-space-1\/3)) * -1);
+    margin-bottom: calc((var(--sf-bar--gap, var(--sf-space-1\/3)) + var(--sf-bar--line, var(--sf-px))) * -1);
+    margin-block: calc(var(--sf-bar--gap, var(--sf-space-1\/3)) * -1) calc((var(--sf-bar--gap, var(--sf-space-1\/3)) + var(--sf-bar--line, var(--sf-px))) * -1);
+  }
+  :is(.sf-bar > sf-tabs > .sf-tabs, .sf-bar > .sf-tabs, .sf-bar > * > sf-tabs > .sf-tabs):not(.sf-tabs--pills):not(.sf-tabs--vertical) > .sf-tabs-top-container {
+    --sf-tabs-top-container--border-width: 0;
+    --sf-tabs-top-container--padding-top: 0;
+    --sf-tabs-top-container--padding-bottom: 0;
+    --sf-tabs-top-container--padding-inline-start: 0;
+    --sf-tabs-top-container--padding-inline-end: 0;
+  }
+  :is(.sf-bar > sf-tabs > .sf-tabs, .sf-bar > .sf-tabs, .sf-bar > * > sf-tabs > .sf-tabs):not(.sf-tabs--pills):not(.sf-tabs--vertical) > .sf-tabs-top-container > .sf-tabs-top {
+    --sf-tabs-top--margin: 0;
+  }
+  :is(.sf-bar > sf-tabs > .sf-tabs, .sf-bar > .sf-tabs, .sf-bar > * > sf-tabs > .sf-tabs):not(.sf-tabs--pills):not(.sf-tabs--vertical) > .sf-tabs-top-container--tools {
+    align-items: center;
+  }
+  :is(.sf-bar > sf-tabs > .sf-tabs, .sf-bar > .sf-tabs, .sf-bar > * > sf-tabs > .sf-tabs):not(.sf-tabs--pills):not(.sf-tabs--vertical) > .sf-tabs-top-container--tools > .sf-tabs-top {
+    align-self: stretch;
+  }
+  :is(.sf-bar > sf-tabs > .sf-tabs, .sf-bar > .sf-tabs, .sf-bar > * > sf-tabs > .sf-tabs):not(.sf-tabs--pills):not(.sf-tabs--vertical) > .sf-tabs-top-container--tools > :is(.sf-tabs-more, .sf-tabs-settings) > button {
+    margin-bottom: var(--sf-bar--line, var(--sf-px));
+    -webkit-margin-after: var(--sf-bar--line, var(--sf-px));
+            margin-block-end: var(--sf-bar--line, var(--sf-px));
+  }
+  .sf-tabs > .sf-tabs-top-container.sf-bar {
+    --sf-tabs-top-container--padding-top: var(--sf-bar--gap, var(--sf-space-1\/3));
+    --sf-tabs-top-container--padding-bottom: var(--sf-bar--gap, var(--sf-space-1\/3));
+    --sf-tabs-top-container--padding-inline-start: var(--sf-bar--inset, var(--sf-space-1));
+    --sf-tabs-top-container--padding-inline-end: var(--sf-bar--gap, var(--sf-space-1\/3));
+    --sf-tabs-top-container--border-width: 0 0 var(--sf-bar--line, var(--sf-px)) 0;
+    display: flex;
+    align-items: center;
+    gap: var(--sf-bar--gap, var(--sf-space-1\/3));
+  }
+  .sf-tabs > .sf-tabs-top-container.sf-bar > .sf-tabs-top {
+    --sf-tabs-top--margin: calc(var(--sf-bar--gap, var(--sf-space-1\/3)) * -1) 0 calc((var(--sf-bar--gap, var(--sf-space-1\/3)) + var(--sf-bar--line, var(--sf-px))) * -1) 0;
+    flex: 1 1 auto;
+    align-self: stretch;
+    min-width: 0;
+    min-inline-size: 0;
+  }
+  .sf-tabs > .sf-tabs-top-container.sf-bar > :is(.sf-tabs-more, .sf-tabs-settings) > button {
+    margin-bottom: 0;
+    -webkit-margin-after: 0;
+            margin-block-end: 0;
+  }
+}
+@layer sf.overrides {
+  :is(.sf-bar > sf-tabs > .sf-tabs, .sf-bar > .sf-tabs, .sf-bar > * > sf-tabs > .sf-tabs, .sf-tabs:has(> .sf-tabs-top-container.sf-bar)):not(.sf-tabs--pills):not(.sf-tabs--vertical) > .sf-tabs-top-container > .sf-tabs-top .sf-button {
+    --sf-tabs--bar-pad: calc(var(--sf-ui-1--space-y-tightness-default) + var(--sf-bar--gap, var(--sf-space-1\/3)));
+    --sf-button--padding-top: var(--sf-tabs--bar-pad);
+    --sf-button--padding-bottom: calc(var(--sf-tabs--bar-pad) + var(--sf-bar--line, var(--sf-px)));
+  }
+  :is(.sf-bar > sf-tabs > .sf-tabs, .sf-bar > .sf-tabs, .sf-bar > * > sf-tabs > .sf-tabs, .sf-tabs:has(> .sf-tabs-top-container.sf-bar)):not(.sf-tabs--pills):not(.sf-tabs--vertical) > .sf-tabs-top-container > .sf-tabs-top .sf-icon-button {
+    --sf-tabs--bar-pad: calc(var(--sf-ui-1--space-y-tightness-default) + var(--sf-bar--gap, var(--sf-space-1\/3)));
+    --sf-icon-button--padding-top: var(--sf-tabs--bar-pad);
+    --sf-icon-button--padding-bottom: calc(var(--sf-tabs--bar-pad) + var(--sf-bar--line, var(--sf-px)));
+  }
+  :is(.sf-bar > sf-tabs > .sf-tabs, .sf-bar > .sf-tabs, .sf-bar > * > sf-tabs > .sf-tabs, .sf-tabs:has(> .sf-tabs-top-container.sf-bar)).sf-tabs--size-1-2:not(.sf-tabs--pills):not(.sf-tabs--vertical) > .sf-tabs-top-container > .sf-tabs-top :is(.sf-button, .sf-icon-button) {
+    --sf-tabs--bar-pad: calc(var(--sf-ui-1\/2--space-y-tightness-default) + var(--sf-bar--gap, var(--sf-space-1\/3)));
+  }
+  :is(.sf-bar > sf-tabs > .sf-tabs, .sf-bar > .sf-tabs, .sf-bar > * > sf-tabs > .sf-tabs, .sf-tabs:has(> .sf-tabs-top-container.sf-bar)).sf-tabs--size-2:not(.sf-tabs--pills):not(.sf-tabs--vertical) > .sf-tabs-top-container > .sf-tabs-top :is(.sf-button, .sf-icon-button) {
+    --sf-tabs--bar-pad: calc(var(--sf-ui-2--space-y-tightness-default) + var(--sf-bar--gap, var(--sf-space-1\/3)));
+  }
+}
+@layer sf.components {
+  :is(.sf-tabs.sf-tabs--edge-fade, .sf-tabs--edge-fade > .sf-tabs) > .sf-tabs-top-container > .sf-tabs-top {
+    scroll-padding-inline: var(--sf-space-2);
+  }
+  :is(.sf-tabs.sf-tabs--edge-fade, .sf-tabs--edge-fade > .sf-tabs) > .sf-tabs-top-container > .sf-tabs-top[data-sf-tabs-edge] {
+    --sf-tabs--fade: var(--sf-space-2);
+    --sf-tabs--fade-start: var(--sf-tabs--fade);
+    --sf-tabs--fade-end: var(--sf-tabs--fade);
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--sf-tabs--fade-left), #000 calc(100% - var(--sf-tabs--fade-right)), transparent);
+    mask-image: linear-gradient(to right, transparent, #000 var(--sf-tabs--fade-left), #000 calc(100% - var(--sf-tabs--fade-right)), transparent);
+    --sf-tabs--fade-left: var(--sf-tabs--fade-start);
+    --sf-tabs--fade-right: var(--sf-tabs--fade-end);
+  }
+  :is(.sf-tabs.sf-tabs--edge-fade, .sf-tabs--edge-fade > .sf-tabs) > .sf-tabs-top-container > .sf-tabs-top[data-sf-tabs-edge=start] {
+    --sf-tabs--fade-end: calc(var(--sf-px) * 0);
+  }
+  :is(.sf-tabs.sf-tabs--edge-fade, .sf-tabs--edge-fade > .sf-tabs) > .sf-tabs-top-container > .sf-tabs-top[data-sf-tabs-edge=end] {
+    --sf-tabs--fade-start: calc(var(--sf-px) * 0);
+  }
+  :is(.sf-tabs.sf-tabs--edge-fade, .sf-tabs--edge-fade > .sf-tabs) > .sf-tabs-top-container > .sf-tabs-top[data-sf-tabs-edge]:dir(rtl) {
+    --sf-tabs--fade-left: var(--sf-tabs--fade-end);
+    --sf-tabs--fade-right: var(--sf-tabs--fade-start);
+  }
+}

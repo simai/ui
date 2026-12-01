@@ -2538,6 +2538,11 @@ class SfLanguage extends (0,_helpers_form_field__WEBPACK_IMPORTED_MODULE_8__.For
       size,
       // The menu has two rungs: rows of 32 px up to 1/2, of 40 px from 1.
       menuSize: size === '1/3' || size === '1/2' ? '1/2' : '1',
+      // The menu's width (1.9.0, owner decision C449, refining C142 (3) and
+      // C32): without a search it is an ordinary menu sized by its rows
+      // (C32's 160-288, no step), measured as it opens and kept while it is
+      // open; the panel's step only for the search look, whose field needs it.
+      menuWidth: look === 'search' ? 'panel' : 'content',
       codes: this.labelsShown === 'code',
       disabled: Boolean(this.disabled || this.sfFormDisabled),
       list,
@@ -2672,14 +2677,18 @@ SfLanguage.menuEntry = function menuEntry({
       page: pageCode,
       missing: words.missing,
       prefix: 'language:'
-    }),
-    // The rows' second names need the panel's width (C32, C142 (3)).
-    width: 'panel'
-  };
-  if (list.length >= (Number(searchFrom) || 8)) entry.search = {
-    placeholder: words.search,
-    empty: words.empty
-  };
+    })
+  }; // Sized by its rows without a search (C449, refining C142 (3)); the
+  // panel's width only with the search, whose field needs it.
+
+  if (list.length >= (Number(searchFrom) || 8)) {
+    entry.search = {
+      placeholder: words.search,
+      empty: words.empty
+    };
+    entry.width = 'panel';
+  }
+
   return entry;
 };
 /** The language code of an app menu row's id («language:de» -> «de»); '' for another row. */
@@ -3199,9 +3208,11 @@ lit__WEBPACK_IMPORTED_MODULE_0__ = __webpack_async_dependencies_result__[0];
 // - field (mode="field", C142 (8)): sf-dropdown as a form field, its label
 //   above it, its rows the languages' names, its search from searchFrom.
 //
-// Every menu is decision C32's panel width (width="panel": 20rem, 18rem
-// compact; C142 (3)): a row holds the name and, beside it, the name in the
-// page's language, longer in Russian («французский»). From searchFrom
+// A menu without a search is sized by its rows (1.9.0, owner decision
+// C449, refining C142 (3)): C32's content width, 160-288, measured as it
+// opens and kept while it is open; for two languages about 170 where the
+// panel's step drew 352. A search menu keeps the panel's width (width=
+// "panel": 20rem, 18rem compact), which its field needs. From searchFrom
 // languages on a phone it opens as sf-menu-context's sheet (C142 (5)).
 //
 // The parts' events stay inside the element (stopPropagation): the page hears
@@ -3309,7 +3320,7 @@ function renderMenu(context) {
     <sf-menu-context
       popup
       size=${context.menuSize}
-      width="panel"
+      width=${context.menuWidth}
       aria-label=${context.label}
       .entries=${context.entries}
       @sf-menu-context-select=${event => context.component.onMenuSelect(event)}
@@ -3442,7 +3453,7 @@ const files = { en: { runtime: _en_json__WEBPACK_IMPORTED_MODULE_0__.runtime } }
 /***/ "11b7e7a66992"
 (module) {
 
-module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.language","tag":"sf-language","version":"1.8.1","kind":"leaf","settings":{"languages":{"type":"string","default":""},"items":{"type":"list","schema":{"items":{"type":"object","properties":{"code":{"type":"string"},"label":{"type":"string"},"short":{"type":"string"},"href":{"type":"string"},"missing":{"type":"boolean"}},"required":["code"]}},"default":[]},"href":{"type":"string","default":""},"missing":{"type":"string","default":""},"home":{"type":"string","default":""},"mode":{"type":"enum","values":["auto","inline","menu","search","field"],"default":"auto"},"inline-max":{"type":"number","integer":true,"min":1,"default":1},"search-from":{"type":"number","integer":true,"min":2,"default":8},"labels":{"type":"enum","values":["name","code"],"default":"name"},"size":{"type":"enum","values":["1/3","1/2","1","2","3"],"default":"1"},"trigger":{"type":"enum","values":["code","icon","name"],"default":"code"},"shrink":{"type":"enum","values":["none","code"],"default":"none"},"apply":{"type":"enum","values":["page","none"],"default":"page"},"remember":{"type":"string","default":""},"label":{"type":"string","default-from":"runtime.label"},"name":{"type":"string","default":""},"disabled":{"type":"boolean","default":false}},"values":{"value":{"type":"string","default":""},"look":{"type":"enum","values":["none","inline","menu","search","field"]}},"events":{"change":{"carries":{"value":{"type":"string"},"previous":{"type":"string"},"href":{"type":"string"},"dir":{"type":"enum","values":["ltr","rtl"]},"reason":{"type":"enum","values":["press","api"]}},"cancelable":true}},"actions":{"select":{"with":{"value":"string"}}},"form":{"value":"value","name":"name","default":"value","submits":"value","reset":"default","disabled":"disabled","validity":["custom-error"]},"host-states":{"data-look":"string","data-shrunk":"boolean"}}');
+module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.language","tag":"sf-language","version":"1.9.0","kind":"leaf","settings":{"languages":{"type":"string","default":""},"items":{"type":"list","schema":{"items":{"type":"object","properties":{"code":{"type":"string"},"label":{"type":"string"},"short":{"type":"string"},"href":{"type":"string"},"missing":{"type":"boolean"}},"required":["code"]}},"default":[]},"href":{"type":"string","default":""},"missing":{"type":"string","default":""},"home":{"type":"string","default":""},"mode":{"type":"enum","values":["auto","inline","menu","search","field"],"default":"auto"},"inline-max":{"type":"number","integer":true,"min":1,"default":1},"search-from":{"type":"number","integer":true,"min":2,"default":8},"labels":{"type":"enum","values":["name","code"],"default":"name"},"size":{"type":"enum","values":["1/3","1/2","1","2","3"],"default":"1"},"trigger":{"type":"enum","values":["code","icon","name"],"default":"code"},"shrink":{"type":"enum","values":["none","code"],"default":"none"},"apply":{"type":"enum","values":["page","none"],"default":"page"},"remember":{"type":"string","default":""},"label":{"type":"string","default-from":"runtime.label"},"name":{"type":"string","default":""},"disabled":{"type":"boolean","default":false}},"values":{"value":{"type":"string","default":""},"look":{"type":"enum","values":["none","inline","menu","search","field"]}},"events":{"change":{"carries":{"value":{"type":"string"},"previous":{"type":"string"},"href":{"type":"string"},"dir":{"type":"enum","values":["ltr","rtl"]},"reason":{"type":"enum","values":["press","api"]}},"cancelable":true}},"actions":{"select":{"with":{"value":"string"}}},"form":{"value":"value","name":"name","default":"value","submits":"value","reset":"default","disabled":"disabled","validity":["custom-error"]},"host-states":{"data-look":"string","data-shrunk":"boolean"}}');
 
 /***/ },
 

@@ -303,6 +303,24 @@
     margin-bottom: calc((var(--sf-title--height-card) - var(--sf-ui-1\/2--control-height)) / 2);
     margin-block: calc((var(--sf-title--height-card) - var(--sf-ui-1\/2--control-height)) / 2);
   }
+  .sf-card:not(.sf-card--plain) > .sf-bar:first-child {
+    --sf-bar--inset: var(--sf-bar-inset, var(--sf-card-padding-inline, var(--sf-space-2)));
+    margin-top: calc(-1 * var(--sf-card-padding-block, var(--sf-space-2)));
+    -webkit-margin-before: calc(-1 * var(--sf-card-padding-block, var(--sf-space-2)));
+            margin-block-start: calc(-1 * var(--sf-card-padding-block, var(--sf-space-2)));
+    margin-left: calc(-1 * var(--sf-card-padding-inline, var(--sf-space-2)));
+    margin-right: calc(-1 * var(--sf-card-padding-inline, var(--sf-space-2)));
+    margin-inline: calc(-1 * var(--sf-card-padding-inline, var(--sf-space-2)));
+  }
+  .sf-card-header.sf-bar {
+    align-items: center;
+  }
+  .sf-card-header.sf-bar > .sf-icon-button,
+  .sf-card-header.sf-bar > :is(sf-button-icon, sf-icon-button) > :is(.sf-icon-button, button, a) {
+    margin-top: var(--sf-0);
+    margin-bottom: var(--sf-0);
+    margin-block: var(--sf-0);
+  }
   .sf-card--plain {
     padding: var(--sf-0);
     border-radius: var(--sf-0);

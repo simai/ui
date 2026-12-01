@@ -1375,8 +1375,22 @@
     font-size: var(--sf-text-size-2);
     line-height: var(--sf-text-height-2);
   }
+  .sf-input-count-said:where(:dir(ltr)){
+    left: 0;
+  }
+  .sf-input-count-said:where(:dir(rtl)){
+    right: 0;
+  }
   .sf-input-count-said {
     position: absolute;
+    /* At its containing block's start corner (record sections defect,
+       2026-11-29): left at its place in the flow, a span far down a
+       scrolling panel with nothing positioned in between hung below the
+       panel's box and grew its scroll by thousands of pixels (4151 for a
+       1000 window). Out of sight either way; it is not focusable. */
+    top: 0;
+    inset-block-start: 0;
+    inset-inline-start: 0;
     width: var(--sf-px);
     inline-size: var(--sf-px);
     height: var(--sf-px);

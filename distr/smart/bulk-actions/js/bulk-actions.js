@@ -150,6 +150,11 @@ var __webpack_async_dependencies__ = __webpack_handle_async_dependencies__([lit_
 // sf-notification record). The focus is never moved into the bar; Esc in the
 // list or the bar clears the selection.
 //
+// place="row" (owner decisions C441, C453, 2026-11-29) is the list's own row
+// under its views row: × first, the count and «Выбрать все N» that never
+// fold, the actions by the count and folded from the end by the bar's width,
+// «Снять выбор» after all, the result in a notice so the marks stay.
+//
 // The host list owns the selection, what «all under the filter» means, doing
 // an action, undoing it and which items failed: the bar only says and asks.
 //
@@ -170,7 +175,7 @@ var __webpack_async_dependencies__ = __webpack_handle_async_dependencies__([lit_
 
 
 const SIZES = ['1/2', '1', '2'];
-const PLACES = ['dock', 'top', 'float', 'inline']; // A run longer than this many items is a job: the host's sf-progress-run (C34).
+const PLACES = ['dock', 'top', 'float', 'inline', 'row']; // A run longer than this many items is a job: the host's sf-progress-run (C34).
 
 const SHORT_RUN = _js_actions_js__WEBPACK_IMPORTED_MODULE_7__.LONG_OVER; // How long a fast action's result stays in the bar before it goes back (C387).
 
@@ -178,7 +183,9 @@ const DONE_FOR = 4000; // The failed items a notice names before «и ещё N»
 
 const NAMED_FAILURES = 3; // The live region speaks after the selection settles (Carbon, Shopify).
 
-const SAY_AFTER = 300; // The «⋯» row of the folded offer (C309 (1)): an id no action of a host takes.
+const SAY_AFTER = 300; // How long the row keeps its slide-in class: past --sf-duration-fast.
+
+const ENTER_FOR = 400; // The «⋯» row of the folded offer (C309 (1)): an id no action of a host takes.
 
 const OFFER_ENTRY = 'sf-bulk-actions-offer';
 const BulkActionsElement = (0,_core_js_element_manifest__WEBPACK_IMPORTED_MODULE_2__.elementFromManifest)(_component_json__WEBPACK_IMPORTED_MODULE_9__, {
@@ -245,7 +252,14 @@ class SfBulkActions extends BulkActionsElement {
     this._widths = new Map();
     this._fitSig = '';
 
-    this._onKey = event => this.onDocumentKey(event);
+    this._onKey = event => this.onDocumentKey(event); // The row comes in by a short slide when it is shown after being hidden
+    // (C453), never on the first drawing (a printed row is already there):
+    // _shownBefore is null until the first drawing, _enterUntil the end of
+    // the slide (the class stays through redraws until then).
+
+
+    this._shownBefore = null;
+    this._enterUntil = 0;
   }
 
   connectedCallback() {
@@ -309,6 +323,12 @@ class SfBulkActions extends BulkActionsElement {
   get place() {
     const value = this.getAttribute('place');
     return PLACES.includes(value) ? value : 'dock';
+  } // The list's own row (owner decisions C441, C453): its order, its fold and
+  // its result differ from the other places.
+
+
+  get isRow() {
+    return this.place === 'row';
   }
 
   get selectedCount() {
@@ -490,9 +510,16 @@ class SfBulkActions extends BulkActionsElement {
     // observer fits it then.
 
     if (getComputedStyle(root).display !== 'flex') return;
-    this.measureActions(root);
+    this.measureActions(root); // The row (C441, owner 2026-11-29): «Выбрать все N» and the count never
+    // fold, at any width; only the actions go into «⋯», by the bar's width.
 
-    if (!this._compact) {
+    if (this.isRow) {
+      if (this._offerFold !== null) {
+        this._offerFold = null;
+        this.requestComponentUpdate('offer-fold');
+        return;
+      }
+    } else if (!this._compact) {
       if (this._offerFold !== null) {
         this._offerFold = null;
         this.requestComponentUpdate('offer-fold');
@@ -516,10 +543,16 @@ class SfBulkActions extends BulkActionsElement {
     }
 
     this.fitActions(root, width);
+  } // A phone's action is an icon button, except in the row, whose actions keep
+  // their words and fold by width at every width (C441).
+
+
+  get iconActions() {
+    return this._compact && !this.isRow;
   }
 
   widthKey(action) {
-    return `${action.id}|${action.text}|${this.size}|${this._compact ? 'icon' : 'text'}`;
+    return `${action.id}|${action.text}|${this.size}|${this.iconActions ? 'icon' : 'text'}`;
   } // The width of each action button drawn now, kept for when it is in «⋯».
 
 
@@ -593,7 +626,7 @@ class SfBulkActions extends BulkActionsElement {
   }
 
   get offerFolded() {
-    return this._compact && this._offerFold !== null;
+    return this._compact && !this.isRow && this._offerFold !== null;
   }
 
   get actionList() {
@@ -789,6 +822,21 @@ class SfBulkActions extends BulkActionsElement {
 
 
   showDone(text, kind = 'done') {
+    // The row keeps the count and the marks (C441): what was done is said in
+    // a notice (SF.notify), never in place of «Выбрано N».
+    if (this.isRow) {
+      this.endDone({
+        update: false
+      });
+      const notify = globalThis.SF?.notify;
+      if (typeof notify === 'function') notify({
+        status: kind === 'background' ? 'info' : 'success',
+        title: text,
+        source: 'sf-bulk-actions'
+      });else this.say(text);
+      return;
+    }
+
     clearTimeout(this._doneTimer);
     this._done = {
       text,
@@ -1104,7 +1152,7 @@ class SfBulkActions extends BulkActionsElement {
 
 
   baseSplit() {
-    return this._compact ? (0,_js_actions_js__WEBPACK_IMPORTED_MODULE_7__.splitActions)(this.actionList, _js_actions_js__WEBPACK_IMPORTED_MODULE_7__.VISIBLE_COMPACT, {
+    return this.iconActions ? (0,_js_actions_js__WEBPACK_IMPORTED_MODULE_7__.splitActions)(this.actionList, _js_actions_js__WEBPACK_IMPORTED_MODULE_7__.VISIBLE_COMPACT, {
       iconOnly: true
     }) : (0,_js_actions_js__WEBPACK_IMPORTED_MODULE_7__.splitActions)(this.actionList, _js_actions_js__WEBPACK_IMPORTED_MODULE_7__.VISIBLE);
   } // What the row shows: the split, less what the width folds (LV3-27).
@@ -1116,7 +1164,7 @@ class SfBulkActions extends BulkActionsElement {
 
 
   resetFit() {
-    const sig = [this.size, this._compact ? 'icon' : 'text', ...this.actionList.map((item, index) => (0,_js_actions_js__WEBPACK_IMPORTED_MODULE_7__.normalizeAction)(item, index)).filter(Boolean).map(action => `${action.id}:${action.text}`)].join('|');
+    const sig = [this.size, this.iconActions ? 'icon' : 'text', ...this.actionList.map((item, index) => (0,_js_actions_js__WEBPACK_IMPORTED_MODULE_7__.normalizeAction)(item, index)).filter(Boolean).map(action => `${action.id}:${action.text}`)].join('|');
     if (sig === this._fitSig) return;
     this._fitSig = sig;
     this._fit = null;
@@ -1130,7 +1178,13 @@ class SfBulkActions extends BulkActionsElement {
     if (this._run || this._result) return null;
     const count = this.selectedCount;
     const total = this.total;
-    const pageCount = this.pageCount;
+    const pageCount = this.pageCount; // The row (owner 2026-11-29): after «Выбрать все N» it offers «Снять
+    // выбор», which clears all; the other places go back to the page.
+
+    if (this.allSelected && total > 0 && this.isRow) return {
+      kind: 'clear',
+      text: this.sfWord('clear-text')
+    };
     if (this.allSelected && total > 0) return {
       kind: 'page',
       text: this.word('select-page-text', pageCount || count)
@@ -1180,6 +1234,10 @@ class SfBulkActions extends BulkActionsElement {
       actions: count > 0
     } : null;
     const shown = count > 0 || Boolean(this._run) || Boolean(this._result) || Boolean(done);
+    const now = Date.now();
+    if (this.isRow && shown && this._shownBefore === false) this._enterUntil = now + ENTER_FOR;
+    if (!shown) this._enterUntil = 0;
+    this._shownBefore = shown;
     this.sfHostState('data-state', this.runState);
     this.sfHostState('data-place', this.place);
     return this.createTemplateContext({ ...this.getPropsContext(),
@@ -1187,6 +1245,9 @@ class SfBulkActions extends BulkActionsElement {
       size: this.size,
       place: this.place,
       compact: this._compact,
+      iconActions: this.iconActions,
+      row: this.isRow,
+      entering: this.isRow && now < this._enterUntil,
       shown,
       label: this.label || this.sfWord('label-text'),
       countText,
@@ -1478,6 +1539,9 @@ var __webpack_async_dependencies__ = __webpack_handle_async_dependencies__([lit_
 // buttons in Tab order, 8 apart (C184: roving is for icon rows), the focus is
 // never moved into it.
 //
+// place="row" (C441, C453) has its own order: × first, the count and the
+// offer, a line, the actions right after it and «⋯» (renderRow below).
+//
 // A Smart button draws its look once, so a button whose look changes (a
 // phone's icon button, a danger) is a new button: keyed by what it shows.
 
@@ -1485,7 +1549,7 @@ function actionButton(context, action) {
   const {
     component,
     size,
-    compact
+    iconActions
   } = context;
 
   const press = event => component.pressAction(action.id, event);
@@ -1493,7 +1557,7 @@ function actionButton(context, action) {
   const unavailable = action.unavailable ? 'true' : lit__WEBPACK_IMPORTED_MODULE_0__.nothing;
   const description = action.reason || lit__WEBPACK_IMPORTED_MODULE_0__.nothing;
 
-  if (compact) {
+  if (iconActions) {
     // A phone's action is an icon button: one without an icon never stands in
     // the row (splitActions iconOnly puts it in «⋯» with its label). Drawn
     // without one it would take a fallback glyph -- «⋯» before 1.2.1 -- and the
@@ -1530,7 +1594,13 @@ function offer(context) {
   if (!context.offer) return lit__WEBPACK_IMPORTED_MODULE_0__.nothing;
   return (0,lit_directives_keyed_js__WEBPACK_IMPORTED_MODULE_1__.keyed)(context.offer.kind, (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<sf-button class="sf-bulk-actions__offer" data-sf-bulk-offer=${context.offer.kind} size=${size}
     appearance="ghost" scheme="primary" text=${context.offer.text}
-    @click=${() => context.offer.kind === 'all' ? component.selectAll() : component.selectPage()}></sf-button>`);
+    @click=${() => pressOffer(component, context.offer.kind)}></sf-button>`);
+} // «Выбрать все N» takes all under the filter; «Только эта страница (N)» goes
+// back to the page; the row's «Снять выбор» after all clears them (C441).
+
+
+function pressOffer(component, kind) {
+  if (kind === 'all') component.selectAll();else if (kind === 'clear') component.clear();else component.selectPage();
 }
 
 function run(context) {
@@ -1574,6 +1644,48 @@ function done(context) {
   </div>`;
 }
 
+function clearButton(context) {
+  const {
+    words,
+    component,
+    size
+  } = context;
+  return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<sf-button-icon class="sf-bulk-actions__clear" data-sf-bulk-action="clear" size=${size} appearance="ghost"
+          scheme="on-surface" icon="close" aria-label=${words.clear} title=${words.clearHint}
+          @click=${() => component.clear()}></sf-button-icon>`;
+} // The list's own row (owner decisions C441, C453): × first, then «Выбрано N»
+// and «Выбрать все N» (or, after it, «Выбраны все N» and «Снять выбор»), a
+// line, the actions right after it and «⋯» with «Удалить» last. Nothing is
+// pushed to the far end: the actions stand by the count. The count and the
+// offer never fold; the actions go into «⋯» from the end by the bar's width.
+//
+//   × Выбрано 10 · Выбрать все 48 | [Отметить оплаченными] [Выгрузить] ⋯
+
+
+function renderRow(context, classes) {
+  const busy = Boolean(context.run || context.result);
+  let lead;
+  if (busy) lead = context.run ? run(context) : result(context);else {
+    lead = (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<div class="sf-bulk-actions__lead">
+            <span class="sf-bulk-actions__count">${context.countText}</span>
+            ${offer(context)}
+          </div>`;
+  }
+  return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<div class=${classes} role="region" aria-label=${context.label} ?hidden=${!context.shown}
+      aria-busy=${context.run ? 'true' : lit__WEBPACK_IMPORTED_MODULE_0__.nothing} data-sf-bulk-actions>
+      ${context.start}
+      ${clearButton(context)}
+      ${lead}
+      <div class="sf-bulk-actions__end">
+        ${busy ? lit__WEBPACK_IMPORTED_MODULE_0__.nothing : (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<span class="sf-bulk-actions__line" aria-hidden="true"></span><div class="sf-bulk-actions__actions">
+          ${context.visible.map(action => actionButton(context, action))}
+          ${context.rest.length ? moreButton(context) : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
+        </div>`}
+        ${context.end}
+      </div>
+    </div><span class="sf-bulk-actions__status sr-only" role="status" aria-live="polite">${context.announcement}</span>`;
+}
+
 function renderBulkActionsTemplate(context) {
   const {
     words,
@@ -1585,7 +1697,8 @@ function renderBulkActionsTemplate(context) {
   // frame. A run, a result or a done line may still wrap.
 
   const held = !busy && !context.done;
-  const classes = ['sf-bulk-actions', `sf-bulk-actions--${context.place}`, `sf-bulk-actions--size-${size}`, context.compact ? 'sf-bulk-actions--compact' : '', held ? 'sf-bulk-actions--held' : '', context.rootClass].filter(Boolean).join(' ');
+  const classes = ['sf-bulk-actions', `sf-bulk-actions--${context.place}`, `sf-bulk-actions--size-${size}`, context.compact ? 'sf-bulk-actions--compact' : '', held ? 'sf-bulk-actions--held' : '', context.entering ? 'sf-bulk-actions--enter' : '', context.rootClass].filter(Boolean).join(' ');
+  if (context.row) return renderRow(context, classes);
   const quiet = busy || Boolean(context.done && !context.done.actions);
   let lead;
   if (busy) lead = context.run ? run(context) : result(context);else if (context.done) lead = done(context);else {
@@ -1691,7 +1804,7 @@ const files = { en: { runtime: _en_json__WEBPACK_IMPORTED_MODULE_0__.runtime } }
 /***/ "461b17ac357b"
 (module) {
 
-module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.bulk-actions","tag":"sf-bulk-actions","version":"1.3.2","kind":"leaf","settings":{"count":{"type":"number","integer":true,"min":0,"default":0},"page-count":{"type":"number","integer":true,"min":0,"default":0},"total":{"type":"number","optional":true,"min":0},"all-selected":{"type":"boolean","default":false},"count-text":{"type":"string","default":""},"place":{"type":"enum","values":["dock","top","float","inline"],"default":"dock"},"size":{"type":"enum","values":["1/2","1","2"],"default":"1"},"label":{"type":"string","default-from":"runtime.label-text"},"actions":{"type":"list","default":[],"of":{"id":"id","text":"string","icon":{"type":"icon","optional":true},"status":{"type":"enum","values":["","danger"],"optional":true},"confirm":{"type":"object","optional":true},"undo":{"type":"boolean","optional":true},"long":{"type":"boolean","optional":true},"done-text":{"type":"string","optional":true},"min":{"type":"number","optional":true},"max":{"type":"number","optional":true},"reason":{"type":"string","optional":true},"priority":{"type":"number|string","optional":true},"disabled":{"type":"boolean","optional":true}}}},"events":{"action":{"own-verb":true,"cancelable":true,"carries":{"id":{"type":"id"},"scope":{"type":"enum","values":["selection","all"]},"count":{"type":"number"},"long":{"type":"boolean"}}},"undo":{"own-verb":true,"carries":{"id":{"type":"id"},"scope":{"type":"enum","values":["selection","all"]},"count":"number"}},"select-all":{"own-verb":true,"carries":{"total":"number","count":"number"}},"select-page":{"own-verb":true,"carries":{"count":"number"}},"clear":{"own-verb":true,"carries":{"count":"number","scope":{"type":"enum","values":["selection","all"]},"reason":{"type":"enum","values":["button","escape","api"]}}}},"actions":{"progress":{"with":{"done":"number","total":"number","text":{"type":"string","optional":true}}},"result":{"with":{"id":{"type":"id","optional":true},"ok":"number","failed":"list","text":{"type":"string","optional":true}}},"clear":{"with":{}}},"host-states":{"data-state":"string","data-place":"string"},"css-variables":{"--sf-bulk-actions-background":{"type":"color","state":"default"},"--sf-bulk-actions-border-color":{"type":"color","state":"default"},"--sf-bulk-actions-color":{"type":"color","state":"default"},"--sf-bulk-actions-gap":{"type":"length","state":"default"},"--sf-bulk-actions-padding-block":{"type":"length","state":"default"},"--sf-bulk-actions-padding-inline":{"type":"length","state":"default"},"--sf-bulk-actions-radius":{"type":"length","state":"default"}}}');
+module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.bulk-actions","tag":"sf-bulk-actions","version":"1.4.0","kind":"leaf","settings":{"count":{"type":"number","integer":true,"min":0,"default":0},"page-count":{"type":"number","integer":true,"min":0,"default":0},"total":{"type":"number","optional":true,"min":0},"all-selected":{"type":"boolean","default":false},"count-text":{"type":"string","default":""},"place":{"type":"enum","values":["dock","top","float","inline","row"],"default":"dock"},"size":{"type":"enum","values":["1/2","1","2"],"default":"1"},"label":{"type":"string","default-from":"runtime.label-text"},"actions":{"type":"list","default":[],"of":{"id":"id","text":"string","icon":{"type":"icon","optional":true},"status":{"type":"enum","values":["","danger"],"optional":true},"confirm":{"type":"object","optional":true},"undo":{"type":"boolean","optional":true},"long":{"type":"boolean","optional":true},"done-text":{"type":"string","optional":true},"min":{"type":"number","optional":true},"max":{"type":"number","optional":true},"reason":{"type":"string","optional":true},"priority":{"type":"number|string","optional":true},"disabled":{"type":"boolean","optional":true}}}},"events":{"action":{"own-verb":true,"cancelable":true,"carries":{"id":{"type":"id"},"scope":{"type":"enum","values":["selection","all"]},"count":{"type":"number"},"long":{"type":"boolean"}}},"undo":{"own-verb":true,"carries":{"id":{"type":"id"},"scope":{"type":"enum","values":["selection","all"]},"count":"number"}},"select-all":{"own-verb":true,"carries":{"total":"number","count":"number"}},"select-page":{"own-verb":true,"carries":{"count":"number"}},"clear":{"own-verb":true,"carries":{"count":"number","scope":{"type":"enum","values":["selection","all"]},"reason":{"type":"enum","values":["button","escape","api"]}}}},"actions":{"progress":{"with":{"done":"number","total":"number","text":{"type":"string","optional":true}}},"result":{"with":{"id":{"type":"id","optional":true},"ok":"number","failed":"list","text":{"type":"string","optional":true}}},"clear":{"with":{}}},"host-states":{"data-state":"string","data-place":"string"},"css-variables":{"--sf-bulk-actions-background":{"type":"color","state":"default"},"--sf-bulk-actions-border-color":{"type":"color","state":"default"},"--sf-bulk-actions-color":{"type":"color","state":"default"},"--sf-bulk-actions-gap":{"type":"length","state":"default"},"--sf-bulk-actions-padding-block":{"type":"length","state":"default"},"--sf-bulk-actions-padding-inline":{"type":"length","state":"default"},"--sf-bulk-actions-radius":{"type":"length","state":"default"},"--sf-bulk-actions-sticky-top":{"type":"length","state":"default"}}}');
 
 /***/ },
 
