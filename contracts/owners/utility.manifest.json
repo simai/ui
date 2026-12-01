@@ -9,13 +9,13 @@
   },
   "release": {
     "tag": null,
-    "commit": "23a7f858ed53bfdbf42a7a187dc97ccd15d61de0",
-    "tree": "1c334e3741057420f748fcba3c3186b9be839f80",
-    "runtime_subtree": "9d0713d329cf6ec8ee9a3e83eef19b2120cc5398",
-    "archive_sha256": "eb118f019bef3350a63c7c5b186fae2a8db8979fbe0ac9448ca9f7ef3859da3c"
+    "commit": "a2bff293ba2ab33b50a5d6a8e5ebd12bc06f48b4",
+    "tree": "31dec65e0f2503cbb60f3b10a3ac83bba69929d8",
+    "runtime_subtree": "79fc4f21580f07a9ea6502caba7f487c7c8225b0",
+    "archive_sha256": "fc5ac86c65e2d87c40a9a092550794f20e64c456747bed0d7d403926dd79c6c5"
   },
   "inventory": {
-    "source": "simai/ui@23a7f858ed53bfdbf42a7a187dc97ccd15d61de0:distr/rule/rule.json",
+    "source": "simai/ui@a2bff293ba2ab33b50a5d6a8e5ebd12bc06f48b4:distr/rule/rule.json",
     "selector": {
       "mode": "utility-family",
       "rules_without_type": true
@@ -36,7 +36,7 @@
       "blockers": []
     },
     "documentation_refs": [
-      "simai/ui@23a7f858ed53bfdbf42a7a187dc97ccd15d61de0:README.md"
+      "simai/ui@a2bff293ba2ab33b50a5d6a8e5ebd12bc06f48b4:README.md"
     ],
     "example_refs": []
   },
