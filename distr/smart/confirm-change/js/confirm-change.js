@@ -629,8 +629,15 @@ var __webpack_async_dependencies__ = __webpack_handle_async_dependencies__([lit_
 // to `open` when the answer could not be delivered. It is a confirm surface in
 // the §19.4 sense: an assembly's `ask` opens it and waits for the answer.
 //
+// `waiting` (owner decision 2026-12-01) is the host's word that the answer has
+// gone out and now waits for another person's approval: no answers, as in an
+// outcome, the glyph schedule and the line the waiting-text setting gives,
+// else the word waiting-text («Ждёт подтверждения»). Nothing is pressed in it
+// and it never runs out by itself: only the host moves it on, to accepted,
+// declined or expired (or open, to put the question again).
+//
 // confirmSurface(Base, {kind, block, answerId}) gives a class built from a
-// manifest with the settings state, expires-at and disabled, the events
+// manifest with the settings state, expires-at, disabled and waiting-text, the events
 // answer and expired, and the actions open, answer, confirm and cancel:
 //   kind      the element's tag, for the heading's instance path (§7.1.1);
 //   block     the class of the drawn surface (its __status and __actions);
@@ -639,7 +646,7 @@ var __webpack_async_dependencies__ = __webpack_handle_async_dependencies__([lit_
 
 
 
-const CONFIRM_STATES = Object.freeze(["open", "pending", "accepted", "declined", "expired"]); // A timer longer than this is not a timer setTimeout keeps: past 2^31-1 ms it
+const CONFIRM_STATES = Object.freeze(["open", "pending", "waiting", "accepted", "declined", "expired"]); // A timer longer than this is not a timer setTimeout keeps: past 2^31-1 ms it
 // fires at once. An offer valid for longer than 24 days is checked again daily.
 
 const LONGEST_WAIT = 24 * 60 * 60 * 1000; // The steps of the control ladder the answers stand on (C22): the element's
@@ -651,6 +658,7 @@ const CONFIRM_SIZES = Object.freeze(["1/3", "1/2", "1", "2", "3"]); // The glyph
 const CONFIRM_ICON = Object.freeze({
   open: "schedule",
   pending: "schedule",
+  waiting: "schedule",
   accepted: "check_circle",
   declined: "cancel",
   expired: "timer_off"
@@ -729,7 +737,9 @@ function confirmSurface(Base, {
     }
 
     statusText(shown) {
-      if (shown === "pending") return this.sfWord(this._pressed === false ? "declining-text" : "accepting-text");
+      if (shown === "pending") return this.sfWord(this._pressed === false ? "declining-text" : "accepting-text"); // Waiting for another person: the host's own line, else the word.
+
+      if (shown === "waiting") return this.getProp("waitingText") || this.sfWord("waiting-text");
       if (shown === "accepted") return this.sfWord("accepted-text"); // Declined says nothing (owner decision C35, remark R067): the
       // answer changed nothing -- no «Отменено», no «Отклонено»; the host
       // puts the row back and the focus on what was pressed.
@@ -1236,14 +1246,14 @@ module.exports = /*#__PURE__*/JSON.parse('{"$comment":"Dated aliases of sf-confi
 /***/ "404cdb27f6dc"
 (module) {
 
-module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.confirm-change","tag":"sf-confirm-change","version":"1.10.7","kind":"leaf","settings":{"heading":{"type":"string","default":""},"heading-level":{"type":"enum","values":["2","3","4","5","6"],"default":"3"},"state":{"type":"enum","values":["open","pending","accepted","declined","expired"],"default":"open"},"expires-at":{"type":"date","optional":true},"change-id":{"type":"id","default":""},"disabled":{"type":"boolean","default":false},"status":{"type":"enum","values":["","danger"],"default":""},"accept-text":{"type":"string","default-from":"runtime.accept-text"},"decline-text":{"type":"string","default-from":"runtime.decline-text"},"changes":{"type":"list","default":[],"of":{"label":"string","before":{"type":"string","nullable":true,"optional":true},"after":{"type":"string","nullable":true,"optional":true}}}},"values":{},"events":{"answer":{"carries":{"id":{"type":"id"},"accepted":"boolean"},"cancelable":true},"expired":{"carries":{"id":{"type":"id"}},"own-verb":true}},"actions":{"open":{"x-answer":"puts the question again (state open); asked by an assembly (ask, §19.4) it answers when the person answers or the time runs out, with value {accepted, reason, value}"},"answer":{"with":{"accepted":"boolean"},"emits":"answer"},"confirm":{},"cancel":{}},"layer":{"kind":"surface","locks-page":false,"traps-focus":false},"presentation":{"skeleton":{"late":["changes"]}},"host-states":{},"css-variables":{"--sf-confirm-change-radius":{"type":"length","state":"default"},"--sf-confirm-change-inset":{"type":"length","state":"default"},"--sf-confirm-change-gap":{"type":"length","state":"default"},"--sf-confirm-change-before-background-color":{"type":"color","state":"default"},"--sf-confirm-change-after-background-color":{"type":"color","state":"default"},"--sf-confirm-change-after-color":{"type":"color","state":"default"}}}');
+module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.confirm-change","tag":"sf-confirm-change","version":"1.11.0","kind":"leaf","settings":{"heading":{"type":"string","default":""},"heading-level":{"type":"enum","values":["2","3","4","5","6"],"default":"3"},"state":{"type":"enum","values":["open","pending","waiting","accepted","declined","expired"],"default":"open"},"expires-at":{"type":"date","optional":true},"change-id":{"type":"id","default":""},"disabled":{"type":"boolean","default":false},"status":{"type":"enum","values":["","danger"],"default":""},"accept-text":{"type":"string","default-from":"runtime.accept-text"},"decline-text":{"type":"string","default-from":"runtime.decline-text"},"waiting-text":{"type":"string","default-from":"runtime.waiting-text"},"changes":{"type":"list","default":[],"of":{"label":"string","before":{"type":"string","nullable":true,"optional":true},"after":{"type":"string","nullable":true,"optional":true}}}},"values":{},"events":{"answer":{"carries":{"id":{"type":"id"},"accepted":"boolean"},"cancelable":true},"expired":{"carries":{"id":{"type":"id"}},"own-verb":true}},"actions":{"open":{"x-answer":"puts the question again (state open); asked by an assembly (ask, §19.4) it answers when the person answers or the time runs out, with value {accepted, reason, value}"},"answer":{"with":{"accepted":"boolean"},"emits":"answer"},"confirm":{},"cancel":{}},"layer":{"kind":"surface","locks-page":false,"traps-focus":false},"presentation":{"skeleton":{"late":["changes"]}},"host-states":{},"css-variables":{"--sf-confirm-change-radius":{"type":"length","state":"default"},"--sf-confirm-change-inset":{"type":"length","state":"default"},"--sf-confirm-change-gap":{"type":"length","state":"default"},"--sf-confirm-change-before-background-color":{"type":"color","state":"default"},"--sf-confirm-change-after-background-color":{"type":"color","state":"default"},"--sf-confirm-change-after-color":{"type":"color","state":"default"}}}');
 
 /***/ },
 
 /***/ "ded7e3ee1d62"
 (module) {
 
-module.exports = /*#__PURE__*/JSON.parse('{"title":"Change confirmation","runtime":{"accept-text":"Confirm","accepted-text":"Applied","accepting-text":"Applying…","after-text":"Will be","before-text":"Was","changes-label":"What will change","decline-text":"Decline","declining-text":"Declining…","empty-value-text":"empty","expired-text":"The time to confirm has passed","until-text":"Confirm by {time}"},"events":{"expired":{"label":"Expired"}}}');
+module.exports = /*#__PURE__*/JSON.parse('{"title":"Change confirmation","runtime":{"accept-text":"Confirm","accepted-text":"Applied","accepting-text":"Applying…","after-text":"Will be","before-text":"Was","changes-label":"What will change","decline-text":"Decline","declining-text":"Declining…","empty-value-text":"empty","expired-text":"The time to confirm has passed","until-text":"Confirm by {time}","waiting-text":"Awaiting approval"},"events":{"expired":{"label":"Expired"}}}');
 
 /***/ }
 

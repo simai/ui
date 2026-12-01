@@ -12187,7 +12187,8 @@ class SfForm extends FormElement {
   }
 
   get answerState() {
-    return _helpers_confirm_surface_js__WEBPACK_IMPORTED_MODULE_9__.CONFIRM_STATES.includes(this.state) ? this.state : 'open';
+    // waiting (the confirm surface's, sf-confirm 1.6.0) is not a form's state: read as open, as before.
+    return _helpers_confirm_surface_js__WEBPACK_IMPORTED_MODULE_9__.CONFIRM_STATES.includes(this.state) && this.state !== 'waiting' ? this.state : 'open';
   }
 
   get isInstant() {
@@ -13506,8 +13507,15 @@ var __webpack_async_dependencies__ = __webpack_handle_async_dependencies__([lit_
 // to `open` when the answer could not be delivered. It is a confirm surface in
 // the §19.4 sense: an assembly's `ask` opens it and waits for the answer.
 //
+// `waiting` (owner decision 2026-12-01) is the host's word that the answer has
+// gone out and now waits for another person's approval: no answers, as in an
+// outcome, the glyph schedule and the line the waiting-text setting gives,
+// else the word waiting-text («Ждёт подтверждения»). Nothing is pressed in it
+// and it never runs out by itself: only the host moves it on, to accepted,
+// declined or expired (or open, to put the question again).
+//
 // confirmSurface(Base, {kind, block, answerId}) gives a class built from a
-// manifest with the settings state, expires-at and disabled, the events
+// manifest with the settings state, expires-at, disabled and waiting-text, the events
 // answer and expired, and the actions open, answer, confirm and cancel:
 //   kind      the element's tag, for the heading's instance path (§7.1.1);
 //   block     the class of the drawn surface (its __status and __actions);
@@ -13516,7 +13524,7 @@ var __webpack_async_dependencies__ = __webpack_handle_async_dependencies__([lit_
 
 
 
-const CONFIRM_STATES = Object.freeze(["open", "pending", "accepted", "declined", "expired"]); // A timer longer than this is not a timer setTimeout keeps: past 2^31-1 ms it
+const CONFIRM_STATES = Object.freeze(["open", "pending", "waiting", "accepted", "declined", "expired"]); // A timer longer than this is not a timer setTimeout keeps: past 2^31-1 ms it
 // fires at once. An offer valid for longer than 24 days is checked again daily.
 
 const LONGEST_WAIT = 24 * 60 * 60 * 1000; // The steps of the control ladder the answers stand on (C22): the element's
@@ -13528,6 +13536,7 @@ const CONFIRM_SIZES = Object.freeze(["1/3", "1/2", "1", "2", "3"]); // The glyph
 const CONFIRM_ICON = Object.freeze({
   open: "schedule",
   pending: "schedule",
+  waiting: "schedule",
   accepted: "check_circle",
   declined: "cancel",
   expired: "timer_off"
@@ -13606,7 +13615,9 @@ function confirmSurface(Base, {
     }
 
     statusText(shown) {
-      if (shown === "pending") return this.sfWord(this._pressed === false ? "declining-text" : "accepting-text");
+      if (shown === "pending") return this.sfWord(this._pressed === false ? "declining-text" : "accepting-text"); // Waiting for another person: the host's own line, else the word.
+
+      if (shown === "waiting") return this.getProp("waitingText") || this.sfWord("waiting-text");
       if (shown === "accepted") return this.sfWord("accepted-text"); // Declined says nothing (owner decision C35, remark R067): the
       // answer changed nothing -- no «Отменено», no «Отклонено»; the host
       // puts the row back and the focus on what was pressed.
@@ -16351,7 +16362,7 @@ module.exports = /*#__PURE__*/JSON.parse('{"runtime":{"yes":"Yes","no":"No","sea
 /***/ "ae2fca904cab"
 (module) {
 
-module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.form","tag":"sf-form","version":"1.16.0","kind":"leaf","settings":{"fields":{"type":"list","schema":{"items":{"type":"object","properties":{"key":{"type":"string"},"label":{"type":"string"},"propertyType":{"type":"string"},"variant":{"type":"string"},"template":{"type":"string"},"templateParams":{"type":"object"},"required":{"type":"boolean"},"readonly":{"type":"boolean"},"hint":{"type":"string"},"help":{"type":"string"},"width":{"type":"string","enum":["short","medium","full","s","m"]},"group":{"type":"string"},"placeholder":{"type":"string"},"options":{"type":"array"},"min":{"type":"number"},"max":{"type":"number"},"step":{"type":"number"},"unit":{"type":"string"},"decimals":{"type":"number"},"currency":{"type":"string"},"currencies":{"type":"array"},"currencyDisplay":{"type":"string","enum":["symbol","code","name"]},"holder":{"type":"string","enum":["any","organization","person"]},"defaultCountry":{"type":"string","pattern":"^[A-Za-z]{2}$"},"autocomplete":{"type":"string"},"origin":{"type":"object","properties":{"value":{},"level":{"type":"string","enum":["own","inherited","locked"]},"locked":{"type":"boolean"},"reason":{"type":"string"},"own":{"type":"string"},"above":{"type":"string"},"inherited":{"type":"string"}}}},"required":["key","label","propertyType"]}},"default":[]},"groups":{"type":"list","schema":{"items":{"type":"object","properties":{"key":{"type":"string"},"label":{"type":"string"}},"required":["key"]}},"default":[]},"field-host":{"type":"object","default":null},"apply":{"type":"enum","values":["submit","instant","answer"],"default":"submit"},"size":{"type":"enum","values":["1","1/2"],"default":"1"},"state":{"type":"enum","values":["open","pending","accepted","declined","expired"],"default":"open"},"labels":{"type":"enum","values":["top","start"],"default":"top"},"footer":{"type":"enum","values":["static","sticky"],"default":"static"},"label":{"type":"string","default":""},"origin":{"type":"object","default":{}},"guard":{"type":"boolean","default":false},"readonly":{"type":"boolean","default":false},"readonly-reason":{"type":"string","default":""}},"values":{"value":{"type":"object","default":{}},"mode":{"type":"enum","values":["edit","view"],"default":"edit"},"valid":{"type":"boolean"},"dirty":{"type":"boolean"},"busy":{"type":"boolean","default":false},"saved-at":{"type":"string","default":""}},"events":{"input":{"carries":{"key":"string","value":"any"},"x-native":false},"change":{"carries":{"key":"string","value":"any"},"x-native":false},"submit":{"carries":{"value":"object","inherited":{"type":"list"}},"cancelable":true},"answer":{"carries":{"accepted":"boolean","value":{"type":"object","optional":true}},"cancelable":true},"invalid":{"carries":{"fields":"list"}},"cancel":{"carries":{"value":"object"}},"reset-field":{"carries":{"key":"string","value":"any"},"cancelable":true},"leave":{"carries":{"href":"string"},"cancelable":true}},"actions":{"check-validity":{},"reset":{},"refresh-fields":{},"set-errors":{"with":{"errors":"object"}},"saved":{"with":{"at":{"type":"string","optional":true}}},"confirm-leave":{}},"presentation":{"skeleton":{"late":["fields","groups"]}},"host-states":{"data-dirty":"boolean","data-invalid":"boolean","data-mode":"string","data-state":"string"},"css-variables":{"--sf-form-field-gap":{"type":"length","state":"default"},"--sf-form-group-gap":{"type":"length","state":"default"},"--sf-form-label-color":{"type":"color","state":"default"},"--sf-form-label-width":{"type":"length","state":"default"},"--sf-form-summary-background-color":{"type":"color","state":"default"},"--sf-form-footer-background-color":{"type":"color","state":"default"}}}');
+module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.form","tag":"sf-form","version":"1.16.1","kind":"leaf","settings":{"fields":{"type":"list","schema":{"items":{"type":"object","properties":{"key":{"type":"string"},"label":{"type":"string"},"propertyType":{"type":"string"},"variant":{"type":"string"},"template":{"type":"string"},"templateParams":{"type":"object"},"required":{"type":"boolean"},"readonly":{"type":"boolean"},"hint":{"type":"string"},"help":{"type":"string"},"width":{"type":"string","enum":["short","medium","full","s","m"]},"group":{"type":"string"},"placeholder":{"type":"string"},"options":{"type":"array"},"min":{"type":"number"},"max":{"type":"number"},"step":{"type":"number"},"unit":{"type":"string"},"decimals":{"type":"number"},"currency":{"type":"string"},"currencies":{"type":"array"},"currencyDisplay":{"type":"string","enum":["symbol","code","name"]},"holder":{"type":"string","enum":["any","organization","person"]},"defaultCountry":{"type":"string","pattern":"^[A-Za-z]{2}$"},"autocomplete":{"type":"string"},"origin":{"type":"object","properties":{"value":{},"level":{"type":"string","enum":["own","inherited","locked"]},"locked":{"type":"boolean"},"reason":{"type":"string"},"own":{"type":"string"},"above":{"type":"string"},"inherited":{"type":"string"}}}},"required":["key","label","propertyType"]}},"default":[]},"groups":{"type":"list","schema":{"items":{"type":"object","properties":{"key":{"type":"string"},"label":{"type":"string"}},"required":["key"]}},"default":[]},"field-host":{"type":"object","default":null},"apply":{"type":"enum","values":["submit","instant","answer"],"default":"submit"},"size":{"type":"enum","values":["1","1/2"],"default":"1"},"state":{"type":"enum","values":["open","pending","accepted","declined","expired"],"default":"open"},"labels":{"type":"enum","values":["top","start"],"default":"top"},"footer":{"type":"enum","values":["static","sticky"],"default":"static"},"label":{"type":"string","default":""},"origin":{"type":"object","default":{}},"guard":{"type":"boolean","default":false},"readonly":{"type":"boolean","default":false},"readonly-reason":{"type":"string","default":""}},"values":{"value":{"type":"object","default":{}},"mode":{"type":"enum","values":["edit","view"],"default":"edit"},"valid":{"type":"boolean"},"dirty":{"type":"boolean"},"busy":{"type":"boolean","default":false},"saved-at":{"type":"string","default":""}},"events":{"input":{"carries":{"key":"string","value":"any"},"x-native":false},"change":{"carries":{"key":"string","value":"any"},"x-native":false},"submit":{"carries":{"value":"object","inherited":{"type":"list"}},"cancelable":true},"answer":{"carries":{"accepted":"boolean","value":{"type":"object","optional":true}},"cancelable":true},"invalid":{"carries":{"fields":"list"}},"cancel":{"carries":{"value":"object"}},"reset-field":{"carries":{"key":"string","value":"any"},"cancelable":true},"leave":{"carries":{"href":"string"},"cancelable":true}},"actions":{"check-validity":{},"reset":{},"refresh-fields":{},"set-errors":{"with":{"errors":"object"}},"saved":{"with":{"at":{"type":"string","optional":true}}},"confirm-leave":{}},"presentation":{"skeleton":{"late":["fields","groups"]}},"host-states":{"data-dirty":"boolean","data-invalid":"boolean","data-mode":"string","data-state":"string"},"css-variables":{"--sf-form-field-gap":{"type":"length","state":"default"},"--sf-form-group-gap":{"type":"length","state":"default"},"--sf-form-label-color":{"type":"color","state":"default"},"--sf-form-label-width":{"type":"length","state":"default"},"--sf-form-summary-background-color":{"type":"color","state":"default"},"--sf-form-footer-background-color":{"type":"color","state":"default"}}}');
 
 /***/ },
 
