@@ -8,6 +8,14 @@
 
 ### Добавлено
 
+- Pair GB24 (group build 24, ui-source integration/gb24 8bddce381 over the pair GB23 cut bb3b4cd81: fix/confirm-waiting, the tooltip and tag marker fixes, feat/gb24-converters and the C447 minimise; built with ui-builder 58fc730; accepted, DEV GO on 8bddce381).
+- Confirm state `waiting`: sf-confirm 1.6.0 and sf-confirm-change 1.11.0 can wait for another person's confirmation after an answer (actions hidden, «Ждёт подтверждения», one answer event only); module.smart-helpers 1.22.0 adds `waiting` to the confirm surface states; sf-form 1.16.1 reads it as open. New words in every language pack.
+- Tooltip (component.tooltip 1.8.3, coordinator decision on C160): an id the author sets on a tooltip is kept, and the author's own reference to it in the trigger's `aria-describedby` stays; only the controller's own reference is left out for a repeated name (sf-tooltip 1.5.6, docs).
+- Status tag marker (component.tags 1.10.1, C185 extended): in forced colors the marker of a status tag follows the user's palette (CanvasText), like the standalone dot.
+- Header bar minimise (C447): a minimisable sf-modal in a header bar draws its minimise button at the bar's control rung without corner offsets, like close (sf-modal 1.11.4, component.modal 1.9.1).
+- Composition export phases 1-2: Markdown writes `content.media` as its picture and blocks and `content.file` as a link, and names every key it cannot write; no new export, option or public name.
+- `core.runtime` 1.75.0.
+
 - Pair GB23 (group build 23, ui-source integration/gb23 ce5d54147: six area branches over ui-23a7f858ed53 - gb23-anchor, gb23-f1 to gb23-f5 - and the return r1; built with ui-builder 58fc730; accepted, DEV GO on ce5d54147).
 - Popup anchoring (C452): menus, dropdown lists, filter windows, tooltips and popovers are placed by one core helper, `float-anchor`: CSS anchor positioning where the browser has it, the script only as the fallback; no script moves a popup frame by frame on scroll (core.runtime 1.73.0 on the area). component.country-code 1.13.2, component.dropdown 1.18.5, component.tooltip 1.8.2, sf-input-date 1.18.2, sf-menu-context 1.28.2, sf-popover 1.12.0 move onto it.
 - Header bar (C447): `.sf-bar` in core.styles 1.27.0; a sheet's or window's header bar reaches its edges, tabs stand in it (sf-tabs 1.7.0, component.tabs 1.6.0, scroll-row fade), and the end buttons of the bar stand one gap from its top and line (sf-modal 1.11.3: the close button at size 1/2 in a bar).
