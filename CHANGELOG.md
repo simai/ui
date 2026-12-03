@@ -8,6 +8,16 @@
 
 ### Добавлено
 
+- Pair GB25 (group build 25, ui-source integration/gb25 4b03a636d over the pair GB24 cut 5e3a11ae6; built with ui-builder 58fc730; accepted by DEV with one return, FK-11, fixed in 4b03a636d).
+- Settings fields list (C08): a checked field row takes no fill, the check is the mark; the chosen option of a choice of one keeps the light fill; a checked unavailable row is dimmed with its check (sf-settings 1.13.4).
+- Short choices in a form (C165 (3), FK-11): sf-form 1.17.0 draws a radio row for up to three short options and a dropdown for anything else; the row stays one line wherever it fits, a phone too, and wraps only where it does not (sf-input-choice 1.12.3, owner ruling 2026-12-02).
+- Bulk actions row (C441): when the row overflows with every action already folded, it wraps onto a second line and the separator line is hidden (sf-bulk-actions 1.4.1).
+- Inline editor (G-35): the toolbar and the link window stand in the edited text's landmark, not loose in body (editor-inline 1.13.2).
+- Shared context menu (G-34): the closed shared sf-menu-context carries no name; it is named again by the next opening.
+- sf-segmented 1.8.6: a folded segmented hands its dropdown `{value, label}` options (no dated `text`).
+- English language packs quote with plain quotes; Studio fixtures carry the types their manifests declare (eight patches); the first-paint tools pin the platform with the clock.
+- `core.runtime` 1.75.1.
+
 - Pair GB24 (group build 24, ui-source integration/gb24 8bddce381 over the pair GB23 cut bb3b4cd81: fix/confirm-waiting, the tooltip and tag marker fixes, feat/gb24-converters and the C447 minimise; built with ui-builder 58fc730; accepted, DEV GO on 8bddce381).
 - Confirm state `waiting`: sf-confirm 1.6.0 and sf-confirm-change 1.11.0 can wait for another person's confirmation after an answer (actions hidden, «Ждёт подтверждения», one answer event only); module.smart-helpers 1.22.0 adds `waiting` to the confirm surface states; sf-form 1.16.1 reads it as open. New words in every language pack.
 - Tooltip (component.tooltip 1.8.3, coordinator decision on C160): an id the author sets on a tooltip is kept, and the author's own reference to it in the trigger's `aria-describedby` stays; only the controller's own reference is left out for a repeated name (sf-tooltip 1.5.6, docs).
