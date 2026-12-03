@@ -250,7 +250,15 @@ class SfBulkActions extends BulkActionsElement {
     this._fit = null;
     this._fitAt = 0;
     this._widths = new Map();
-    this._fitSig = '';
+    this._fitSig = ''; // The row (C441): the count and «Выбрать все N» never fold, so where they,
+    // ×, the line and «⋯» do not fit one line even with every action in «⋯»
+    // (390 px, «Выбраны все 48 · Снять выбор»: 372 in 364, group build 25),
+    // the row wraps onto a second line instead of overflowing; it goes back
+    // to one held line once the bar is as wide as the one line needed
+    // (_rowWrap: that width, measured on the held line; 0 while one line).
+
+    this._rowWrap = 0;
+    this._rowWrapSig = '';
 
     this._onKey = event => this.onDocumentKey(event); // The row comes in by a short slide when it is shown after being hidden
     // (C453), never on the first drawing (a printed row is already there):
@@ -519,6 +527,18 @@ class SfBulkActions extends BulkActionsElement {
         this.requestComponentUpdate('offer-fold');
         return;
       }
+
+      if (this._rowWrap) {
+        // One line is back when the bar holds the width the held line
+        // needed (every action still in «⋯»; they come back by width once
+        // the row is held again).
+        if (this.rowInner(root) + 0.5 >= this._rowWrap) {
+          this._rowWrap = 0;
+          this.requestComponentUpdate('row-wrap');
+        }
+
+        return;
+      }
     } else if (!this._compact) {
       if (this._offerFold !== null) {
         this._offerFold = null;
@@ -571,9 +591,13 @@ class SfBulkActions extends BulkActionsElement {
 
 
   rowRoom(root) {
+    return this.rowInner(root) - this.rowNeed(root);
+  } // The bar's width inside its padding.
+
+
+  rowInner(root) {
     const style = getComputedStyle(root);
-    const inner = root.clientWidth - (Number.parseFloat(style.paddingInlineStart) || 0) - (Number.parseFloat(style.paddingInlineEnd) || 0);
-    return inner - this.rowNeed(root);
+    return root.clientWidth - (Number.parseFloat(style.paddingInlineStart) || 0) - (Number.parseFloat(style.paddingInlineEnd) || 0);
   } // LV3-27, LV4-23: the actions fold by width. While the row wraps the last
   // visible action goes into «⋯», one by one (the words never wrap and
   // «Выбрано N» stays on the line); when the row has room for the next one
@@ -591,6 +615,9 @@ class SfBulkActions extends BulkActionsElement {
         this._fit = shown - 1;
         this._fitAt = width;
         this.requestComponentUpdate('fit');
+      } else if (this.isRow && !this._rowWrap) {
+        this._rowWrap = this.rowNeed(root);
+        this.requestComponentUpdate('row-wrap');
       }
 
       return;
@@ -1169,6 +1196,7 @@ class SfBulkActions extends BulkActionsElement {
     this._fitSig = sig;
     this._fit = null;
     this._fitAt = 0;
+    this._rowWrap = 0;
   } // «Выбрать все N» once the whole page is selected and the total is larger;
   // «Только эта страница (N)» while all are; nothing while a run or a result
   // holds the start (a done line keeps it beside it while items are selected).
@@ -1217,7 +1245,15 @@ class SfBulkActions extends BulkActionsElement {
 
     const offer = this.currentOffer();
     const folded = Boolean(offer) && this.offerFolded;
-    const countText = this.getAttribute('count-text') || (all ? this.word('all-text', total) : this.word('count-text', count));
+    const countText = this.getAttribute('count-text') || (all ? this.word('all-text', total) : this.word('count-text', count)); // Other words in the row: measured again on one held line.
+
+    const rowWords = `${countText}|${offer?.text ?? ''}`;
+
+    if (rowWords !== this._rowWrapSig) {
+      this._rowWrapSig = rowWords;
+      this._rowWrap = 0;
+    }
+
     const run = this._run ? {
       text: this.progressText(this._run.done, this._run.total, this._run.text),
       percent: Math.round(this._run.done / this._run.total * 100)
@@ -1247,6 +1283,7 @@ class SfBulkActions extends BulkActionsElement {
       compact: this._compact,
       iconActions: this.iconActions,
       row: this.isRow,
+      rowWrap: this.isRow && this._rowWrap > 0,
       entering: this.isRow && now < this._enterUntil,
       shown,
       label: this.label || this.sfWord('label-text'),
@@ -1695,9 +1732,11 @@ function renderBulkActionsTemplate(context) {
   const busy = Boolean(context.run || context.result); // The count row is held on one line (BB-1): what does not fit yet is
   // clipped at the end until the code folds it, never a second line for a
   // frame. A run, a result or a done line may still wrap.
+  // The row that has nothing left to fold and still does not fit wraps
+  // onto a second line (C441: the count and the offer never fold).
 
-  const held = !busy && !context.done;
-  const classes = ['sf-bulk-actions', `sf-bulk-actions--${context.place}`, `sf-bulk-actions--size-${size}`, context.compact ? 'sf-bulk-actions--compact' : '', held ? 'sf-bulk-actions--held' : '', context.entering ? 'sf-bulk-actions--enter' : '', context.rootClass].filter(Boolean).join(' ');
+  const held = !busy && !context.done && !context.rowWrap;
+  const classes = ['sf-bulk-actions', `sf-bulk-actions--${context.place}`, `sf-bulk-actions--size-${size}`, context.compact ? 'sf-bulk-actions--compact' : '', held ? 'sf-bulk-actions--held' : '', context.rowWrap ? 'sf-bulk-actions--wrap' : '', context.entering ? 'sf-bulk-actions--enter' : '', context.rootClass].filter(Boolean).join(' ');
   if (context.row) return renderRow(context, classes);
   const quiet = busy || Boolean(context.done && !context.done.actions);
   let lead;
@@ -1804,7 +1843,7 @@ const files = { en: { runtime: _en_json__WEBPACK_IMPORTED_MODULE_0__.runtime } }
 /***/ "461b17ac357b"
 (module) {
 
-module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.bulk-actions","tag":"sf-bulk-actions","version":"1.4.0","kind":"leaf","settings":{"count":{"type":"number","integer":true,"min":0,"default":0},"page-count":{"type":"number","integer":true,"min":0,"default":0},"total":{"type":"number","optional":true,"min":0},"all-selected":{"type":"boolean","default":false},"count-text":{"type":"string","default":""},"place":{"type":"enum","values":["dock","top","float","inline","row"],"default":"dock"},"size":{"type":"enum","values":["1/2","1","2"],"default":"1"},"label":{"type":"string","default-from":"runtime.label-text"},"actions":{"type":"list","default":[],"of":{"id":"id","text":"string","icon":{"type":"icon","optional":true},"status":{"type":"enum","values":["","danger"],"optional":true},"confirm":{"type":"object","optional":true},"undo":{"type":"boolean","optional":true},"long":{"type":"boolean","optional":true},"done-text":{"type":"string","optional":true},"min":{"type":"number","optional":true},"max":{"type":"number","optional":true},"reason":{"type":"string","optional":true},"priority":{"type":"number|string","optional":true},"disabled":{"type":"boolean","optional":true}}}},"events":{"action":{"own-verb":true,"cancelable":true,"carries":{"id":{"type":"id"},"scope":{"type":"enum","values":["selection","all"]},"count":{"type":"number"},"long":{"type":"boolean"}}},"undo":{"own-verb":true,"carries":{"id":{"type":"id"},"scope":{"type":"enum","values":["selection","all"]},"count":"number"}},"select-all":{"own-verb":true,"carries":{"total":"number","count":"number"}},"select-page":{"own-verb":true,"carries":{"count":"number"}},"clear":{"own-verb":true,"carries":{"count":"number","scope":{"type":"enum","values":["selection","all"]},"reason":{"type":"enum","values":["button","escape","api"]}}}},"actions":{"progress":{"with":{"done":"number","total":"number","text":{"type":"string","optional":true}}},"result":{"with":{"id":{"type":"id","optional":true},"ok":"number","failed":"list","text":{"type":"string","optional":true}}},"clear":{"with":{}}},"host-states":{"data-state":"string","data-place":"string"},"css-variables":{"--sf-bulk-actions-background":{"type":"color","state":"default"},"--sf-bulk-actions-border-color":{"type":"color","state":"default"},"--sf-bulk-actions-color":{"type":"color","state":"default"},"--sf-bulk-actions-gap":{"type":"length","state":"default"},"--sf-bulk-actions-padding-block":{"type":"length","state":"default"},"--sf-bulk-actions-padding-inline":{"type":"length","state":"default"},"--sf-bulk-actions-radius":{"type":"length","state":"default"},"--sf-bulk-actions-sticky-top":{"type":"length","state":"default"}}}');
+module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.bulk-actions","tag":"sf-bulk-actions","version":"1.4.1","kind":"leaf","settings":{"count":{"type":"number","integer":true,"min":0,"default":0},"page-count":{"type":"number","integer":true,"min":0,"default":0},"total":{"type":"number","optional":true,"min":0},"all-selected":{"type":"boolean","default":false},"count-text":{"type":"string","default":""},"place":{"type":"enum","values":["dock","top","float","inline","row"],"default":"dock"},"size":{"type":"enum","values":["1/2","1","2"],"default":"1"},"label":{"type":"string","default-from":"runtime.label-text"},"actions":{"type":"list","default":[],"of":{"id":"id","text":"string","icon":{"type":"icon","optional":true},"status":{"type":"enum","values":["","danger"],"optional":true},"confirm":{"type":"object","optional":true},"undo":{"type":"boolean","optional":true},"long":{"type":"boolean","optional":true},"done-text":{"type":"string","optional":true},"min":{"type":"number","optional":true},"max":{"type":"number","optional":true},"reason":{"type":"string","optional":true},"priority":{"type":"number|string","optional":true},"disabled":{"type":"boolean","optional":true}}}},"values":{},"events":{"action":{"own-verb":true,"cancelable":true,"carries":{"id":{"type":"id"},"scope":{"type":"enum","values":["selection","all"]},"count":{"type":"number"},"long":{"type":"boolean"}}},"undo":{"own-verb":true,"carries":{"id":{"type":"id"},"scope":{"type":"enum","values":["selection","all"]},"count":"number"}},"select-all":{"own-verb":true,"carries":{"total":"number","count":"number"}},"select-page":{"own-verb":true,"carries":{"count":"number"}},"clear":{"own-verb":true,"carries":{"count":"number","scope":{"type":"enum","values":["selection","all"]},"reason":{"type":"enum","values":["button","escape","api"]}}}},"actions":{"progress":{"with":{"done":"number","total":"number","text":{"type":"string","optional":true}}},"result":{"with":{"id":{"type":"id","optional":true},"ok":"number","failed":"list","text":{"type":"string","optional":true}}},"clear":{"with":{}}},"host-states":{"data-state":"string","data-place":"string"},"css-variables":{"--sf-bulk-actions-background":{"type":"color","state":"default"},"--sf-bulk-actions-border-color":{"type":"color","state":"default"},"--sf-bulk-actions-color":{"type":"color","state":"default"},"--sf-bulk-actions-gap":{"type":"length","state":"default"},"--sf-bulk-actions-padding-block":{"type":"length","state":"default"},"--sf-bulk-actions-padding-inline":{"type":"length","state":"default"},"--sf-bulk-actions-radius":{"type":"length","state":"default"},"--sf-bulk-actions-sticky-top":{"type":"length","state":"default"}}}');
 
 /***/ },
 

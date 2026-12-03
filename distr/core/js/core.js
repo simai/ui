@@ -11325,7 +11325,11 @@ function installMenuOpen() {
         });
       });
       menu.addEventListener('sf-menu-context-closed', event => {
-        if (event.target !== menu) return;
+        if (event.target !== menu) return; // G-34: closed, the shared host names nothing; a name left on it is a
+        // labelled element outside every landmark (axe region). The next
+        // opening gives it the name of its own control again.
+
+        menu.removeAttribute('aria-label');
         settle(null);
         const opening = shown;
         shown = null;
@@ -17063,7 +17067,7 @@ __webpack_require__.r(__webpack_exports__);
 // core.runtime.json). A set's release says the lowest version it needs, and
 // the index lookup keeps the releases this Core satisfies. Moved by hand with
 // the passport; tests/component-set-loader.contract.test.mjs holds them equal.
-const CORE_RUNTIME = '1.75.0';
+const CORE_RUNTIME = '1.75.1';
 const SET_NAME = /^[a-z][a-z0-9-]*$/u;
 const SET_INDEX_FORMAT = 'simai.framework.set-index';
 const SET_INDEX_URL = 'https://cdn.jsdelivr.net/npm/@simai-studio/sets@1/index.json';
