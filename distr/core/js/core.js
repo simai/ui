@@ -3595,7 +3595,6 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   EFFECTS_ALIAS: () => (/* binding */ EFFECTS_ALIAS),
 /* harmony export */   EFFECT_FORMAT: () => (/* binding */ EFFECT_FORMAT),
-/* harmony export */   EFFECT_SCHEMA: () => (/* binding */ EFFECT_SCHEMA),
 /* harmony export */   FRAME_RUNNER: () => (/* binding */ FRAME_RUNNER),
 /* harmony export */   FRAME_RUNNER_SHA256: () => (/* binding */ FRAME_RUNNER_SHA256),
 /* harmony export */   aboutEnabled: () => (/* binding */ aboutEnabled),
@@ -3670,12 +3669,7 @@ __webpack_require__.r(__webpack_exports__);
 // version, with schema_version beside it (format-names-without-version). A
 // reader takes either form: schema-name.mjs.
 
-const EFFECT_FORMAT = Object.freeze((0,_composition_schema_name_mjs__WEBPACK_IMPORTED_MODULE_0__.schemaFields)('simai.effect', 1)); // The older label of the same format, which readers still take until the
-// journal retires it (global-effect-schema-constant). Its value stays: a
-// writer that put it alone in "schema" would otherwise emit a name with no
-// schema_version.
-
-const EFFECT_SCHEMA = 'simai.effect.v1';
+const EFFECT_FORMAT = Object.freeze((0,_composition_schema_name_mjs__WEBPACK_IMPORTED_MODULE_0__.schemaFields)('simai.effect', 1));
 const SETTING_TYPES = new Set(['choice', 'integer', 'number', 'boolean', 'string', 'text', 'color', 'file']);
 const ID = /^[a-z][a-z0-9-]{1,40}$/u;
 const VERSION = /^[0-9]+\.[0-9]+\.[0-9]+$/u;
@@ -5920,17 +5914,7 @@ if (typeof window !== 'undefined') {
     loadEffect,
     placeEffect,
     EFFECT_FORMAT,
-    SANDBOX_RUNNER_SHA256: FRAME_RUNNER_SHA256,
-
-    get EFFECT_SCHEMA() {
-      (0,_deprecations_js__WEBPACK_IMPORTED_MODULE_1__.noteDeprecated)({
-        kind: 'global',
-        from: 'SF.Effects.EFFECT_SCHEMA',
-        to: 'SF.Effects.EFFECT_FORMAT'
-      });
-      return EFFECT_SCHEMA;
-    }
-
+    SANDBOX_RUNNER_SHA256: FRAME_RUNNER_SHA256
   }); // A dated getter: every read is noted, SF.package('effects') replaces it.
 
   Object.defineProperty(window.SF, 'Effects', {
@@ -17067,7 +17051,7 @@ __webpack_require__.r(__webpack_exports__);
 // core.runtime.json). A set's release says the lowest version it needs, and
 // the index lookup keeps the releases this Core satisfies. Moved by hand with
 // the passport; tests/component-set-loader.contract.test.mjs holds them equal.
-const CORE_RUNTIME = '1.75.1';
+const CORE_RUNTIME = '1.76.0';
 const SET_NAME = /^[a-z][a-z0-9-]*$/u;
 const SET_INDEX_FORMAT = 'simai.framework.set-index';
 const SET_INDEX_URL = 'https://cdn.jsdelivr.net/npm/@simai-studio/sets@1/index.json';
@@ -23426,6 +23410,7 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   CONTENT_FILE_MIME: () => (/* binding */ CONTENT_FILE_MIME),
 /* harmony export */   CONTENT_FOREIGN_SOURCES: () => (/* binding */ CONTENT_FOREIGN_SOURCES),
 /* harmony export */   CONTENT_ITEM_PARENTS: () => (/* binding */ CONTENT_ITEM_PARENTS),
+/* harmony export */   CONTENT_PAGE_SIZES: () => (/* binding */ CONTENT_PAGE_SIZES),
 /* harmony export */   CONTENT_RATIOS: () => (/* binding */ CONTENT_RATIOS),
 /* harmony export */   CONTENT_TABLE_HEADERS: () => (/* binding */ CONTENT_TABLE_HEADERS),
 /* harmony export */   PORT_MANIFEST_SF_TABLE_1_0_0: () => (/* binding */ PORT_MANIFEST_SF_TABLE_1_0_0),
@@ -23530,6 +23515,8 @@ const inlineContentSchema = {
         },
       },
       ...(0,_inline_model_mjs__WEBPACK_IMPORTED_MODULE_0__.inlineComponentSchemas)(),
+      // Inline model 1.4.0 (2026-12-04, contract edition 1.1): the form field.
+      (0,_inline_model_mjs__WEBPACK_IMPORTED_MODULE_0__.inlineFieldSchema)(),
     ],
   },
 };
@@ -23588,6 +23575,12 @@ const closed = (properties, required = []) => ({
 // fragment, http(s), mailto, tel) is applied by validate on top of this.
 const urlSchema = { type: 'string', minLength: 1, maxLength: 2048 };
 const plainText = (maxLength) => ({ type: 'string', minLength: 1, maxLength });
+// A picture source that a host validating with the registry alone can hold
+// to the media rule (contract edition 1.1): no data:, javascript: or
+// vbscript: address, whatever the case or leading blanks. validate applies
+// the full URL rule on top. Older URL fields keep urlSchema (their schema
+// is unchanged; validate's rule refuses the same addresses).
+const pictureSource = { ...urlSchema, pattern: '^(?![\\s\\u0000-\\u001f]*(?:[Dd][Aa][Tt][Aa]|[Jj][Aa][Vv][Aa][Ss][Cc][Rr][Ii][Pp][Tt]|[Vv][Bb][Ss][Cc][Rr][Ii][Pp][Tt]):)' };
 const sourceText = { type: 'string', maxLength: 200000 };
 const imageData = {
   src: urlSchema,
@@ -23599,6 +23592,10 @@ const imageData = {
 // One list for the figure, the media block and a card's picture (owner
 // decision C188 (6)); 3/4, the one vertical ratio, since content.figure and
 // content.media 1.2.0 (owner decision C230, 2026-11-16).
+// Page sizes of the paged outputs (contract edition 1.1): ISO A3-A5, US Letter and Legal.
+const CONTENT_PAGE_SIZES = Object.freeze(['A3', 'A4', 'A5', 'Letter', 'Legal']);
+// A page margin in whole millimetres.
+const pageMargin = { type: 'integer', minimum: 0, maximum: 100 };
 const CONTENT_RATIOS = Object.freeze(['1/1', '4/3', '3/2', '16/9', '21/9', '3/4']);
 const CONTENT_ALERT_STATUSES = Object.freeze(['neutral', 'info', 'success', 'warning', 'error']);
 const CONTENT_ALERT_APPEARANCES = Object.freeze(['default', 'outlined', 'flat']);
@@ -23743,7 +23740,8 @@ const BUILTIN_TYPE_MANIFESTS = Object.freeze([
     // the SIMAI Framework sets a section takes (text-*, hidden/block).
     // 1.3.0 (2026-11-10): inline model 1.2.0, the break and the mark strike.
     // 1.4.0 (2026-11-16): inline model 1.3.0, the badge atom's icon-only (C134; compact its alias).
-    version: '1.4.0',
+    // 1.5.0 (2026-12-04): inline model 1.4.0, the form field (contract edition 1.1).
+    version: '1.5.0',
     category: 'content',
     mode: 'leaf',
     profiles: ['ui-layout', 'structured-content'],
@@ -23770,7 +23768,8 @@ const BUILTIN_TYPE_MANIFESTS = Object.freeze([
     // 1.3.0 (2026-11-04): alignment and visibility per screen, as the heading.
     // 1.4.0 (2026-11-10): inline model 1.2.0, the break and the mark strike.
     // 1.5.0 (2026-11-16): inline model 1.3.0, the badge atom's icon-only (C134; compact its alias).
-    version: '1.5.0',
+    // 1.6.0 (2026-12-04): inline model 1.4.0, the form field (contract edition 1.1).
+    version: '1.6.0',
     category: 'content',
     mode: 'leaf',
     profiles: ['ui-layout', 'structured-content'],
@@ -24104,10 +24103,24 @@ const BUILTIN_TYPE_MANIFESTS = Object.freeze([
   // The root of a structured-content Document: the page's blocks in order,
   // under the page's title (the accepted content editor prototype writes
   // this root).
+  // 1.1.0 (2026-12-04, contract edition 1.1): page, the page settings of the
+  // paged outputs (DOCX, print, PDF): size, orientation and margins in
+  // millimetres. The screen ignores them; a converter without pages reports
+  // them (not_expressible).
   contentManifest('content.document', {
+    version: '1.1.0',
     mode: 'composite',
     profiles: ['structured-content'],
-    data_schema: closed({ title: { type: 'string', maxLength: 300 } }),
+    data_schema: closed({
+      title: { type: 'string', maxLength: 300 },
+      page: closed({
+        size: { enum: [...CONTENT_PAGE_SIZES] },
+        orientation: { enum: ['portrait', 'landscape'] },
+        margins: closed({
+          top: pageMargin, right: pageMargin, bottom: pageMargin, left: pageMargin,
+        }),
+      }),
+    }),
     slots: { default: contentSlot(0, 500) },
   }),
   contentManifest('content.list', {
@@ -24121,7 +24134,8 @@ const BUILTIN_TYPE_MANIFESTS = Object.freeze([
   // 1.1.0 (2026-11-10): inline model 1.2.0, the break and the mark strike.
   contentManifest('content.list-item', {
     // 1.2.0 (2026-11-16): inline model 1.3.0, the badge atom's icon-only (C134; compact its alias).
-    version: '1.2.0',
+    // 1.3.0 (2026-12-04): inline model 1.4.0, the form field (contract edition 1.1).
+    version: '1.3.0',
     mode: 'composite',
     data_schema: closed({ content: inlineContentSchema }, ['content']),
     // A nested list, or more paragraphs and code under the item's own line.
@@ -24146,12 +24160,51 @@ const BUILTIN_TYPE_MANIFESTS = Object.freeze([
     mode: 'leaf',
     assets: ['component/contentDivider'],
   }),
+  // Contract edition 1.1 (2026-12-04): a page break of the paged outputs
+  // (DOCX, print, PDF): what follows starts a new page. The screen draws an
+  // empty, hidden mark; Markdown has no place for it (not_expressible).
+  contentManifest('content.page-break', {
+    mode: 'leaf',
+    profiles: ['structured-content'],
+  }),
+  // Contract edition 1.1 (2026-12-04): the signatures and seals of a business
+  // document (a contract, an invoice, an act), one party each: its role
+  // (Supplier, Customer), the signer's name, position and date (inline, so a
+  // form field can stand there), and the pictures of the signature and the
+  // seal, an address or a media reference the host resolves (media:<id>).
+  // A paged output keeps the block on one page.
+  contentManifest('content.signatures', {
+    mode: 'leaf',
+    profiles: ['structured-content'],
+    data_schema: closed({
+      title: inlineContentSchema,
+      parties: {
+        type: 'array',
+        minItems: 1,
+        maxItems: 20,
+        // A party says something: an empty one is refused.
+        items: { ...closed({
+          role: plainText(200),
+          name: inlineContentSchema,
+          position: inlineContentSchema,
+          date: inlineContentSchema,
+          signature: closed({ src: pictureSource, alt: { type: 'string', maxLength: 1000 } }, ['src']),
+          seal: closed({ src: pictureSource, alt: { type: 'string', maxLength: 1000 } }, ['src']),
+        }), minProperties: 1 },
+      },
+    }, ['parties']),
+    capabilities: ['html', 'rich-text'],
+  }),
   // 1.0.1 (2026-11-10): a column's alignment is the text-align utility class on
   // its cells, not a style attribute; it looks the same. 1.1.0: inline model
   // 1.2.0 in its caption and cells (the break, the mark strike).
   contentManifest('content.table', {
     // 1.2.0 (2026-11-16): inline model 1.3.0, the badge atom's icon-only (C134; compact its alias).
-    version: '1.2.0',
+    // 1.3.0 (2026-12-04, contract edition 1.1): inline model 1.4.0 (the form
+    // field), and widths: one relative weight per column (1-100), read by the
+    // paged outputs (DOCX, print); the screen table stays automatic, since a
+    // renderer writes no style attribute.
+    version: '1.3.0',
     mode: 'leaf',
     data_schema: closed({
       caption: inlineContentSchema,
@@ -24165,6 +24218,7 @@ const BUILTIN_TYPE_MANIFESTS = Object.freeze([
     props_schema: closed({
       header: { enum: [...CONTENT_TABLE_HEADERS] },
       align: { type: 'array', maxItems: 50, items: { enum: ['start', 'center', 'end'] } },
+      widths: { type: 'array', minItems: 1, maxItems: 50, items: { type: 'integer', minimum: 1, maximum: 100 } },
     }),
     assets: ['utility/table-frame'],
     capabilities: ['html', 'rich-text'],
@@ -24173,7 +24227,8 @@ const BUILTIN_TYPE_MANIFESTS = Object.freeze([
   // 1.2.0 (2026-11-16, owner decision C230): ratio takes 3/4.
   contentManifest('content.figure', {
     // 1.3.0 (2026-11-16): inline model 1.3.0, the badge atom's icon-only (C134; compact its alias).
-    version: '1.3.0',
+    // 1.4.0 (2026-12-04): inline model 1.4.0, the form field (contract edition 1.1).
+    version: '1.4.0',
     mode: 'leaf',
     data_schema: closed({ ...imageData, caption: inlineContentSchema }, ['src', 'alt']),
     props_schema: closed({
@@ -24186,7 +24241,8 @@ const BUILTIN_TYPE_MANIFESTS = Object.freeze([
   // 1.1.0 (2026-11-10): inline model 1.2.0, the break and the mark strike.
   contentManifest('content.alert', {
     // 1.2.0 (2026-11-16): inline model 1.3.0, the badge atom's icon-only (C134; compact its alias).
-    version: '1.2.0',
+    // 1.3.0 (2026-12-04): inline model 1.4.0, the form field (contract edition 1.1).
+    version: '1.3.0',
     mode: 'composite',
     data_schema: closed({ title: inlineContentSchema }),
     props_schema: closed({
@@ -24200,7 +24256,8 @@ const BUILTIN_TYPE_MANIFESTS = Object.freeze([
   // 1.1.0 (2026-11-10): inline model 1.2.0, the break and the mark strike.
   contentManifest('content.details', {
     // 1.2.0 (2026-11-16): inline model 1.3.0, the badge atom's icon-only (C134; compact its alias).
-    version: '1.2.0',
+    // 1.3.0 (2026-12-04): inline model 1.4.0, the form field (contract edition 1.1).
+    version: '1.3.0',
     mode: 'composite',
     data_schema: closed({ summary: inlineContentSchema }, ['summary']),
     props_schema: closed({
@@ -24234,7 +24291,8 @@ const BUILTIN_TYPE_MANIFESTS = Object.freeze([
   // 1.1.0 (2026-11-10): inline model 1.2.0, the break and the mark strike.
   contentManifest('content.step', {
     // 1.2.0 (2026-11-16): inline model 1.3.0, the badge atom's icon-only (C134; compact its alias).
-    version: '1.2.0',
+    // 1.3.0 (2026-12-04): inline model 1.4.0, the form field (contract edition 1.1).
+    version: '1.3.0',
     mode: 'composite',
     data_schema: closed({ title: inlineContentSchema }),
     slots: { default: contentSlot(0, 100) },
@@ -24254,8 +24312,9 @@ const BUILTIN_TYPE_MANIFESTS = Object.freeze([
   // name for a screen reader action_label and action_href by the Document's
   // URL rule; it is drawn when all three are given. All optional; a card
   // without them is drawn as in 1.0.0.
+  // 1.2.0 (2026-12-04): inline model 1.4.0, the form field (contract edition 1.1).
   contentManifest('content.card', {
-    version: '1.1.0',
+    version: '1.2.0',
     mode: 'composite',
     data_schema: closed({
       title: inlineContentSchema,
@@ -24516,7 +24575,7 @@ const BUILTIN_EDITOR_MANIFESTS = Object.freeze([
   {
     ...(0,_schema_name_mjs__WEBPACK_IMPORTED_MODULE_2__.schemaFields)('simai.composition.editor-manifest', 1),
     type: 'content.heading',
-    type_version: '1.4.0',
+    type_version: '1.5.0',
     fields: [
       {
         key: 'level',
@@ -24607,7 +24666,7 @@ const BUILTIN_EDITOR_MANIFESTS = Object.freeze([
     contentField('layout.area', 'hidden', 'props', 'toggle', { default: false }),
   ]),
   // The layout and element types of the one block editor (2026-11-04).
-  { ...contentEditor('content.paragraph', (0,_parameter_sets_mjs__WEBPACK_IMPORTED_MODULE_3__.parameterSetFields)({ parameter_sets: TEXT_SETS })), type_version: '1.5.0' },
+  { ...contentEditor('content.paragraph', (0,_parameter_sets_mjs__WEBPACK_IMPORTED_MODULE_3__.parameterSetFields)({ parameter_sets: TEXT_SETS })), type_version: '1.6.0' },
   { ...contentEditor('layout.container', (0,_parameter_sets_mjs__WEBPACK_IMPORTED_MODULE_3__.parameterSetFields)({ parameter_sets: ['width', 'spacing', 'background', 'visibility'], parameter_defaults: CONTAINER_DEFAULTS })), type_version: '1.1.0' },
   { ...contentEditor('layout.grid', (0,_parameter_sets_mjs__WEBPACK_IMPORTED_MODULE_3__.parameterSetFields)({ parameter_sets: ['grid', 'visibility'], parameter_defaults: GRID_DEFAULTS })), type_version: '1.1.0' },
   contentEditor('layout.spacer', [
@@ -24703,7 +24762,7 @@ const BUILTIN_EDITOR_MANIFESTS = Object.freeze([
   ]),
   { ...contentEditor('content.table', [
     contentField('content.table', 'header', 'props', 'choice', { choices: ['row', 'column', 'both', 'none'], default: 'row' }),
-  ]), type_version: '1.2.0' },
+  ]), type_version: '1.3.0' },
   // src is the one field the type requires besides alt: a host draws a
   // complete form from the manifest alone (simai/ui-source#64). The address
   // is a text field; validate applies the Document's URL rule on top.
@@ -24712,15 +24771,15 @@ const BUILTIN_EDITOR_MANIFESTS = Object.freeze([
     contentField('content.figure', 'alt', 'data', 'text', { constraints: { min_length: 1, max_length: 1000 } }),
     contentField('content.figure', 'ratio', 'props', 'choice', { choices: ['auto', ...CONTENT_RATIOS], default: 'auto' }),
     contentField('content.figure', 'fit', 'props', 'choice', { choices: ['cover', 'contain'], default: 'cover' }),
-  ]), type_version: '1.3.0' },
+  ]), type_version: '1.4.0' },
   { ...contentEditor('content.alert', [
     contentField('content.alert', 'status', 'props', 'choice', { choices: ['neutral', 'info', 'success', 'warning', 'error'], default: 'neutral' }),
     contentField('content.alert', 'appearance', 'props', 'choice', { choices: ['default', 'outlined', 'flat'], default: 'default' }),
-  ]), type_version: '1.2.0' },
+  ]), type_version: '1.3.0' },
   { ...contentEditor('content.details', [
     contentField('content.details', 'open', 'props', 'toggle', { default: false }),
     contentField('content.details', 'layout', 'props', 'choice', { choices: ['surface', 'lines'], default: 'surface' }),
-  ]), type_version: '1.2.0' },
+  ]), type_version: '1.3.0' },
   contentEditor('content.tabs', [
     contentField('content.tabs', 'label', 'data', 'text', { ...advanced, constraints: { min_length: 1, max_length: 120 } }),
   ]),
@@ -24740,7 +24799,7 @@ const BUILTIN_EDITOR_MANIFESTS = Object.freeze([
     contentField('content.card', 'action_icon', 'data', 'text', { ...advanced, constraints: { min_length: 1, max_length: 64 } }),
     contentField('content.card', 'action_label', 'data', 'text', { ...advanced, constraints: { min_length: 1, max_length: 120 } }),
     contentField('content.card', 'action_href', 'data', 'text', { ...advanced, constraints: { min_length: 1, max_length: 2048 } }),
-  ]), type_version: '1.1.0' },
+  ]), type_version: '1.2.0' },
   { ...contentEditor('content.media', [
     contentField('content.media', 'src', 'data', 'text', { constraints: { min_length: 1, max_length: 2048 } }),
     contentField('content.media', 'alt', 'data', 'text', { constraints: { min_length: 1, max_length: 1000 } }),
@@ -24894,6 +24953,10 @@ const BUILTIN_CATALOGUE = Object.freeze({
   'content.quote': 'text',
   'content.code': 'text',
   'content.divider': 'elements',
+  // Contract edition 1.1 (2026-12-04): written by document producers (a
+  // contract, an invoice), not offered in the editor's catalogue yet.
+  'content.page-break': null,
+  'content.signatures': null,
   'content.alert': 'text',
   'content.math': 'text',
   'content.table': 'data',
@@ -29608,6 +29671,7 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   DATA_SHAPES: () => (/* reexport safe */ _data_mjs__WEBPACK_IMPORTED_MODULE_20__.DATA_SHAPES),
 /* harmony export */   EDITOR_FIELD_WORDS: () => (/* reexport safe */ _editor_words_runtime_mjs__WEBPACK_IMPORTED_MODULE_3__.EDITOR_FIELD_WORDS_LIVE),
 /* harmony export */   EDITOR_WORDS_OWNER: () => (/* reexport safe */ _editor_words_runtime_mjs__WEBPACK_IMPORTED_MODULE_3__.EDITOR_WORDS_OWNER),
+/* harmony export */   FIELD_BLANK: () => (/* binding */ FIELD_BLANK),
 /* harmony export */   FRAGMENT_DESCRIPTOR_SCHEMA: () => (/* reexport safe */ _fragments_mjs__WEBPACK_IMPORTED_MODULE_14__.FRAGMENT_DESCRIPTOR_SCHEMA),
 /* harmony export */   INLINE_MARKS: () => (/* reexport safe */ _inline_model_mjs__WEBPACK_IMPORTED_MODULE_12__.INLINE_MARKS),
 /* harmony export */   MODIFIERS_EXTENSION: () => (/* reexport safe */ _utilities_mjs__WEBPACK_IMPORTED_MODULE_15__.MODIFIERS_EXTENSION),
@@ -29867,6 +29931,7 @@ function validateJsonSchema(value, schema, path, diagnostics) {
     if (schema.items) value.forEach((entry, index) => validateJsonSchema(entry, schema.items, `${path}[${index}]`, diagnostics));
   }
   if ((0,_canonical_mjs__WEBPACK_IMPORTED_MODULE_6__.isPlainObject)(value)) {
+    if (schema.minProperties !== undefined && Object.keys(value).length < schema.minProperties) diagnostics.push(diagnostic('schema_min_properties', path, 'Object has too few fields'));
     for (const key of schema.required || []) {
       if (!(key in value)) diagnostics.push(diagnostic('schema_required', `${path}.${key}`, `Required field ${key} is missing`));
     }
@@ -29943,6 +30008,13 @@ function inlineFields(node, path) {
       return at('summary');
     case 'content.figure':
       return at('caption');
+    case 'content.signatures':
+      return [
+        ...at('title'),
+        ...(Array.isArray(data.parties) ? data.parties : []).flatMap((party, index) => ((0,_canonical_mjs__WEBPACK_IMPORTED_MODULE_6__.isPlainObject)(party)
+          ? ['name', 'position', 'date'].filter((key) => Array.isArray(party[key])).map((key) => [party[key], `${path}.data.parties[${index}].${key}`])
+          : [])),
+      ];
     case 'content.table':
       return [
         ...at('caption'),
@@ -29980,6 +30052,24 @@ function validateContentRules(root, diagnostics, { hostSources = false } = {}) {
     }
     if (node.type === 'content.file' && typeof node.data?.href === 'string' && !isMediaReference(node.data.href) && !validUrl(node.data.href)) {
       diagnostics.push(diagnostic('unsafe_url', `${path}.data.href`, 'File address protocol is not allowed'));
+    }
+    // Table widths (contract edition 1.1): one weight per column, the
+    // column count being the longest row's.
+    if (node.type === 'content.table' && Array.isArray(node.props?.widths) && Array.isArray(node.data?.rows)) {
+      const columns = Math.max(0, ...node.data.rows.map((row) => (Array.isArray(row) ? row.length : 0)));
+      if (node.props.widths.length !== columns) diagnostics.push(diagnostic('table_widths_count', `${path}.props.widths`, `A table of ${columns} columns takes ${columns} widths, one per column`));
+    }
+    // A signature or a seal is a picture: an address by the URL rule or a
+    // media reference the host resolves (contract edition 1.1); never bytes.
+    if (node.type === 'content.signatures' && Array.isArray(node.data?.parties)) {
+      node.data.parties.forEach((party, index) => {
+        for (const key of SIGNATURE_PICTURES) {
+          const src = party?.[key]?.src;
+          if (typeof src === 'string' && !isMediaReference(src) && !validUrl(src)) {
+            diagnostics.push(diagnostic('unsafe_url', `${path}.data.parties[${index}].${key}.src`, 'Image source protocol is not allowed'));
+          }
+        }
+      });
     }
     const parent = _builtins_mjs__WEBPACK_IMPORTED_MODULE_0__.CONTENT_ITEM_PARENTS[node.type];
     if (parent && parentType !== parent) diagnostics.push(diagnostic('content_parent_invalid', path, `${node.type} must be a direct child of ${parent}`));
@@ -30312,6 +30402,10 @@ function escapeHtml(value) {
 }
 
 const MARK_ELEMENTS = Object.freeze({ strong: 'strong', em: 'em', code: 'code', strike: 's' });
+// What a form field without a value and without a label draws: a blank line to fill in.
+const FIELD_BLANK = '________';
+// The pictures of a party of content.signatures (contract edition 1.1).
+const SIGNATURE_PICTURES = Object.freeze(['signature', 'seal']);
 function renderInline(content) {
   return (content || []).map((inline) => {
     if (inline.type === 'link') return `<a href="${escapeHtml(inline.href)}">${renderInline(inline.children)}</a>`;
@@ -30319,6 +30413,18 @@ function renderInline(content) {
     // Its extension keys (inline model) draw nothing.
     if (inline.type === 'break' && (inline.marks === undefined || Array.isArray(inline.marks))) {
       return (inline.marks || []).reduce((output, mark) => (MARK_ELEMENTS[mark] ? `<${MARK_ELEMENTS[mark]}>${output}</${MARK_ELEMENTS[mark]}>` : output), '<br>');
+    }
+    // The form field (inline model 1.4.0): its value in its marks; a field
+    // not filled draws its label, else a blank line, marked missing, so a
+    // missing value is never silently blank.
+    if (inline.type === 'field') {
+      if (!(0,_inline_model_mjs__WEBPACK_IMPORTED_MODULE_12__.isInlineField)(inline)) return '';
+      const filled = (0,_inline_model_mjs__WEBPACK_IMPORTED_MODULE_12__.isFieldFilled)(inline);
+      let output = escapeHtml(filled ? inline.value : (inline.label ?? FIELD_BLANK));
+      for (const mark of inline.marks || []) output = MARK_ELEMENTS[mark] ? `<${MARK_ELEMENTS[mark]}>${output}</${MARK_ELEMENTS[mark]}>` : output;
+      return filled
+        ? `<span data-sf-field="${escapeHtml(inline.ref)}">${output}</span>`
+        : `<span class="color-on-surface-variant" data-sf-field="${escapeHtml(inline.ref)}" data-sf-field-missing="">${output}</span>`;
     }
     if (inline.type !== 'text') {
       // An atom draws its own element, its props escaped as text; anything
@@ -30375,6 +30481,27 @@ function renderFile(node, locale) {
   const sizeText = Number.isInteger(size) ? (0,_file_size_mjs__WEBPACK_IMPORTED_MODULE_5__.formatFileSize)(size, (0,_file_size_mjs__WEBPACK_IMPORTED_MODULE_5__.fileSizeUnits)(locale), locale) : '';
   const sizePart = sizeText ? `<span class="sf-download-file__size sf-download-file-file-size">${escapeHtml(sizeText)}</span>` : '';
   return `<a class="sf-download-file" href="${escapeHtml(href)}" download${type}${id(node)}><span class="sf-download-file__body sf-download-file-wrap"><span class="sf-download-file__main sf-download-file-container"><i class="sf-download-file__icon sf-icon" aria-hidden="true">${(0,_file_size_mjs__WEBPACK_IMPORTED_MODULE_5__.fileIcon)(mime)}</i><span class="sf-download-file__name sf-download-file-file-name">${escapeHtml(name)}</span></span>${sizePart}</span></a>`;
+}
+
+// content.signatures (contract edition 1.1): the title, then one column per
+// party (two from md up): role, the signature and seal pictures, name,
+// position and date. A picture whose media reference the host did not
+// resolve keeps its place, marked unresolved, like a figure's.
+function renderSignatures(node) {
+  const data = node.data || {};
+  const line = (content, classes = '') => (Array.isArray(content) && content.length ? `<div${classes ? ` class="${classes}"` : ''}>${renderInline(content)}</div>` : '');
+  const picture = (entry, key) => {
+    if (!(0,_canonical_mjs__WEBPACK_IMPORTED_MODULE_6__.isPlainObject)(entry) || typeof entry.src !== 'string') return '';
+    const alt = escapeHtml(entry.alt ?? '');
+    if (entry.unresolved) return `<span role="img" aria-label="${alt}" data-sf-signature-${key}="" data-sf-media-unresolved="${escapeHtml(entry.src)}"></span>`;
+    return `<img src="${escapeHtml(entry.src)}" alt="${alt}" height="64" loading="lazy" decoding="async" data-sf-signature-${key}="">`;
+  };
+  const parties = (Array.isArray(data.parties) ? data.parties : []).map((party) => {
+    const pictures = SIGNATURE_PICTURES.map((key) => picture(party[key], key)).join('');
+    return `<div class="flex flex-col gap-1 min-w-0" data-sf-signature-party="">${party.role ? `<div class="weight-5">${escapeHtml(party.role)}</div>` : ''}${pictures ? `<div class="flex gap-2 items-cross-center">${pictures}</div>` : ''}${line(party.name)}${line(party.position, 'color-on-surface-variant')}${line(party.date, 'color-on-surface-variant')}</div>`;
+  }).join('');
+  const title = Array.isArray(data.title) && data.title.length ? `<div class="weight-5">${renderInline(data.title)}</div>` : '';
+  return `<div class="flex flex-col gap-2" data-sf-signatures=""${id(node)}>${title}<div class="grid grid-col-1 md:grid-col-2 gap-3">${parties}</div></div>`;
 }
 
 function renderTable(node) {
@@ -30636,6 +30763,10 @@ const BUILTIN_RENDERERS = {
   'content.quote': ({ node, slots }) => `<blockquote${id(node)}>${slots.default || ''}</blockquote>`,
   'content.code': ({ node }) => renderCode(node),
   'content.divider': ({ node }) => `<hr class="sf-divider sf-divider-horizontal"${id(node)}>`,
+  // A page break (contract edition 1.1) is for the paged outputs: the screen
+  // keeps an empty, hidden mark where it stands.
+  'content.page-break': ({ node }) => `<div data-sf-page-break="" aria-hidden="true" hidden${id(node)}></div>`,
+  'content.signatures': ({ node }) => renderSignatures(node),
   'content.table': ({ node }) => renderTable(node),
   'content.figure': ({ node }) => {
     const fit = node.props?.fit === 'contain' ? ' sf-figure--contain' : '';
@@ -30781,6 +30912,30 @@ async function render(document, context = {}) {
         return '';
       }
       node = { ...node, data: { ...node.data, src: address } };
+    }
+    // The signature and seal pictures (contract edition 1.1) follow the media
+    // rule of a figure: a media reference is resolved by the host or kept as
+    // an unresolved place, and reported; the block is drawn all the same.
+    if (node.type === 'content.signatures' && Array.isArray(node.data?.parties)) {
+      const parties = [];
+      for (const [index, party] of node.data.parties.entries()) {
+        const next = (0,_canonical_mjs__WEBPACK_IMPORTED_MODULE_6__.isPlainObject)(party) ? { ...party } : party;
+        for (const key of SIGNATURE_PICTURES) {
+          const reference = next?.[key]?.src;
+          if (!isMediaReference(reference)) continue;
+          const at = `node:${node.id}.data.parties[${index}].${key}.src`;
+          const address = resolveMedia ? await resolveMedia(reference, { node, field: `parties[${index}].${key}.src` }) : undefined;
+          if (typeof address !== 'string' || !address) {
+            diagnostics.push(diagnostic('media_unresolved', at, resolveMedia ? `The host gave no address for ${reference}` : `A media reference is drawn from an address the render option media(ref) gives`, { reference }));
+            next[key] = { ...next[key], unresolved: true };
+          } else if (!(validUrl(address) || hostBlobUrl(address))) {
+            diagnostics.push(diagnostic('unsafe_url', at, 'The resolved image source is not allowed'));
+            delete next[key];
+          } else next[key] = { ...next[key], src: address };
+        }
+        parties.push(next);
+      }
+      node = { ...node, data: { ...node.data, parties } };
     }
     const manifest = registry.types.get(node.type);
     // Only reached under unknown: 'placeholder' (validate's notice says
@@ -31138,6 +31293,9 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   INLINE_COMPONENTS: () => (/* binding */ INLINE_COMPONENTS),
 /* harmony export */   INLINE_EXTENSION_KEY: () => (/* binding */ INLINE_EXTENSION_KEY),
+/* harmony export */   INLINE_FIELD_BLANK: () => (/* binding */ INLINE_FIELD_BLANK),
+/* harmony export */   INLINE_FIELD_LIMITS: () => (/* binding */ INLINE_FIELD_LIMITS),
+/* harmony export */   INLINE_FIELD_REF: () => (/* binding */ INLINE_FIELD_REF),
 /* harmony export */   INLINE_FORBIDDEN_KEYS: () => (/* binding */ INLINE_FORBIDDEN_KEYS),
 /* harmony export */   INLINE_LIMITS: () => (/* binding */ INLINE_LIMITS),
 /* harmony export */   INLINE_MARKS: () => (/* binding */ INLINE_MARKS),
@@ -31148,14 +31306,19 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   breakSegment: () => (/* binding */ breakSegment),
 /* harmony export */   currentInlineProps: () => (/* binding */ currentInlineProps),
 /* harmony export */   "default": () => (__WEBPACK_DEFAULT_EXPORT__),
+/* harmony export */   fieldLoss: () => (/* binding */ fieldLoss),
+/* harmony export */   fieldsAsText: () => (/* binding */ fieldsAsText),
 /* harmony export */   fromSegments: () => (/* binding */ fromSegments),
 /* harmony export */   inlineComponentSchemas: () => (/* binding */ inlineComponentSchemas),
 /* harmony export */   inlineComponentView: () => (/* binding */ inlineComponentView),
 /* harmony export */   inlineExtensions: () => (/* binding */ inlineExtensions),
+/* harmony export */   inlineFieldSchema: () => (/* binding */ inlineFieldSchema),
 /* harmony export */   inlineLength: () => (/* binding */ inlineLength),
 /* harmony export */   inlineText: () => (/* binding */ inlineText),
+/* harmony export */   isFieldFilled: () => (/* binding */ isFieldFilled),
 /* harmony export */   isInlineComponent: () => (/* binding */ isInlineComponent),
 /* harmony export */   isInlineExtensionKey: () => (/* binding */ isInlineExtensionKey),
+/* harmony export */   isInlineField: () => (/* binding */ isInlineField),
 /* harmony export */   marksIn: () => (/* binding */ marksIn),
 /* harmony export */   normalizeInline: () => (/* binding */ normalizeInline),
 /* harmony export */   objectAt: () => (/* binding */ objectAt),
@@ -31189,17 +31352,28 @@ __webpack_require__.r(__webpack_exports__);
 // extension data when its name matches INLINE_EXTENSION_KEY (lowercase,
 // not one of the model's own names, not on*, not a forbidden name such as
 // style or class); render never draws one.
+//
+// Inline model 1.4.0 (2026-12-04, composition contract edition 1.1): the
+// form field {type: 'field', ref, value?, label?, marks?}. A field is the
+// value of a form field written into the text: ref names the field in the
+// host's form (its key), value is what was filled in, and a field without a
+// value is not filled. label is the words shown in place of a missing value
+// (else a blank). It is an atom like an inline component: one caret stop,
+// never inside a link, its marks its own (an editor does not toggle them).
+// It replaces the interim node extension mirai:fields (marks by run index).
 
 const INLINE_MARKS = Object.freeze(['strong', 'em', 'code', 'strike']);
-const INLINE_MODEL_VERSION = '1.2.0';
+const INLINE_MODEL_VERSION = '1.4.0';
 const MARK_ORDER = new Map(INLINE_MARKS.map((mark, index) => [mark, index]));
 const SAFE_SCHEMES = new Set(['http:', 'https:', 'mailto:', 'tel:']);
 
 // The keys each known entry defines; any other key is extension data.
-const OWN_KEYS = Object.freeze({ text: ['type', 'value', 'marks'], break: ['type', 'marks'], link: ['type', 'href', 'children'], component: ['type', 'name', 'props'] });
+const OWN_KEYS = Object.freeze({ text: ['type', 'value', 'marks'], break: ['type', 'marks'], link: ['type', 'href', 'children'], component: ['type', 'name', 'props'], field: ['type', 'ref', 'value', 'label', 'marks'] });
 // Names an extension key may not take: the model's own (on any entry), an
 // event handler (on*), and the Document's forbidden names (validation's
 // FORBIDDEN_KEYS: executable, styling or secret data, F1.6).
+// The field's ref and label are not added here: that would refuse a key a
+// text run may already carry as extension data (the list is the 1.2.0 one).
 const INLINE_RESERVED_KEYS = Object.freeze(['type', 'value', 'marks', 'href', 'children', 'name', 'props']);
 const INLINE_FORBIDDEN_KEYS = Object.freeze([
   'html', 'innerhtml', 'script', 'javascript', 'php', 'eval', 'function',
@@ -31287,6 +31461,65 @@ function inlineComponentSchemas() {
   }));
 }
 
+// The form field (inline model 1.4.0): ref is the host's field key, a
+// name of letters, digits and . _ : / - (no spaces), as a form names a field.
+const INLINE_FIELD_REF = '^[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}$';
+const FIELD_REF_PATTERN = new RegExp(INLINE_FIELD_REF, 'u');
+const INLINE_FIELD_LIMITS = Object.freeze({ maxValueLength: 10000, maxLabelLength: 200 });
+
+/** JSON Schema of the form field entry, for the type manifests. */
+function inlineFieldSchema() {
+  return {
+    type: 'object',
+    required: ['type', 'ref'],
+    additionalProperties: false,
+    patternProperties: { [INLINE_EXTENSION_KEY]: {} },
+    properties: {
+      type: { const: 'field' },
+      ref: { type: 'string', pattern: INLINE_FIELD_REF },
+      value: { type: 'string', minLength: 1, maxLength: INLINE_FIELD_LIMITS.maxValueLength },
+      label: { type: 'string', minLength: 1, maxLength: INLINE_FIELD_LIMITS.maxLabelLength },
+      marks: { type: 'array', uniqueItems: true, items: { enum: [...INLINE_MARKS] } },
+    },
+  };
+}
+
+/** True for a well-formed form field entry (inline model 1.4.0). */
+function isInlineField(node) {
+  if (node?.type !== 'field' || typeof node.ref !== 'string' || !FIELD_REF_PATTERN.test(node.ref)) return false;
+  if (Object.keys(node).some((key) => !OWN_KEYS.field.includes(key) && !isInlineExtensionKey(key))) return false;
+  if (node.value !== undefined && !(typeof node.value === 'string' && node.value.length >= 1 && node.value.length <= INLINE_FIELD_LIMITS.maxValueLength)) return false;
+  if (node.label !== undefined && !(typeof node.label === 'string' && node.label.length >= 1 && node.label.length <= INLINE_FIELD_LIMITS.maxLabelLength)) return false;
+  return node.marks === undefined || (Array.isArray(node.marks) && node.marks.every((mark) => MARK_ORDER.has(mark)));
+}
+
+/** Whether a form field is filled: it has a value. */
+const isFieldFilled = (node) => typeof node?.value === 'string' && node.value.length > 0;
+
+/** What a form field without a value and without a label is drawn and written as: a blank line to fill in. */
+const INLINE_FIELD_BLANK = '________';
+
+/**
+ * For a converter whose format has no form field (Markdown, the html@1
+ * value, Editor.js): the segments with each well-formed field segment as a
+ * text segment of its value (else its label, else the blank) in the field's
+ * marks, carrying `field`; and the loss each field is: not_expressible for a
+ * filled one (its ref has no place), field_missing for one not filled.
+ */
+function fieldsAsText(segments) {
+  return segments.map((segment) => {
+    if (segment.node?.type !== 'field' || !isInlineField(segment.node)) return segment;
+    const field = segment.node;
+    return { text: isFieldFilled(field) ? field.value : (field.label ?? INLINE_FIELD_BLANK), marks: sortMarks(field.marks || []), href: null, field };
+  });
+}
+/** The loss of one form field written as text (see fieldsAsText). */
+function fieldLoss(field, path) {
+  return isFieldFilled(field)
+    ? { code: 'not_expressible', path, what: `form field ${field.ref}: written as its value` }
+    : { code: 'field_missing', path, what: `form field ${field.ref} is not filled: written as ${field.label === undefined ? 'a blank' : 'its label'}` };
+}
+
 /** True for an atom whose name is declared and whose props are all declared and well typed. */
 function isInlineComponent(node) {
   const entry = node?.type === 'component' && Object.hasOwn(INLINE_COMPONENTS, node.name) ? INLINE_COMPONENTS[node.name] : null;
@@ -31315,7 +31548,7 @@ function inlineComponentView(node) {
 }
 
 const clone = (value) => JSON.parse(JSON.stringify(value));
-const isAtom = (entry) => entry?.type === 'component';
+const isAtom = (entry) => entry?.type === 'component' || entry?.type === 'field';
 const isObjectEntry = (entry) => entry !== null && typeof entry === 'object' && !Array.isArray(entry) && entry.type !== 'text' && entry.type !== 'link' && !isBreak(entry);
 // A break as the model knows it: type break, marks (if any) a list; any
 // other key is its extension data.
@@ -31524,7 +31757,7 @@ function replaceRange(content, start, end, inserted) {
   return fromSegments([...before, ...inserted, ...after]);
 }
 
-/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = ({ INLINE_EXTENSION_KEY, INLINE_FORBIDDEN_KEYS, INLINE_RESERVED_KEYS, inlineExtensions, isInlineExtensionKey, INLINE_COMPONENTS, INLINE_MARKS, INLINE_MODEL_VERSION, INLINE_OBJECT, breakSegment, fromSegments, inlineComponentSchemas, inlineComponentView, inlineLength, inlineText, isInlineComponent, marksIn, normalizeInline, objectAt, replaceRange, safeHref, setLink, sliceInline, toSegments, toggleMark });
+/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = ({ INLINE_FIELD_BLANK, INLINE_FIELD_REF, fieldLoss, fieldsAsText, inlineFieldSchema, isInlineField, isFieldFilled, INLINE_EXTENSION_KEY, INLINE_FORBIDDEN_KEYS, INLINE_RESERVED_KEYS, inlineExtensions, isInlineExtensionKey, INLINE_COMPONENTS, INLINE_MARKS, INLINE_MODEL_VERSION, INLINE_OBJECT, breakSegment, fromSegments, inlineComponentSchemas, inlineComponentView, inlineLength, inlineText, isInlineComponent, marksIn, normalizeInline, objectAt, replaceRange, safeHref, setLink, sliceInline, toSegments, toggleMark });
 
 
 /***/ },

@@ -21,7 +21,7 @@
 // the adapter writes b, i, s, code class="inline-code", a href, br. Another
 // tag keeps its text and is reported.
 
-import { breakSegment, fromSegments, normalizeInline, safeHref, toSegments } from './inline-model.mjs';
+import { breakSegment, fieldLoss, fieldsAsText, fromSegments, normalizeInline, safeHref, toSegments } from './inline-model.mjs';
 import { foreignNode, mismatchedForeign, settleHashes, stable } from './foreign.mjs';
 
 class Unsupported extends Error {}
@@ -90,7 +90,8 @@ const CLOSE = { strike: '</s>', strong: '</b>', em: '</i>', code: '</code>' };
 const ORDER = ['strike', 'strong', 'em', 'code'];
 
 function writeInline(content, path, losses) {
-  const segments = toSegments(normalizeInline(Array.isArray(content) ? content : []));
+  // A form field (inline model 1.4.0) is written as its text, and reported.
+  const segments = fieldsAsText(toSegments(normalizeInline(Array.isArray(content) ? content : [])));
   let out = '';
   let stack = [];
   let link = null;
@@ -101,6 +102,7 @@ function writeInline(content, path, losses) {
     stack = stack.slice(0, index);
   };
   segments.forEach((segment, index) => {
+    if (segment.field) losses.push(fieldLoss(segment.field, `${path}[${index}]`));
     const href = segment.node ? null : segment.href;
     if (href !== link) {
       closeTo([]);
@@ -300,6 +302,11 @@ export async function toEditorJs(document) {
   const root = document?.root ?? document;
   const nodes = root?.type === 'content.document' ? root.slots?.default || [] : root ? [root] : [];
   const blocks = [];
+  // What the document holds outside its blocks (its title, since contract
+  // edition 1.1 its page settings) has no Editor.js place: reported by name.
+  if (root?.type === 'content.document' && isObject(root.data)) {
+    for (const key of Object.keys(root.data)) losses.push({ code: 'not_expressible', path: `$.root.data.${key}`, what: `document ${key}` });
+  }
   for (const [index, node] of nodes.entries()) {
     const path = root?.type === 'content.document' ? `$.root.slots.default[${index}]` : '$.root';
     if (!isObject(node) || typeof node.type !== 'string' || !node.type.startsWith('content.')) {

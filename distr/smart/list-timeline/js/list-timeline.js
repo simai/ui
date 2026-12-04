@@ -655,6 +655,9 @@ function normalizeItems(value, seen = new Set(), depth = 0) {
       state,
       at: (0,_core_js_format_date_js__WEBPACK_IMPORTED_MODULE_2__.toDate)(typeof item.time === 'number' ? item.time : text(item.time)),
       text: text(item.text),
+      // A note (1.7, FO-2): the host's words on the event -- the reason a field
+      // was changed -- in the comment's outline under the meta line, on any kind.
+      note: text(item.note),
       actor: actorOf(item.actor),
       status: statusOf(item.status),
       icon: text(item.icon) || KIND_ICONS[kind] || '',
@@ -918,6 +921,7 @@ class SfListTimeline extends ListTimelineElement {
       count: list.length,
       hasMore: Boolean(this.hasMore),
       loading,
+      loadingText: this.sfWord('loading'),
       moreText: this.sfWord(loading ? 'loading' : 'more'),
       emptyText: this.emptyText,
       rootClass: this.getRootClass()
@@ -1079,7 +1083,8 @@ function event(context, item) {
             before=${item.changes[0].before ?? ''} after=${item.changes[0].after ?? ''}></sf-change>` : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}</p>
       ${item.changes.length > 1 ? (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<sf-change class="sf-list-timeline-changes" layout="list" .changes=${item.changes}></sf-change>` : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
       ${meta(context, item)}
-      ${item.kind === 'comment' && item.text ? (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<p class="sf-list-timeline-comment">${item.text}</p>` : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}${// The host's content and the sub-events follow with no text between (C204): the first-paint markup of
+      ${item.kind === 'comment' && item.text ? (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<p class="sf-list-timeline-comment">${item.text}</p>` : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}${// A note (1.7, FO-2) in the same outline, on any kind.
+  item.note ? (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<p class="sf-list-timeline-comment sf-list-timeline-note">${item.note}</p>` : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}${// The host's content and the sub-events follow with no text between (C204): the first-paint markup of
   // an event without them stays what it was.
   item.slotted ? (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<div class="sf-list-timeline-slot">${context.component.getSlotContent(item.slot)}</div>` : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}${item.items.length ? sub(context, item) : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
     </div>
@@ -1131,6 +1136,26 @@ function run(context, day) {
             now=${context.now || lit__WEBPACK_IMPORTED_MODULE_0__.nothing} time-zone=${context.zone || lit__WEBPACK_IMPORTED_MODULE_0__.nothing}></sf-time>` : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}</div>
     <ol class=${classes} aria-labelledby=${day.id}>${entries(context, day.entries)}</ol>
   </div>`;
+} // The first page on its way (1.7, FO-1): three event rows of placeholder
+// bars (core's sf-first-paint-bar, the skeleton's fill and pulse) under a
+// spoken «Загружаем…», never the empty line -- «Изменений пока нет» read
+// until the answer came.
+
+
+function placeholder(context) {
+  const word = context.loadingText;
+
+  const row = at => (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<li class="sf-list-timeline-item" data-placeholder=${String(at)}>
+    <span class="sf-list-timeline-rail"><span class="sf-list-timeline-marker sf-list-timeline-marker--dot sf-list-timeline-marker--neutral"><span
+      class="sf-list-timeline-dot"></span></span></span>
+    <div class="sf-list-timeline-body">
+      <p class="sf-list-timeline-head"><span class="sf-first-paint-bar">${at === 1 ? word : `${word} ${word}`}</span></p>
+      <p class="sf-list-timeline-meta"><span class="sf-first-paint-bar">${word}</span></p>
+    </div>
+  </li>`;
+
+  return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<p class="sr-only" role="status">${word}</p><ol class="sf-list-timeline-list sf-list-timeline-list--placeholder"
+    aria-hidden="true">${[0, 1, 2].map(row)}</ol>`;
 }
 
 function renderListTimelineTemplate(context) {
@@ -1141,9 +1166,10 @@ function renderListTimelineTemplate(context) {
     loading,
     component
   } = context;
-  const classes = ['sf-list-timeline', `sf-list-timeline--size-${SIZE_CLASS[size] ?? '1'}`, count === 0 ? 'sf-list-timeline--empty' : '', context.rootClass].filter(Boolean).join(' ');
-  return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<div class=${classes} style=${context.rootStyle || lit__WEBPACK_IMPORTED_MODULE_0__.nothing} data-sf-density=${context.compact ? 'compact' : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}>
-    ${count === 0 ? (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<p class="sf-list-timeline-quiet">${context.emptyText}</p>` : context.runs.map(day => run(context, day))}
+  const classes = ['sf-list-timeline', `sf-list-timeline--size-${SIZE_CLASS[size] ?? '1'}`, count === 0 && !loading ? 'sf-list-timeline--empty' : '', context.rootClass].filter(Boolean).join(' ');
+  return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<div class=${classes} style=${context.rootStyle || lit__WEBPACK_IMPORTED_MODULE_0__.nothing} data-sf-density=${context.compact ? 'compact' : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
+    aria-busy=${count === 0 && loading ? 'true' : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}>
+    ${count === 0 ? loading ? placeholder(context) : (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<p class="sf-list-timeline-quiet">${context.emptyText}</p>` : context.runs.map(day => run(context, day))}
     ${hasMore ? (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<div class="sf-list-timeline-more">
       <sf-button class="sf-list-timeline-more-button" size=${BELOW[size]} appearance="outline" scheme="on-surface"
         text=${context.moreText} ?loading=${loading} @click=${() => component.onMore()}></sf-button>
@@ -1270,7 +1296,7 @@ const files = { en: { runtime: _en_json__WEBPACK_IMPORTED_MODULE_0__.runtime } }
 /***/ "39829f681e1c"
 (module) {
 
-module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.list-timeline","tag":"sf-list-timeline","version":"1.6.0","kind":"leaf","settings":{"items":{"type":"list","schema":{"items":{"type":"object","properties":{"id":{"type":"string"},"time":{"type":"string"},"title":{"type":"string"},"text":{"type":"string"},"actor":{"anyOf":[{"type":"string"},{"type":"object","properties":{"name":{"type":"string"},"avatar":{"type":"string"},"hue":{"type":"string"},"system":{"type":"boolean"}},"required":["name"]}]},"status":{"type":"string","enum":["neutral","success","warning","error","info"]},"icon":{"type":"string"},"href":{"type":"string"},"kind":{"type":"string","enum":["event","comment","sms"]},"state":{"type":"string","enum":["done","current","upcoming"]},"change":{"type":"object","properties":{"label":{"type":"string"},"before":{"type":["string","number","null"]},"after":{"type":["string","number","null"]}}},"changes":{"type":"array","items":{"type":"object","properties":{"label":{"type":"string"},"before":{"type":["string","number","null"]},"after":{"type":["string","number","null"]}}}},"slot":{"type":"string"},"items":{"type":"array","items":{"type":"object"}}},"required":["id","title"]}},"default":[]},"label":{"type":"string","default":""},"group":{"type":"enum","values":["day","none"],"default":"day"},"time-format":{"type":"enum","values":["auto","relative","exact"],"default":"auto"},"time-zone":{"type":"string","default":""},"now":{"type":"string","default":""},"collapse":{"type":"number","integer":true,"min":0,"default":5},"sticky-headings":{"type":"boolean","default":false},"density":{"type":"enum","values":["normal","compact"],"default":"normal"},"size":{"type":"enum","values":["1/2","1","2"],"default":"1"},"heading-level":{"type":"number","integer":true,"min":2,"max":6,"default":3},"has-more":{"type":"boolean","default":false},"loading":{"type":"boolean","default":false},"empty-text":{"type":"string","default-from":"runtime.empty-text"}},"values":{},"events":{"navigate":{"carries":{"id":"string","href":"string"},"cancelable":true},"load-more":{"carries":{"direction":"string","after":"string"}},"expand":{"carries":{"run":"string","ids":"array","count":"number"}}},"actions":{},"presentation":{"skeleton":{"late":["items"]}},"host-states":{"data-empty":"boolean","data-loading":"boolean"},"css-variables":{"--sf-list-timeline-line-color":{"type":"color","state":"default"},"--sf-list-timeline-marker-color":{"type":"color","state":"default"},"--sf-list-timeline-time-color":{"type":"color","state":"default"},"--sf-list-timeline-day-color":{"type":"color","state":"default"},"--sf-list-timeline-gap":{"type":"length","state":"default"},"--sf-list-timeline-padding-inline":{"type":"length","state":"default"}}}');
+module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.list-timeline","tag":"sf-list-timeline","version":"1.7.0","kind":"leaf","settings":{"items":{"type":"list","schema":{"items":{"type":"object","properties":{"id":{"type":"string"},"time":{"type":"string"},"title":{"type":"string"},"text":{"type":"string"},"note":{"type":"string"},"actor":{"anyOf":[{"type":"string"},{"type":"object","properties":{"name":{"type":"string"},"avatar":{"type":"string"},"hue":{"type":"string"},"system":{"type":"boolean"}},"required":["name"]}]},"status":{"type":"string","enum":["neutral","success","warning","error","info"]},"icon":{"type":"string"},"href":{"type":"string"},"kind":{"type":"string","enum":["event","comment","sms"]},"state":{"type":"string","enum":["done","current","upcoming"]},"change":{"type":"object","properties":{"label":{"type":"string"},"before":{"type":["string","number","null"]},"after":{"type":["string","number","null"]}}},"changes":{"type":"array","items":{"type":"object","properties":{"label":{"type":"string"},"before":{"type":["string","number","null"]},"after":{"type":["string","number","null"]}}}},"slot":{"type":"string"},"items":{"type":"array","items":{"type":"object"}}},"required":["id","title"]}},"default":[]},"label":{"type":"string","default":""},"group":{"type":"enum","values":["day","none"],"default":"day"},"time-format":{"type":"enum","values":["auto","relative","exact"],"default":"auto"},"time-zone":{"type":"string","default":""},"now":{"type":"string","default":""},"collapse":{"type":"number","integer":true,"min":0,"default":5},"sticky-headings":{"type":"boolean","default":false},"density":{"type":"enum","values":["normal","compact"],"default":"normal"},"size":{"type":"enum","values":["1/2","1","2"],"default":"1"},"heading-level":{"type":"number","integer":true,"min":2,"max":6,"default":3},"has-more":{"type":"boolean","default":false},"loading":{"type":"boolean","default":false},"empty-text":{"type":"string","default-from":"runtime.empty-text"}},"values":{},"events":{"navigate":{"carries":{"id":"string","href":"string"},"cancelable":true},"load-more":{"carries":{"direction":"string","after":"string"}},"expand":{"carries":{"run":"string","ids":"array","count":"number"}}},"actions":{},"presentation":{"skeleton":{"late":["items"]}},"host-states":{"data-empty":"boolean","data-loading":"boolean"},"css-variables":{"--sf-list-timeline-line-color":{"type":"color","state":"default"},"--sf-list-timeline-marker-color":{"type":"color","state":"default"},"--sf-list-timeline-time-color":{"type":"color","state":"default"},"--sf-list-timeline-day-color":{"type":"color","state":"default"},"--sf-list-timeline-gap":{"type":"length","state":"default"},"--sf-list-timeline-padding-inline":{"type":"length","state":"default"}}}');
 
 /***/ },
 

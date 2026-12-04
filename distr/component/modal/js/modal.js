@@ -863,7 +863,7 @@ class Modal extends _core_js_ComponentObserver__WEBPACK_IMPORTED_MODULE_0__.Comp
       if (/^sf-modal--posit(?:i)?on-/.test(name)) root.classList.remove(name);
     }
 
-    root.classList.add(`sf-modal--position-${position}`, `sf-modal--positon-${position}`);
+    root.classList.add(`sf-modal--position-${position}`);
     root.setAttribute('data-sf-modal-position', position);
     root.setAttribute('data-sf-modal-fullscreen', String(this.display === 'inline' ? this.fullscreen : this.shownFullscreen));
   }
@@ -916,10 +916,8 @@ class Modal extends _core_js_ComponentObserver__WEBPACK_IMPORTED_MODULE_0__.Comp
 
   buildTemplate(params) {
     const isInline = this.display === 'inline';
-    const root = document.createElement('div'); // sf-modal--positon-* is the legacy misspelt alias of sf-modal--position-*,
-    // written beside it until contracts/changes/journal.json removes it.
-
-    root.className = isInline ? `sf-modal sf-modal--size-${this.size} sf-modal--inline sf-modal--position-${this.position} sf-modal--positon-${this.position} inline-block w-full` : `sf-modal sf-modal--size-${this.size} sf-modal--position-${this.position} sf-modal--positon-${this.position} hidden fixed top-0 inline-start-0 w-full h-full z-9 p-3 items-cross-center content-main-center`;
+    const root = document.createElement('div');
+    root.className = isInline ? `sf-modal sf-modal--size-${this.size} sf-modal--inline sf-modal--position-${this.position} inline-block w-full` : `sf-modal sf-modal--size-${this.size} sf-modal--position-${this.position} hidden fixed top-0 inline-start-0 w-full h-full z-9 p-3 items-cross-center content-main-center`;
     root.setAttribute('role', isInline ? 'region' : 'dialog');
     root.setAttribute('aria-modal', isInline ? 'false' : 'true');
     root.setAttribute('data-sf-modal-position', this.position);
