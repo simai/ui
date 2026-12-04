@@ -8,6 +8,14 @@
 
 ### Добавлено
 
+- Pair GB26 (group build 26, ui-source integration/gb26 b11f57eed over the pair GB25 cut 4b03a636d; built with ui-builder 58fc730; accepted by DEV without a return; the two port editions moved out to GB27).
+- Deprecation sweep of 2026-12-01: `SF.Effects.EFFECT_SCHEMA`, the misspelt `sf-modal--positon-*` classes and the legacy `hidden>block` / `block>hidden` hide-show values are removed (sf-modal 1.11.5, component.modal 1.9.2, component.hide-show 1.0.3); 56 compat records are extended once to 2026-12-31, each with its reason.
+- Include value: the field renderer builds the code frame sf-highlight uses from the first frame, so the value no longer jumps when Highlight arrives (module.smart-field-renderers 1.32.2; core.styles 1.28.0 holds the frame's sizing).
+- sf-list-timeline 1.7.0: loading with no events draws three placeholder rows with a polite loading status and aria-busy (FO-1); an item's note is drawn in the outlined comment look under the meta line (FO-2).
+- sf-upgrade: field-renderer, menu-item and dropdown-option matches are scoped to code near the record's words (Larena 11a).
+- Composition contract 1.1 (sf-editor-inline 1.13.3).
+- `core.runtime` 1.76.0.
+
 - Pair GB25 (group build 25, ui-source integration/gb25 4b03a636d over the pair GB24 cut 5e3a11ae6; built with ui-builder 58fc730; accepted by DEV with one return, FK-11, fixed in 4b03a636d).
 - Settings fields list (C08): a checked field row takes no fill, the check is the mark; the chosen option of a choice of one keeps the light fill; a checked unavailable row is dimmed with its check (sf-settings 1.13.4).
 - Short choices in a form (C165 (3), FK-11): sf-form 1.17.0 draws a radio row for up to three short options and a dropdown for anything else; the row stays one line wherever it fits, a phone too, and wraps only where it does not (sf-input-choice 1.12.3, owner ruling 2026-12-02).
