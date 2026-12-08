@@ -8,6 +8,12 @@
 
 ### Добавлено
 
+- Pair GB27 (group build 27, ui-source integration/gb27 over the pair GB26 source b11f57eed; built with ui-builder 58fc730).
+- Header icon buttons at step 1/2 (owner decision C461, amending C205 (2)): the close and «Назад» of sf-drawer 1.22.3 and the end buttons of sf-modal 1.11.6 / component.modal 1.9.3 are 32 with a 20 icon on a desktop at normal density, 28 with 16 in compact and on a phone; head buttons of a page or a set are written `size="1/2"` (sf-list-description 1.4.2 moves its docs example).
+- Port editions `simai.dataview-port` 1.17.0 and `simai.property-view-port` 1.23.0: the reason of a change on confirmed writes and saves, a confirmation of record.delete, history events with their reason, `picture` / `picture_src` on record.open, `maxSize` and `defaultCurrency` on the file and money field schemas. Both are additive.
+- Localization standard 1.0: the language registry has its schema, a word missing in the page's language and in English is looked up in Russian before the key is shown, and `SF.locales` (list, get, fromSystem) answers the «System language» option.
+- `core.runtime` 1.77.0.
+
 - Pair GB26 (group build 26, ui-source integration/gb26 b11f57eed over the pair GB25 cut 4b03a636d; built with ui-builder 58fc730; accepted by DEV without a return; the two port editions moved out to GB27).
 - Deprecation sweep of 2026-12-01: `SF.Effects.EFFECT_SCHEMA`, the misspelt `sf-modal--positon-*` classes and the legacy `hidden>block` / `block>hidden` hide-show values are removed (sf-modal 1.11.5, component.modal 1.9.2, component.hide-show 1.0.3); 56 compat records are extended once to 2026-12-31, each with its reason.
 - Include value: the field renderer builds the code frame sf-highlight uses from the first frame, so the value no longer jumps when Highlight arrives (module.smart-field-renderers 1.32.2; core.styles 1.28.0 holds the frame's sizing).
