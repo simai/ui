@@ -8735,38 +8735,39 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var _composition_index_mjs__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__("32dfc4431a24");
 /* harmony import */ var _composition_editor_words_runtime_mjs__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__("bd04957f6bb9");
 /* harmony import */ var _language_packs_js__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__("a55e8fb038a2");
-/* harmony import */ var _assembly_index_mjs__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__("ff34a74152a4");
-/* harmony import */ var _position_js__WEBPACK_IMPORTED_MODULE_12__ = __webpack_require__("2e9112dbdda9");
-/* harmony import */ var _preferences_js__WEBPACK_IMPORTED_MODULE_13__ = __webpack_require__("51250bf01ab0");
-/* harmony import */ var _display_settings_js__WEBPACK_IMPORTED_MODULE_14__ = __webpack_require__("4fa740738112");
-/* harmony import */ var _region_navigation_js__WEBPACK_IMPORTED_MODULE_15__ = __webpack_require__("9edc14a11fec");
-/* harmony import */ var _fragment_refresh_js__WEBPACK_IMPORTED_MODULE_16__ = __webpack_require__("a348bbc8b9bf");
-/* harmony import */ var _workspace_js__WEBPACK_IMPORTED_MODULE_17__ = __webpack_require__("0730c3d86f4b");
-/* harmony import */ var _effects_js__WEBPACK_IMPORTED_MODULE_18__ = __webpack_require__("4f52f56c9555");
-/* harmony import */ var _sets_js__WEBPACK_IMPORTED_MODULE_19__ = __webpack_require__("a30ed252d965");
-/* harmony import */ var _on_view_js__WEBPACK_IMPORTED_MODULE_20__ = __webpack_require__("43cada8855de");
-/* harmony import */ var _notify_js__WEBPACK_IMPORTED_MODULE_21__ = __webpack_require__("b4bff8456ce0");
-/* harmony import */ var _sanitize_js__WEBPACK_IMPORTED_MODULE_22__ = __webpack_require__("20db70d35f32");
-/* harmony import */ var _format_js__WEBPACK_IMPORTED_MODULE_23__ = __webpack_require__("5b8371b87515");
-/* harmony import */ var _breakpoints_js__WEBPACK_IMPORTED_MODULE_24__ = __webpack_require__("1373e294ec38");
-/* harmony import */ var _device_js__WEBPACK_IMPORTED_MODULE_25__ = __webpack_require__("cbcfcde04d12");
-/* harmony import */ var _long_press_js__WEBPACK_IMPORTED_MODULE_26__ = __webpack_require__("9cf638c721f7");
-/* harmony import */ var _clipboard_js__WEBPACK_IMPORTED_MODULE_27__ = __webpack_require__("e081a020262e");
-/* harmony import */ var _copy_feedback_js__WEBPACK_IMPORTED_MODULE_28__ = __webpack_require__("1446153b1a96");
-/* harmony import */ var _code_copy_js__WEBPACK_IMPORTED_MODULE_29__ = __webpack_require__("effedf2a2981");
-/* harmony import */ var _new_tab_link_js__WEBPACK_IMPORTED_MODULE_30__ = __webpack_require__("a583dcca136f");
-/* harmony import */ var _menu_open_js__WEBPACK_IMPORTED_MODULE_31__ = __webpack_require__("8d229b7c92e9");
-/* harmony import */ var _reading_position_js__WEBPACK_IMPORTED_MODULE_32__ = __webpack_require__("6978f1cc153b");
-/* harmony import */ var _scrollbars_js__WEBPACK_IMPORTED_MODULE_33__ = __webpack_require__("e138ee90aa60");
-/* harmony import */ var _icon_choices_js__WEBPACK_IMPORTED_MODULE_34__ = __webpack_require__("1b42c5117087");
-/* harmony import */ var _icon_glyphs_js__WEBPACK_IMPORTED_MODULE_35__ = __webpack_require__("a1e33ce15a5e");
-/* harmony import */ var _ready_js__WEBPACK_IMPORTED_MODULE_36__ = __webpack_require__("5effd0d9c238");
-/* harmony import */ var _icon_subset_memory_js__WEBPACK_IMPORTED_MODULE_37__ = __webpack_require__("de1f3481c667");
-/* harmony import */ var _page_storage_js__WEBPACK_IMPORTED_MODULE_38__ = __webpack_require__("cda569e6042b");
-/* harmony import */ var _early_port_js__WEBPACK_IMPORTED_MODULE_39__ = __webpack_require__("55bd48f35b65");
-/* harmony import */ var _package_modules_js__WEBPACK_IMPORTED_MODULE_40__ = __webpack_require__("2240d10a72cb");
-/* harmony import */ var _pending_tags_js__WEBPACK_IMPORTED_MODULE_41__ = __webpack_require__("3c79afd07eeb");
-/* harmony import */ var _preloader__WEBPACK_IMPORTED_MODULE_42__ = __webpack_require__("6c7f357fe960");
+/* harmony import */ var _locales_js__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__("ed742cc022a1");
+/* harmony import */ var _assembly_index_mjs__WEBPACK_IMPORTED_MODULE_12__ = __webpack_require__("ff34a74152a4");
+/* harmony import */ var _position_js__WEBPACK_IMPORTED_MODULE_13__ = __webpack_require__("2e9112dbdda9");
+/* harmony import */ var _preferences_js__WEBPACK_IMPORTED_MODULE_14__ = __webpack_require__("51250bf01ab0");
+/* harmony import */ var _display_settings_js__WEBPACK_IMPORTED_MODULE_15__ = __webpack_require__("4fa740738112");
+/* harmony import */ var _region_navigation_js__WEBPACK_IMPORTED_MODULE_16__ = __webpack_require__("9edc14a11fec");
+/* harmony import */ var _fragment_refresh_js__WEBPACK_IMPORTED_MODULE_17__ = __webpack_require__("a348bbc8b9bf");
+/* harmony import */ var _workspace_js__WEBPACK_IMPORTED_MODULE_18__ = __webpack_require__("0730c3d86f4b");
+/* harmony import */ var _effects_js__WEBPACK_IMPORTED_MODULE_19__ = __webpack_require__("4f52f56c9555");
+/* harmony import */ var _sets_js__WEBPACK_IMPORTED_MODULE_20__ = __webpack_require__("a30ed252d965");
+/* harmony import */ var _on_view_js__WEBPACK_IMPORTED_MODULE_21__ = __webpack_require__("43cada8855de");
+/* harmony import */ var _notify_js__WEBPACK_IMPORTED_MODULE_22__ = __webpack_require__("b4bff8456ce0");
+/* harmony import */ var _sanitize_js__WEBPACK_IMPORTED_MODULE_23__ = __webpack_require__("20db70d35f32");
+/* harmony import */ var _format_js__WEBPACK_IMPORTED_MODULE_24__ = __webpack_require__("5b8371b87515");
+/* harmony import */ var _breakpoints_js__WEBPACK_IMPORTED_MODULE_25__ = __webpack_require__("1373e294ec38");
+/* harmony import */ var _device_js__WEBPACK_IMPORTED_MODULE_26__ = __webpack_require__("cbcfcde04d12");
+/* harmony import */ var _long_press_js__WEBPACK_IMPORTED_MODULE_27__ = __webpack_require__("9cf638c721f7");
+/* harmony import */ var _clipboard_js__WEBPACK_IMPORTED_MODULE_28__ = __webpack_require__("e081a020262e");
+/* harmony import */ var _copy_feedback_js__WEBPACK_IMPORTED_MODULE_29__ = __webpack_require__("1446153b1a96");
+/* harmony import */ var _code_copy_js__WEBPACK_IMPORTED_MODULE_30__ = __webpack_require__("effedf2a2981");
+/* harmony import */ var _new_tab_link_js__WEBPACK_IMPORTED_MODULE_31__ = __webpack_require__("a583dcca136f");
+/* harmony import */ var _menu_open_js__WEBPACK_IMPORTED_MODULE_32__ = __webpack_require__("8d229b7c92e9");
+/* harmony import */ var _reading_position_js__WEBPACK_IMPORTED_MODULE_33__ = __webpack_require__("6978f1cc153b");
+/* harmony import */ var _scrollbars_js__WEBPACK_IMPORTED_MODULE_34__ = __webpack_require__("e138ee90aa60");
+/* harmony import */ var _icon_choices_js__WEBPACK_IMPORTED_MODULE_35__ = __webpack_require__("1b42c5117087");
+/* harmony import */ var _icon_glyphs_js__WEBPACK_IMPORTED_MODULE_36__ = __webpack_require__("a1e33ce15a5e");
+/* harmony import */ var _ready_js__WEBPACK_IMPORTED_MODULE_37__ = __webpack_require__("5effd0d9c238");
+/* harmony import */ var _icon_subset_memory_js__WEBPACK_IMPORTED_MODULE_38__ = __webpack_require__("de1f3481c667");
+/* harmony import */ var _page_storage_js__WEBPACK_IMPORTED_MODULE_39__ = __webpack_require__("cda569e6042b");
+/* harmony import */ var _early_port_js__WEBPACK_IMPORTED_MODULE_40__ = __webpack_require__("55bd48f35b65");
+/* harmony import */ var _package_modules_js__WEBPACK_IMPORTED_MODULE_41__ = __webpack_require__("2240d10a72cb");
+/* harmony import */ var _pending_tags_js__WEBPACK_IMPORTED_MODULE_42__ = __webpack_require__("3c79afd07eeb");
+/* harmony import */ var _preloader__WEBPACK_IMPORTED_MODULE_43__ = __webpack_require__("6c7f357fe960");
  // The text faces the page needs, started before anything else runs, so a
 // quick network brings Inter in before the first frame (core/js/text-fonts.js).
 
@@ -8788,7 +8789,11 @@ __webpack_require__.r(__webpack_exports__);
 // that speaks it (owner decision C177, 2026-11-14): core/js/language-packs.js.
 
 
-(0,_language_packs_js__WEBPACK_IMPORTED_MODULE_10__.installLanguagePacks)();
+(0,_language_packs_js__WEBPACK_IMPORTED_MODULE_10__.installLanguagePacks)(); // The language registry for applications (SIMAI localization standard 1.0
+// §3, §7): SF.locales lists the languages and takes the system's language to
+// a registry code (core/js/locales.js).
+
+
 
 
  // What a person asked this site to look like (owner decision C196): the root
@@ -8819,7 +8824,7 @@ __webpack_require__.r(__webpack_exports__);
 // the other layout wait hidden by it (GB20 I3), and compact density below
 // 60rem reads it with a fine pointer (C435).
 
-if (typeof document !== 'undefined') (0,_device_js__WEBPACK_IMPORTED_MODULE_25__.markPageLayout)(document); // A held touch, shared by lists, cards and boards (study S-A (4)): SF.longPress.
+if (typeof document !== 'undefined') (0,_device_js__WEBPACK_IMPORTED_MODULE_26__.markPageLayout)(document); // A held touch, shared by lists, cards and boards (study S-A (4)): SF.longPress.
 
 
  // What a copy says, one feedback for sf-button-copy and the attribute route
@@ -8854,8 +8859,8 @@ if (typeof document !== 'undefined') (0,_device_js__WEBPACK_IMPORTED_MODULE_25__
 
  // SF.format, before anything below can be asked to format.
 
-(0,_format_js__WEBPACK_IMPORTED_MODULE_23__.publishFormat)();
-(0,_menu_open_js__WEBPACK_IMPORTED_MODULE_31__.publishMenu)(); // The shared Smart runtime: core/js/smart-base.js, a script of its own beside
+(0,_format_js__WEBPACK_IMPORTED_MODULE_24__.publishFormat)();
+(0,_menu_open_js__WEBPACK_IMPORTED_MODULE_32__.publishMenu)(); // The shared Smart runtime: core/js/smart-base.js, a script of its own beside
 // core.js, holding the modules the Smart bundles are built against (they carry
 // no lit or smart-base of their own). Asked for by the bundles and by the
 // Loader as soon as it queues a Smart element. A page that included the script
@@ -8870,10 +8875,10 @@ if (typeof window !== 'undefined') {
 
   if (SF.deprecations && !('warn' in SF.deprecations)) SF.deprecations.warn = false; // SF.ready, before the Loader chunk is even asked for (simai/ui-source#16).
 
-  (0,_ready_js__WEBPACK_IMPORTED_MODULE_36__.installReady)(window); // The ports declared on elements (data-sf-port islands): their first calls
+  (0,_ready_js__WEBPACK_IMPORTED_MODULE_37__.installReady)(window); // The ports declared on elements (data-sf-port islands): their first calls
   // leave now, while the components' code is still on its way (stand 27).
 
-  (0,_early_port_js__WEBPACK_IMPORTED_MODULE_39__.installEarlyPort)(window);
+  (0,_early_port_js__WEBPACK_IMPORTED_MODULE_40__.installEarlyPort)(window);
 
   if (!SF.loadRuntime) {
     let loading = null;
@@ -8937,9 +8942,9 @@ if (typeof window !== 'undefined') {
 
     const coreLookup = SF.runtimeModule;
 
-    SF.runtimeModule = (id, abi) => (0,_package_modules_js__WEBPACK_IMPORTED_MODULE_40__.packageModuleId)(id) ? (0,_package_modules_js__WEBPACK_IMPORTED_MODULE_40__.packageModule)(id, abi) : coreLookup(id, abi);
+    SF.runtimeModule = (id, abi) => (0,_package_modules_js__WEBPACK_IMPORTED_MODULE_41__.packageModuleId)(id) ? (0,_package_modules_js__WEBPACK_IMPORTED_MODULE_41__.packageModule)(id, abi) : coreLookup(id, abi);
 
-    (0,_package_modules_js__WEBPACK_IMPORTED_MODULE_40__.installPackageRegistration)(SF.runtimeModule, () => Object.keys(SF.__internal.runtimeModules || {})); // A page that already holds a Smart part (printed by the server, waiting
+    (0,_package_modules_js__WEBPACK_IMPORTED_MODULE_41__.installPackageRegistration)(SF.runtimeModule, () => Object.keys(SF.__internal.runtimeModules || {})); // A page that already holds a Smart part (printed by the server, waiting
     // for its definition) preloads the runtime now, with Core, rather than
     // when the Loader's own chunk arrives and queues the part (stand 25): the
     // bytes are fetched early, the script runs when the Loader asks for it.
@@ -9025,10 +9030,10 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
 
   if (subsetEnabled && document.head) {
     try {
-      (0,_icon_subset_memory_js__WEBPACK_IMPORTED_MODULE_37__.applyRememberedIconSubset)({
+      (0,_icon_subset_memory_js__WEBPACK_IMPORTED_MODULE_38__.applyRememberedIconSubset)({
         win: window,
         doc: document,
-        storage: (0,_page_storage_js__WEBPACK_IMPORTED_MODULE_38__["default"])()
+        storage: (0,_page_storage_js__WEBPACK_IMPORTED_MODULE_39__["default"])()
       });
     } catch {
       /* Nothing remembered is nothing lost: the Loader asks as before. */
@@ -9134,12 +9139,12 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   // them at once and is left alone, as it was.
 
   const holdUndefinedUntilDefined = () => {
-    if ((0,_preloader__WEBPACK_IMPORTED_MODULE_42__.pageHasPreloadedModules)(window)) {
+    if ((0,_preloader__WEBPACK_IMPORTED_MODULE_43__.pageHasPreloadedModules)(window)) {
       return;
     }
 
-    (0,_pending_tags_js__WEBPACK_IMPORTED_MODULE_41__.installPendingTags)(window);
-    (0,_pending_tags_js__WEBPACK_IMPORTED_MODULE_41__.holdUndefinedElements)(window);
+    (0,_pending_tags_js__WEBPACK_IMPORTED_MODULE_42__.installPendingTags)(window);
+    (0,_pending_tags_js__WEBPACK_IMPORTED_MODULE_42__.holdUndefinedElements)(window);
   };
 
   holdUndefinedUntilDefined();
@@ -9147,12 +9152,12 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   const mountPreloader = () => {
     const cfg = {
       enabled: true,
-      background: (0,_preloader__WEBPACK_IMPORTED_MODULE_42__.getPreloaderBackground)(),
+      background: (0,_preloader__WEBPACK_IMPORTED_MODULE_43__.getPreloaderBackground)(),
       modifier: 'loader-default',
       tempStyles: 'inset: 0;position: fixed;width: 100%;height: 100vh;opacity: 1;z-index: var(--sf-layer--window, 9000);background-color: var(--sf-color--surface-highest, var(--sf-surface-page, #fff));text-align: center;',
-      color: (0,_preloader__WEBPACK_IMPORTED_MODULE_42__.getPreloaderColor)(),
-      width: _preloader__WEBPACK_IMPORTED_MODULE_42__.DEFAULT_PRELOADER.width,
-      height: _preloader__WEBPACK_IMPORTED_MODULE_42__.DEFAULT_PRELOADER.height,
+      color: (0,_preloader__WEBPACK_IMPORTED_MODULE_43__.getPreloaderColor)(),
+      width: _preloader__WEBPACK_IMPORTED_MODULE_43__.DEFAULT_PRELOADER.width,
+      height: _preloader__WEBPACK_IMPORTED_MODULE_43__.DEFAULT_PRELOADER.height,
       content: '',
       delay: 300,
       ...(window.SF_BOOT_CONFIG?.preloader || {})
@@ -9160,8 +9165,8 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     if (cfg.enabled === false || document.querySelector('.sf-loader')) return; // Preloaded modules draw their elements before this runs: nothing is
     // left for a preloader to stand in for (input-choice audit 2026-11-11).
 
-    if ((0,_preloader__WEBPACK_IMPORTED_MODULE_42__.pageHasPreloadedModules)(window)) return;
-    const svgContent = cfg.content || (0,_preloader__WEBPACK_IMPORTED_MODULE_42__.createPreloaderContent)(cfg);
+    if ((0,_preloader__WEBPACK_IMPORTED_MODULE_43__.pageHasPreloadedModules)(window)) return;
+    const svgContent = cfg.content || (0,_preloader__WEBPACK_IMPORTED_MODULE_43__.createPreloaderContent)(cfg);
     let wrap = null;
     let preloaderWrap = null;
     let preloaderRun = false;
@@ -9181,7 +9186,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
 
     const stopAnimation = () => {
       if (preloaderWrap) {
-        (0,_preloader__WEBPACK_IMPORTED_MODULE_42__.stopPreloaderMotion)(preloaderWrap);
+        (0,_preloader__WEBPACK_IMPORTED_MODULE_43__.stopPreloaderMotion)(preloaderWrap);
       }
     };
 
@@ -9191,7 +9196,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
       // Read when the preloader would show, after its delay, when the
       // server's markup has been parsed.
 
-      if ((0,_preloader__WEBPACK_IMPORTED_MODULE_42__.pageShowsContent)(document) || (0,_preloader__WEBPACK_IMPORTED_MODULE_42__.pageHasPreloadedModules)(window)) return;
+      if ((0,_preloader__WEBPACK_IMPORTED_MODULE_43__.pageShowsContent)(document) || (0,_preloader__WEBPACK_IMPORTED_MODULE_43__.pageHasPreloadedModules)(window)) return;
       wrap = document.createElement('div');
       const inner = document.createElement('div');
       wrap.classList.add('sf-loader', cfg.modifier);
@@ -9213,10 +9218,10 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
         wrap: wrap,
         preloaderActive: true
       };
-      (0,_preloader__WEBPACK_IMPORTED_MODULE_42__.startPreloaderMotion)(preloaderWrap, () => preloaderRun, cfg); // Up, it leaves at once when a component draws under it: never a
+      (0,_preloader__WEBPACK_IMPORTED_MODULE_43__.startPreloaderMotion)(preloaderWrap, () => preloaderRun, cfg); // Up, it leaves at once when a component draws under it: never a
       // preloader over drawn content (R216, any site).
 
-      stopWatch = (0,_preloader__WEBPACK_IMPORTED_MODULE_42__.watchForContent)(() => {
+      stopWatch = (0,_preloader__WEBPACK_IMPORTED_MODULE_43__.watchForContent)(() => {
         preloaderRun = false;
         stopAnimation();
         hide();
@@ -9261,7 +9266,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
 
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', () => {
-        if (!(0,_preloader__WEBPACK_IMPORTED_MODULE_42__.pageShowsContent)(document)) return;
+        if (!(0,_preloader__WEBPACK_IMPORTED_MODULE_43__.pageShowsContent)(document)) return;
         cancelBuild();
         preloaderRun = false;
         stopAnimation();
@@ -10634,6 +10639,195 @@ function whenClosedLayerOpens(element, signal) {
       once: true
     });
   });
+}
+
+/***/ },
+
+/***/ "ed742cc022a1"
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   localeList: () => (/* binding */ localeList),
+/* harmony export */   localeRecord: () => (/* binding */ localeRecord),
+/* harmony export */   locales: () => (/* binding */ locales),
+/* harmony export */   matchLocale: () => (/* binding */ matchLocale),
+/* harmony export */   systemLocale: () => (/* binding */ systemLocale)
+/* harmony export */ });
+/* harmony import */ var _contracts_language_registry_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("9c53c89350dc");
+// The SIMAI language registry for applications: SF.locales.
+//
+// SIMAI localization standard 1.0 §3 keeps one registry of languages
+// (core/contracts/language-registry.v1.json, decision L4), and §7 says how an
+// application picks a language: the one the person chose, else the system's
+// (the «System language» option), else English. This module answers the
+// second step from the browser's languages, through the registry alone, so
+// no product lists languages or maps browser codes by hand:
+//
+//   en-*, ru-*, es-*, de-*, fr-*, it-*, ja-*, ko-*, ar-*  the language itself;
+//   pt-BR                                                  pt-BR;
+//   pt-PT, pt (a region the registry does not name)        pt-BR, offered but
+//                                                          not the same language;
+//   zh-CN, zh-SG, zh-Hans*                                 zh-Hans;
+//   zh-TW, zh-HK, zh-MO, zh-Hant*                          nothing: Traditional
+//                                                          Chinese is never
+//                                                          turned into Simplified;
+//   anything else                                          nothing.
+//
+// A browser lists languages in the person's order; the first one the registry
+// answers wins, and with none the answer is English. Core alone carries the
+// registry and publishes SF.locales: a Smart bundle never needs it.
+
+const FALLBACK = 'en'; // A BCP 47 tag in parts, lower case: {language, script, region}. Extensions
+// and variants are not read. Null for something that is not a tag.
+
+function parts(tag) {
+  const pieces = String(tag ?? '').trim().replace(/_/gu, '-').toLowerCase().split('-').filter(Boolean);
+  const language = pieces.shift() ?? '';
+  if (!/^[a-z]{2,3}$/u.test(language)) return null;
+  let script = '';
+  let region = '';
+  if (/^[a-z]{4}$/u.test(pieces[0] ?? '')) script = pieces.shift();
+  if (/^([a-z]{2}|\d{3})$/u.test(pieces[0] ?? '')) region = pieces.shift();
+  return {
+    language,
+    script,
+    region
+  };
+}
+
+const recordsOf = registry => Array.isArray(registry?.languages) ? registry.languages : [];
+
+const copy = record => Object.freeze({ ...record,
+  aliases: Object.freeze([...(record.aliases ?? [])])
+});
+/**
+ * Which registry language a browser language `tag` takes, and whether it is
+ * that language: {record, exact} or null. A registry language without a
+ * script or region takes every region of its language (de-AT: de). One with
+ * a script (zh-Hans) takes that script, and a tag without a script only
+ * through its aliases: a region it names (zh-CN, zh-SG) is the language, a
+ * bare alias (zh) is offered; any other script or region is not it. One with
+ * a region (pt-BR) is that region; the same language with another region or
+ * none (pt-PT, pt) is offered.
+ */
+
+
+function matchLocale(tag, registry = _contracts_language_registry_mjs__WEBPACK_IMPORTED_MODULE_0__["default"]) {
+  const asked = parts(tag);
+  if (!asked) return null;
+
+  for (const record of recordsOf(registry)) {
+    const own = parts(record.locale);
+    if (!own || own.language !== asked.language) continue;
+    if (!own.script && !own.region) return {
+      record,
+      exact: true
+    };
+    const aliases = (record.aliases ?? []).map(parts).filter(Boolean);
+
+    if (own.script) {
+      if (asked.script) {
+        if (asked.script === own.script) return {
+          record,
+          exact: true
+        };
+        continue;
+      }
+
+      if (asked.region) {
+        if (aliases.some(one => one.language === asked.language && one.region === asked.region && !one.script)) return {
+          record,
+          exact: true
+        };
+        continue;
+      }
+
+      if (aliases.some(one => one.language === asked.language && !one.script && !one.region)) return {
+        record,
+        exact: false
+      };
+      continue;
+    } // A registry language with a region and no script.
+
+
+    if (asked.script) continue;
+    return {
+      record,
+      exact: asked.region === own.region
+    };
+  }
+
+  return null;
+}
+/**
+ * The language an application takes from the system (standard §7, «System
+ * language»): the first of `languages` (the browser's, navigator.languages,
+ * in the person's order; one tag is a list of one) that the registry answers.
+ * {locale, exact, source}: locale is the registry code, exact whether it is
+ * the language asked (false for pt-PT offered as pt-BR), source the browser
+ * tag it came from. With none it is {locale: 'en', exact: false, source:
+ * null}. A language the person chose is the application's to prefer: this
+ * never overrides it.
+ */
+
+function systemLocale(languages, registry = _contracts_language_registry_mjs__WEBPACK_IMPORTED_MODULE_0__["default"]) {
+  const list = languages === undefined ? browserLanguages() : [].concat(languages ?? []);
+
+  for (const tag of list) {
+    const found = matchLocale(tag, registry);
+    if (found) return Object.freeze({
+      locale: found.record.locale,
+      exact: found.exact,
+      source: String(tag)
+    });
+  }
+
+  return Object.freeze({
+    locale: FALLBACK,
+    exact: false,
+    source: null
+  });
+}
+
+function browserLanguages() {
+  const nav = globalThis.navigator;
+  if (Array.isArray(nav?.languages) && nav.languages.length) return [...nav.languages];
+  return nav?.language ? [nav.language] : [];
+}
+/** Every registry language, in switcher order. */
+
+
+function localeList(registry = _contracts_language_registry_mjs__WEBPACK_IMPORTED_MODULE_0__["default"]) {
+  return recordsOf(registry).slice().sort((a, b) => a.order - b.order).map(copy);
+}
+/**
+ * The registry record of a code, any case: its locale (zh-Hans), slug
+ * (zh-hans) or an alias (zh-CN). Null for a language the registry does not
+ * hold.
+ */
+
+function localeRecord(code, registry = _contracts_language_registry_mjs__WEBPACK_IMPORTED_MODULE_0__["default"]) {
+  const wanted = String(code ?? '').trim().replace(/_/gu, '-').toLowerCase();
+  if (!wanted) return null;
+  const record = recordsOf(registry).find(one => [one.locale, one.slug, ...(one.aliases ?? [])].some(name => String(name).toLowerCase() === wanted));
+  return record ? copy(record) : null;
+}
+const locales = Object.freeze({
+  /** Every registry language, in switcher order. */
+  list: () => localeList(),
+
+  /** The registry record of a locale, slug or alias; null if it holds none. */
+  get: code => localeRecord(code),
+
+  /** The language the system asks for (§7): {locale, exact, source}. */
+  fromSystem: languages => systemLocale(languages)
+});
+
+if (typeof window !== 'undefined') {
+  window.SF = window.SF || {};
+  window.SF.locales = locales;
 }
 
 /***/ },
@@ -13085,7 +13279,10 @@ __webpack_require__.r(__webpack_exports__);
 //   3. the word the component ships for that language;
 //   4. the same two again for the language without its region (`pt-BR` → `pt`);
 //   5. the same two again for English;
-//   6. the key itself, which is a visible defect rather than a blank.
+//   6. the same two again for Russian, the language the content is written
+//      in (SIMAI localization standard 1.0 §8: requested, without region,
+//      en, ru), so a word a product registered only in Russian is still said;
+//   7. the key itself, which is a visible defect rather than a blank.
 //
 // Registering is additive and reversible, and it does not require the
 // Framework to know the language exists.
@@ -13234,26 +13431,41 @@ function packOf(code) {
 function aliasOf(code) {
   const named = packOf(code);
   return named !== code ? named : null;
-}
-/**
- * The languages to try, most specific first, English last: the language, the
- * pack it is an alias of, the language without its region and that one's
- * pack. zh-CN: zh-cn, zh-hans, zh, en; zh-TW: zh-tw, zh, zh-hans, en; pt-PT:
- * pt-pt, pt, pt-br, en. Until 2026-11-18 a zh-CN or pt page found no pack and
- * spoke English.
- */
+} // The fallback languages after the page's own, in order (SIMAI localization
+// standard 1.0 §2 and §8): English, which more readers understand, then
+// Russian, the language SIMAI content is written in. Until 2026-12-04 the
+// chain stopped at English.
 
+
+const FALLBACKS = Object.freeze(['en', 'ru']);
+/**
+ * The languages to try, most specific first, then the fallbacks: the
+ * language, the pack it is an alias of, the language without its region and
+ * that one's pack, English, Russian. zh-CN: zh-cn, zh-hans, zh, en, ru;
+ * zh-TW: zh-tw, zh, zh-hans, en, ru; pt-PT: pt-pt, pt, pt-br, en, ru; ru-RU:
+ * ru-ru, ru, en. Until 2026-11-18 a zh-CN or pt page found no pack and spoke
+ * English.
+ */
 
 const chain = language => {
   const wanted = normalise(language);
   const base = wanted.split('-')[0];
   const order = [];
 
-  for (const candidate of [wanted, packOf(wanted), base, packOf(base), 'en']) {
+  for (const candidate of [wanted, packOf(wanted), base, packOf(base), ...FALLBACKS]) {
     if (candidate && !order.includes(candidate)) order.push(candidate);
   }
 
   return order;
+}; // Whether `candidate` is a fallback for a page in `order[0]`'s language: a
+// word found there is said for want of one in the page's own language.
+
+
+const isFallback = (candidate, order) => {
+  if (!FALLBACKS.includes(candidate)) return false;
+  const own = order[0] ?? '';
+  const base = own.split('-')[0];
+  return candidate !== own && candidate !== base && candidate !== packOf(own) && candidate !== packOf(base);
 };
 /** Which component a node belongs to, for words registered against one. */
 
@@ -13438,14 +13650,14 @@ function localeText(dictionary, key, locale, component) {
     if (added !== undefined && dictionary?.[candidate]?.[key] !== undefined && successorWord(component, candidate, key)) added = undefined;
 
     if (added !== undefined) {
-      if (candidate === 'en' && added !== '') warnFallback(order, component, key);
+      if (isFallback(candidate, order) && added !== '') warnFallback(order, component, key, candidate);
       return added;
     }
 
     const shipped = dictionary?.[candidate]?.[key];
 
     if (shipped !== undefined) {
-      if (candidate === 'en' && shipped !== '') warnFallback(order, component, key);
+      if (isFallback(candidate, order) && shipped !== '') warnFallback(order, component, key, candidate);
       return shipped;
     }
   }
@@ -13459,7 +13671,7 @@ function localeText(dictionary, key, locale, component) {
 // and the language files' coverage is scripts/language-coverage.mjs. Kept on
 // the shared global, because every bundle carries this module.
 
-function warnFallback(order, owner, key) {
+function warnFallback(order, owner, key, said = 'en') {
   const wanted = packOf(String(order[0] || '').split('-')[0]); // While its pack is on its way the English is a moment, not a gap (the
   // registry name's pack too: zh-hans for a zh-CN page). Before core runs
   // nothing can be on its way yet: the word is asked again when the pack core
@@ -13467,14 +13679,14 @@ function warnFallback(order, owner, key) {
   // example frames reported sf-pagination "of-pages", which the ru pack holds,
   // on loads where the bundle ran before core).
 
-  if (!wanted || wanted === 'en' || typeof PACKS.request !== 'function' || order.some(code => code !== 'en' && PACKS.pending.has(code))) return;
+  if (!wanted || wanted === said || typeof PACKS.request !== 'function' || order.some(code => code !== 'en' && PACKS.pending.has(code))) return;
   const root = globalThis;
   if (!(root.__sfMissingWords instanceof Map)) root.__sfMissingWords = new Map();
   const seen = root.__sfMissingWords;
 
   if (!seen.has(wanted)) {
     seen.set(wanted, new Set());
-    root.console?.warn?.(`[SIMAI Framework] "${wanted}": words missing, said in English (first: ${owner || 'component'} "${key}"); SF.language.missing('${wanted}') lists them`);
+    root.console?.warn?.(`[SIMAI Framework] "${wanted}": words missing, said in ${said === 'ru' ? 'Russian' : 'English'} (first: ${owner || 'component'} "${key}"); SF.language.missing('${wanted}') lists them`);
   }
 
   seen.get(wanted).add(`${owner || 'component'}|${key}`);
@@ -13559,9 +13771,11 @@ function pageWord(dictionary, key, node, {
     }
 
     const word = added !== undefined ? added : dictionary?.[candidate]?.[key];
-    if (word === undefined || word === null) continue;
-    if (candidate === sourceLanguage && !chain(locale).includes(candidate)) warnWord(owner, key, locale, candidate);
-    if (candidate === 'en' && word !== '') warnFallback(chain(locale), owner, key);
+    if (word === undefined || word === null) continue; // A word said in the source language or in Russian, the last fallback,
+    // is named once per word, also before core runs.
+
+    if (candidate === sourceLanguage && !chain(locale).includes(candidate) || candidate === 'ru' && isFallback(candidate, order)) warnWord(owner, key, locale, candidate);
+    if (isFallback(candidate, order) && word !== '') warnFallback(chain(locale), owner, key, candidate);
 
     if (typeof word === 'object') {
       let form = 'other';
@@ -13587,7 +13801,7 @@ function pageWord(dictionary, key, node, {
 }
 /**
  * The word a product registered (SF.language.register, or a product pack)
- * under `key` for the node's language, its base language or English; the
+ * under `key` for the node's language, its base language, English or Russian; the
  * words a component ships are not read. Undefined when none is registered.
  * A removed word key kept as a dated alias reads this: the old phrase is
  * said only while a product still writes the old key.
@@ -17051,7 +17265,7 @@ __webpack_require__.r(__webpack_exports__);
 // core.runtime.json). A set's release says the lowest version it needs, and
 // the index lookup keeps the releases this Core satisfies. Moved by hand with
 // the passport; tests/component-set-loader.contract.test.mjs holds them equal.
-const CORE_RUNTIME = '1.76.0';
+const CORE_RUNTIME = '1.77.0';
 const SET_NAME = /^[a-z][a-z0-9-]*$/u;
 const SET_INDEX_FORMAT = 'simai.framework.set-index';
 const SET_INDEX_URL = 'https://cdn.jsdelivr.net/npm/@simai-studio/sets@1/index.json';
@@ -34296,7 +34510,7 @@ __webpack_require__.r(__webpack_exports__);
 (module) {
 
 "use strict";
-module.exports = /*#__PURE__*/JSON.parse('{"schema":"simai.language-registry","schema_version":1,"$comment":"The SIMAI language registry (localization standard §3, decision L4: kept in the Framework, products read it with the Framework). order is the switcher order, priority the translation order (null: ru is the language of writing). The registry declares that a language exists; a product publishes it (§4). Arabic ar added 11th by owner decision C278 (2026-11-17); languages of CIS countries other than Russian are not in the registry. pack: how the Framework\'s interface words reach a page in that language - built-in (English, inside every bundle) or shipped (a language file core/lang/<code>.js and its parts core/lang/<code>/<family>.json, listed in core/lang/index.json, owner decisions C282 and C278). The pack\'s code is the locale in lower case (pt-br, zh-hans). aliases: the page languages that take this language\'s pack, matched without regard to case (lang=\\"zh-CN\\" or \\"zh\\" speaks zh-hans, lang=\\"pt\\" speaks pt-br); a page language with a region the registry does not name takes its base language\'s (zh-TW -> zh -> zh-hans, pt-PT -> pt -> pt-br). Written into core/lang/index.json by scripts/build-language-packs.mjs.","languages":[{"locale":"en","slug":"en","name":"English","direction":"ltr","order":1,"priority":1,"plural":"intl","aliases":[],"pack":"built-in"},{"locale":"ru","slug":"ru","name":"Русский","direction":"ltr","order":2,"priority":null,"plural":"intl","aliases":[],"pack":"shipped"},{"locale":"zh-Hans","slug":"zh-hans","name":"简体中文","direction":"ltr","order":3,"priority":2,"plural":"intl","aliases":["zh","zh-CN","zh-SG"],"pack":"shipped"},{"locale":"es","slug":"es","name":"Español","direction":"ltr","order":4,"priority":3,"plural":"intl","aliases":[],"pack":"shipped"},{"locale":"pt-BR","slug":"pt-br","name":"Português (Brasil)","direction":"ltr","order":5,"priority":4,"plural":"intl","aliases":["pt"],"pack":"shipped"},{"locale":"de","slug":"de","name":"Deutsch","direction":"ltr","order":6,"priority":6,"plural":"intl","aliases":[],"pack":"shipped"},{"locale":"fr","slug":"fr","name":"Français","direction":"ltr","order":7,"priority":7,"plural":"intl","aliases":[],"pack":"shipped"},{"locale":"it","slug":"it","name":"Italiano","direction":"ltr","order":8,"priority":8,"plural":"intl","aliases":[],"pack":"shipped"},{"locale":"ja","slug":"ja","name":"日本語","direction":"ltr","order":9,"priority":5,"plural":"intl","aliases":[],"pack":"shipped"},{"locale":"ko","slug":"ko","name":"한국어","direction":"ltr","order":10,"priority":9,"plural":"intl","aliases":[],"pack":"shipped"},{"locale":"ar","slug":"ar","name":"العربية","direction":"rtl","order":11,"priority":10,"plural":"intl","aliases":[],"pack":"shipped"}]}');
+module.exports = /*#__PURE__*/JSON.parse('{"$schema":"./language-registry.v1.schema.json","schema":"simai.language-registry","schema_version":1,"$comment":"The SIMAI language registry (localization standard §3, decision L4: kept in the Framework, products read it with the Framework). order is the switcher order, priority the translation order (null: ru is the language of writing). The registry declares that a language exists; a product publishes it (§4). Arabic ar added 11th by owner decision C278 (2026-11-17); languages of CIS countries other than Russian are not in the registry. pack: how the Framework\'s interface words reach a page in that language - built-in (English, inside every bundle) or shipped (a language file core/lang/<code>.js and its parts core/lang/<code>/<family>.json, listed in core/lang/index.json, owner decisions C282 and C278). The pack\'s code is the locale in lower case (pt-br, zh-hans). aliases: the page languages that take this language\'s pack, matched without regard to case (lang=\\"zh-CN\\" or \\"zh\\" speaks zh-hans, lang=\\"pt\\" speaks pt-br); a page language with a region the registry does not name takes its base language\'s (zh-TW -> zh -> zh-hans, pt-PT -> pt -> pt-br). Written into core/lang/index.json by scripts/build-language-packs.mjs.","languages":[{"locale":"en","slug":"en","name":"English","direction":"ltr","order":1,"priority":1,"plural":"intl","aliases":[],"pack":"built-in"},{"locale":"ru","slug":"ru","name":"Русский","direction":"ltr","order":2,"priority":null,"plural":"intl","aliases":[],"pack":"shipped"},{"locale":"zh-Hans","slug":"zh-hans","name":"简体中文","direction":"ltr","order":3,"priority":2,"plural":"intl","aliases":["zh","zh-CN","zh-SG"],"pack":"shipped"},{"locale":"es","slug":"es","name":"Español","direction":"ltr","order":4,"priority":3,"plural":"intl","aliases":[],"pack":"shipped"},{"locale":"pt-BR","slug":"pt-br","name":"Português (Brasil)","direction":"ltr","order":5,"priority":4,"plural":"intl","aliases":["pt"],"pack":"shipped"},{"locale":"de","slug":"de","name":"Deutsch","direction":"ltr","order":6,"priority":6,"plural":"intl","aliases":[],"pack":"shipped"},{"locale":"fr","slug":"fr","name":"Français","direction":"ltr","order":7,"priority":7,"plural":"intl","aliases":[],"pack":"shipped"},{"locale":"it","slug":"it","name":"Italiano","direction":"ltr","order":8,"priority":8,"plural":"intl","aliases":[],"pack":"shipped"},{"locale":"ja","slug":"ja","name":"日本語","direction":"ltr","order":9,"priority":5,"plural":"intl","aliases":[],"pack":"shipped"},{"locale":"ko","slug":"ko","name":"한국어","direction":"ltr","order":10,"priority":9,"plural":"intl","aliases":[],"pack":"shipped"},{"locale":"ar","slug":"ar","name":"العربية","direction":"rtl","order":11,"priority":10,"plural":"intl","aliases":[],"pack":"shipped"}]}');
 
 /***/ },
 

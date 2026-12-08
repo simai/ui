@@ -905,7 +905,10 @@ __webpack_require__.r(__webpack_exports__);
 //   3. the word the component ships for that language;
 //   4. the same two again for the language without its region (`pt-BR` → `pt`);
 //   5. the same two again for English;
-//   6. the key itself, which is a visible defect rather than a blank.
+//   6. the same two again for Russian, the language the content is written
+//      in (SIMAI localization standard 1.0 §8: requested, without region,
+//      en, ru), so a word a product registered only in Russian is still said;
+//   7. the key itself, which is a visible defect rather than a blank.
 //
 // Registering is additive and reversible, and it does not require the
 // Framework to know the language exists.
@@ -1054,26 +1057,41 @@ function packOf(code) {
 function aliasOf(code) {
   const named = packOf(code);
   return named !== code ? named : null;
-}
-/**
- * The languages to try, most specific first, English last: the language, the
- * pack it is an alias of, the language without its region and that one's
- * pack. zh-CN: zh-cn, zh-hans, zh, en; zh-TW: zh-tw, zh, zh-hans, en; pt-PT:
- * pt-pt, pt, pt-br, en. Until 2026-11-18 a zh-CN or pt page found no pack and
- * spoke English.
- */
+} // The fallback languages after the page's own, in order (SIMAI localization
+// standard 1.0 §2 and §8): English, which more readers understand, then
+// Russian, the language SIMAI content is written in. Until 2026-12-04 the
+// chain stopped at English.
 
+
+const FALLBACKS = Object.freeze(['en', 'ru']);
+/**
+ * The languages to try, most specific first, then the fallbacks: the
+ * language, the pack it is an alias of, the language without its region and
+ * that one's pack, English, Russian. zh-CN: zh-cn, zh-hans, zh, en, ru;
+ * zh-TW: zh-tw, zh, zh-hans, en, ru; pt-PT: pt-pt, pt, pt-br, en, ru; ru-RU:
+ * ru-ru, ru, en. Until 2026-11-18 a zh-CN or pt page found no pack and spoke
+ * English.
+ */
 
 const chain = language => {
   const wanted = normalise(language);
   const base = wanted.split('-')[0];
   const order = [];
 
-  for (const candidate of [wanted, packOf(wanted), base, packOf(base), 'en']) {
+  for (const candidate of [wanted, packOf(wanted), base, packOf(base), ...FALLBACKS]) {
     if (candidate && !order.includes(candidate)) order.push(candidate);
   }
 
   return order;
+}; // Whether `candidate` is a fallback for a page in `order[0]`'s language: a
+// word found there is said for want of one in the page's own language.
+
+
+const isFallback = (candidate, order) => {
+  if (!FALLBACKS.includes(candidate)) return false;
+  const own = order[0] ?? '';
+  const base = own.split('-')[0];
+  return candidate !== own && candidate !== base && candidate !== packOf(own) && candidate !== packOf(base);
 };
 /** Which component a node belongs to, for words registered against one. */
 
@@ -1258,14 +1276,14 @@ function localeText(dictionary, key, locale, component) {
     if (added !== undefined && dictionary?.[candidate]?.[key] !== undefined && successorWord(component, candidate, key)) added = undefined;
 
     if (added !== undefined) {
-      if (candidate === 'en' && added !== '') warnFallback(order, component, key);
+      if (isFallback(candidate, order) && added !== '') warnFallback(order, component, key, candidate);
       return added;
     }
 
     const shipped = dictionary?.[candidate]?.[key];
 
     if (shipped !== undefined) {
-      if (candidate === 'en' && shipped !== '') warnFallback(order, component, key);
+      if (isFallback(candidate, order) && shipped !== '') warnFallback(order, component, key, candidate);
       return shipped;
     }
   }
@@ -1279,7 +1297,7 @@ function localeText(dictionary, key, locale, component) {
 // and the language files' coverage is scripts/language-coverage.mjs. Kept on
 // the shared global, because every bundle carries this module.
 
-function warnFallback(order, owner, key) {
+function warnFallback(order, owner, key, said = 'en') {
   const wanted = packOf(String(order[0] || '').split('-')[0]); // While its pack is on its way the English is a moment, not a gap (the
   // registry name's pack too: zh-hans for a zh-CN page). Before core runs
   // nothing can be on its way yet: the word is asked again when the pack core
@@ -1287,14 +1305,14 @@ function warnFallback(order, owner, key) {
   // example frames reported sf-pagination "of-pages", which the ru pack holds,
   // on loads where the bundle ran before core).
 
-  if (!wanted || wanted === 'en' || typeof PACKS.request !== 'function' || order.some(code => code !== 'en' && PACKS.pending.has(code))) return;
+  if (!wanted || wanted === said || typeof PACKS.request !== 'function' || order.some(code => code !== 'en' && PACKS.pending.has(code))) return;
   const root = globalThis;
   if (!(root.__sfMissingWords instanceof Map)) root.__sfMissingWords = new Map();
   const seen = root.__sfMissingWords;
 
   if (!seen.has(wanted)) {
     seen.set(wanted, new Set());
-    root.console?.warn?.(`[SIMAI Framework] "${wanted}": words missing, said in English (first: ${owner || 'component'} "${key}"); SF.language.missing('${wanted}') lists them`);
+    root.console?.warn?.(`[SIMAI Framework] "${wanted}": words missing, said in ${said === 'ru' ? 'Russian' : 'English'} (first: ${owner || 'component'} "${key}"); SF.language.missing('${wanted}') lists them`);
   }
 
   seen.get(wanted).add(`${owner || 'component'}|${key}`);
@@ -1379,9 +1397,11 @@ function pageWord(dictionary, key, node, {
     }
 
     const word = added !== undefined ? added : dictionary?.[candidate]?.[key];
-    if (word === undefined || word === null) continue;
-    if (candidate === sourceLanguage && !chain(locale).includes(candidate)) warnWord(owner, key, locale, candidate);
-    if (candidate === 'en' && word !== '') warnFallback(chain(locale), owner, key);
+    if (word === undefined || word === null) continue; // A word said in the source language or in Russian, the last fallback,
+    // is named once per word, also before core runs.
+
+    if (candidate === sourceLanguage && !chain(locale).includes(candidate) || candidate === 'ru' && isFallback(candidate, order)) warnWord(owner, key, locale, candidate);
+    if (isFallback(candidate, order) && word !== '') warnFallback(chain(locale), owner, key, candidate);
 
     if (typeof word === 'object') {
       let form = 'other';
@@ -1407,7 +1427,7 @@ function pageWord(dictionary, key, node, {
 }
 /**
  * The word a product registered (SF.language.register, or a product pack)
- * under `key` for the node's language, its base language or English; the
+ * under `key` for the node's language, its base language, English or Russian; the
  * words a component ships are not read. Undefined when none is registered.
  * A removed word key kept as a dated alias reads this: the old phrase is
  * said only while a product still writes the old key.
