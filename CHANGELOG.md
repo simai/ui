@@ -8,6 +8,14 @@
 
 ### Добавлено
 
+- Pair GB28 (group build 28, ui-source integration/gb28 over the pair GB27 source ff9e7e1b5; built with ui-builder 58fc730).
+- Early port (`core.runtime` 1.79.0): a `data-sf-port` island can carry the host's description (`"describe": {…}` printed, or `"describe": "intent"` asked once); the island's early call is sent with `sequence` 1 (was 0; change journal `behaviour-early-port-first-call-sequence-1`); an empty `query.filters` matches printed as `[]` or `{}`. Region navigation: `slotHost` takes the page's parts outside the region root.
+- Larena items: the theme default is drawn on the first paint (component.theme 1.3.3, core.styles 1.29.0), sf-drawer 1.22.6 focus trap, sf-tree 2.6.0, sf-tree-item 1.4.0, sf-input-color 1.20.5.
+- Composition contract edition 1.2 (additive): pointer and node in reports, media hand-off, truncation codes, superseded extensions; structured content conformance suite 3.2.0; document export pointers. sf-editor-inline 1.13.4 follows the hash, nothing to see.
+- sf-tabs 1.7.1 / component.tabs 1.6.1: the scroll row draws no scrollbar band, a selection the page writes is kept in view. sf-resizer 1.5.3: a drag holds its pointer. sf-form 1.18.0: the footer slot.
+- Language switcher variant 2 (localization standard 1.0 §6): sf-language 1.10.1, sf-menu-context 1.29.1; a language row with an address is a link.
+- Known defect (R1 of the acceptance of feat/gb28-larena-block): after a first page without a head, SF.RegionNavigation does not move the focus to the head's h1 when the head's sheet arrives late; the fix comes with the next pair. Evidence: ui-control control/evidence/2026-12-08-gb28-larena-block-accept/README.md.
+
 - Pair GB27 (group build 27, ui-source integration/gb27 over the pair GB26 source b11f57eed; built with ui-builder 58fc730).
 - Header icon buttons at step 1/2 (owner decision C461, amending C205 (2)): the close and «Назад» of sf-drawer 1.22.3 and the end buttons of sf-modal 1.11.6 / component.modal 1.9.3 are 32 with a 20 icon on a desktop at normal density, 28 with 16 in compact and on a phone; head buttons of a page or a set are written `size="1/2"` (sf-list-description 1.4.2 moves its docs example).
 - Port editions `simai.dataview-port` 1.17.0 and `simai.property-view-port` 1.23.0: the reason of a change on confirmed writes and saves, a confirmation of record.delete, history events with their reason, `picture` / `picture_src` on record.open, `maxSize` and `defaultCurrency` on the file and money field schemas. Both are additive.
