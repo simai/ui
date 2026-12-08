@@ -132,7 +132,7 @@
       ],
       "kind": "object",
       "loaded_by": "core-loader",
-      "summary": "The runtime loader: loads what a page uses, components and utilities, on demand, and the theme. ensure(tags, {timeout, press}) asks for elements and settles with {ready, missing, failed}, never rejecting (failed: the missing tags whose script could not be loaded; such a tag settles the wait at once); press: true is a wait a person's press started: 30 s by default, and not given up while a load is on its way; settled(tag) is a promise of \"defined\" or \"failed\" (the Loader could not load the element's script), waiting without asking; the window event sf-loader-module-failed, detail {rule, tags, package}, says once per rule that its script failed; watch(root) marks a box an element renders into as a portal the Loader reads as the page (unwatch unmarks it). Once a theme is set (setTheme, changeTheme), SF.Loader.theme and SF.Loader.themePreference read it. checkTheme() applies the saved or the system theme again (a page that swaps its document calls it). ComponentRegistry holds the classes of the scripted components by name (ComponentRegistry.Modal).",
+      "summary": "The runtime loader: loads what a page uses, components and utilities, on demand, and the theme. ensure(tags, {timeout, press}) asks for elements and settles with {ready, missing, failed}, never rejecting (failed: the missing tags whose script could not be loaded; such a tag settles the wait at once); press: true is a wait a person's press started: 30 s by default, and not given up while a load is on its way; settled(tag) is a promise of \"defined\" or \"failed\" (the Loader could not load the element's script), waiting without asking; the window event sf-loader-module-failed, detail {rule, tags, package}, says once per rule that its script failed; watch(root) marks a box an element renders into as a portal the Loader reads as the page (unwatch unmarks it). Once a theme is set (setTheme, changeTheme), SF.Loader.theme and SF.Loader.themePreference read it. checkTheme() applies the saved theme again, else the site's default (SF_BOOT_CONFIG.themeDefault: light, dark or system; any other value is system), else the system theme (a page that swaps its document calls it); with a default other than system, setTheme('system') saves sf-theme=system so the visitor's choice outlives the page. ComponentRegistry holds the classes of the scripted components by name (ComponentRegistry.Modal).",
       "members": [
         "ready",
         "ensure",
@@ -223,7 +223,7 @@
       "doc": "guide/layouts/building/region-navigation",
       "kind": "object",
       "loaded_by": "core",
-      "summary": "Moves between pages by swapping the content region, not the page (simai.interface-fragment).",
+      "summary": "Moves between pages by swapping the content region, not the page (simai.interface-fragment). enable({slotHost}) names an element outside the region root that takes the page's own parts: a top-level element of the region html marked data-sf-region-slot and naming a slot is appended to it instead of the root, and the marked elements of the page before are removed from it; nothing unmarked is touched. docs/developer/region-navigation.md.",
       "members": [
         "enable",
         "disable",
@@ -763,7 +763,7 @@
       "doc": "guide/smart-components/data",
       "kind": "object",
       "loaded_by": "core",
-      "summary": "Ports declared on elements (a <script type=\"application/json\" data-sf-port> island: port, version, url, capabilities, first {intent, payload}): Core sends the first call when it runs, before any component's code, and hands the element the port with connect-port when it is defined; the port's first matching call takes that answer (one request). register(id, adapter) is the page's port registry for an island without a url; start and take are the adoption contract for a product's own adapter (one early answer per port, taken once, matched by port, version, intent and canonical payload, younger than 10 s). docs/developer/early-port.md.",
+      "summary": "Ports declared on elements (a <script type=\"application/json\" data-sf-port> island: port, version, url, capabilities, first {intent, payload}, describe): Core sends the first call when it runs, before any component's code, and hands the element the port with connect-port when it is defined; the port's first matching call takes that answer (one request). describe in the island gives the port its describe(): an object is returned as printed, \"intent\" asks the host once with the intent describe and keeps the answer's data. register(id, adapter) is the page's port registry for an island without a url; start and take are the adoption contract for a product's own adapter (one early answer per port, taken once, matched by port, version, intent and canonical payload, younger than 10 s). docs/developer/early-port.md.",
       "members": [
         "start",
         "take",

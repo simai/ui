@@ -1999,6 +1999,15 @@ var __webpack_async_dependencies__ = __webpack_handle_async_dependencies__([_cor
 // the browser under sf-pref:sf-language/<name>); reading it back before the
 // first paint is the site's (docs.md).
 //
+//   <sf-language published="en ru ar" href="/{slug}/{path}"></sf-language>
+//
+// is the switcher of the SIMAI localization standard §6 (1.10.0): the site's
+// published languages in the registry's order and under the registry's names
+// (SF.locales, core), each row of the menu a real link to this page in that
+// language -- the language's segment swapped, the rest of the path, the query
+// and the hash kept -- with hreflang, and aria-current="page" on the one the
+// page is in. The trigger is the same (C142).
+//
 // It composes the Framework's parts and draws nothing of its own: the switch
 // is sf-segmented on its track, the trigger sf-button with
 // the Material Symbols «translate» glyph, the current code and expand_more, the list sf-menu-context with its
@@ -2114,7 +2123,12 @@ class SfLanguage extends (0,_helpers_form_field__WEBPACK_IMPORTED_MODULE_8__.For
     this._query = ''; // The switch's arrows move the focus only (C142 (4)): taken here, in
     // the capture phase, before sf-segmented's own keys choose.
 
-    this.addEventListener('keydown', event => this.onTrackKeys(event), true);
+    this.addEventListener('keydown', event => this.onTrackKeys(event), true); // A link row of the menu (1.10.0) is pressed: noted here, before the
+    // menu says its select, so the choice can answer for where the press
+    // goes; a press that opens the link aside never reaches the menu.
+
+    this._rowPress = null;
+    this.addEventListener('click', event => this.onRowPress(event), true);
   }
 
   connectedCallback() {
@@ -2130,8 +2144,22 @@ class SfLanguage extends (0,_helpers_form_field__WEBPACK_IMPORTED_MODULE_8__.For
   get languageList() {
     return (0,_js_languages__WEBPACK_IMPORTED_MODULE_10__.normalizeLanguages)(this.languages, this.items, this.href, {
       missing: this.missing,
-      home: this.home
+      home: this.home,
+      published: this.published,
+      // The registry is core's (SF.locales, localization standard §3, L4):
+      // one copy on the shared global, never one per bundle.
+      registry: globalThis.SF?.locales?.list?.() ?? null,
+      location: this.ownerDocument?.defaultView?.location ?? null
     });
+  } // The page's address the link rows were last drawn for: an address
+  // pattern with {path} keeps the page's path, query and hash, and the hash
+  // (or a router's path) may change while the page stays.
+
+
+  get pageAddress() {
+    if (!String(this.href ?? '').includes('{path}')) return '';
+    const location = this.ownerDocument?.defaultView?.location;
+    return location ? `${location.pathname}${location.search}${location.hash}` : '';
   } // The language shown as chosen: the value when it is one of the list, else
   // the page's language, else the first.
 
@@ -2323,7 +2351,44 @@ class SfLanguage extends (0,_helpers_form_field__WEBPACK_IMPORTED_MODULE_8__.For
   onMenuSelect(event) {
     event.stopPropagation();
     const id = event.detail?.id;
-    if (id) this.choose(id, 'press');
+    const press = this._rowPress;
+    this._rowPress = null;
+    if (!id) return;
+
+    if (!press) {
+      this.choose(id, 'press');
+      return;
+    } // A link row (1.10.0), pressed plainly: the choice is the same request
+    // (change, cancellable) and the element goes to the language's address
+    // itself. The press is not left to the anchor: the menu closes and its
+    // rows are drawn again (a search's rows go back to the whole list)
+    // before the browser would follow it, and the anchor pressed would by
+    // then hold another language's address. Refused -- cancelled, disabled,
+    // or the language the page is in -- the press goes nowhere.
+
+
+    press.event.preventDefault();
+    this.choose(id, 'press');
+  } // A press on a link row of the menu, before the menu hears it. With a
+  // modifier key the browser opens the link aside (a new tab, a window, a
+  // download): the press stays the anchor's alone -- the menu does not hear
+  // it, so it stays open with its rows as they are, and this page sends no
+  // change and keeps its language.
+
+
+  onRowPress(event) {
+    this._rowPress = null;
+    const row = event.target?.closest?.('a.sf-context-menu-item[href]');
+    if (!row || !this.menu?.contains(row)) return;
+
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
+      event.stopPropagation();
+      return;
+    }
+
+    this._rowPress = {
+      event
+    };
   }
 
   get menu() {
@@ -2372,8 +2437,10 @@ class SfLanguage extends (0,_helpers_form_field__WEBPACK_IMPORTED_MODULE_8__.For
     const menu = this.menu;
     const host = this.triggerButton;
     if (!menu || !host || this.disabled) return;
-    const anchor = host.querySelector('button') ?? host;
-    const reset = Boolean(this._query);
+    const anchor = host.querySelector('button') ?? host; // The link rows keep the page's path, query and hash: drawn again when
+    // the page's address has moved since (a hash, a router).
+
+    const reset = Boolean(this._query) || this._drawnFor !== this.pageAddress;
 
     if (reset) {
       this._query = '';
@@ -2405,7 +2472,7 @@ class SfLanguage extends (0,_helpers_form_field__WEBPACK_IMPORTED_MODULE_8__.For
 
   revealChosen(menu, focus) {
     if (!menu.isOpen) return;
-    const row = menu.querySelector('[role="menuitemradio"][aria-checked="true"]');
+    const row = menu.querySelector('[role="menuitemradio"][aria-checked="true"], a[role="menuitem"][aria-current="page"]');
     if (!row) return;
     if (focus && (this.look === 'menu' || this._sheet)) row.focus({
       preventScroll: true
@@ -2506,7 +2573,8 @@ class SfLanguage extends (0,_helpers_form_field__WEBPACK_IMPORTED_MODULE_8__.For
     return (0,_js_languages__WEBPACK_IMPORTED_MODULE_10__.languageRows)(list, current, {
       page: (0,_core_js_page_language__WEBPACK_IMPORTED_MODULE_3__.pageLocale)(this),
       query,
-      missing: this.sfWord('missing')
+      missing: this.sfWord('missing'),
+      links: true
     });
   } // The field look's options (sf-dropdown): the name in itself, the code as
   // the value.
@@ -2531,6 +2599,7 @@ class SfLanguage extends (0,_helpers_form_field__WEBPACK_IMPORTED_MODULE_8__.For
     const size = _js_languages__WEBPACK_IMPORTED_MODULE_10__.SIZES.includes(this.size) ? this.size : '1';
     this.sfHostState('data-look', look);
     this._shownLook = look;
+    this._drawnFor = this.pageAddress;
     const label = this.label;
     return this.createTemplateContext({ ...this.getPropsContext(),
       component: this,
@@ -2645,11 +2714,15 @@ SfLanguage.menuEntry = function menuEntry({
   missing = '',
   home = '',
   href = '',
+  published = '',
   searchFrom = 8
 } = {}) {
   const list = (0,_js_languages__WEBPACK_IMPORTED_MODULE_10__.normalizeLanguages)(languages, items, href, {
     missing,
-    home
+    home,
+    published,
+    registry: globalThis.SF?.locales?.list?.() ?? null,
+    location: globalThis.location ?? null
   });
   const doc = globalThis.document?.documentElement;
   const pageCode = page || doc?.getAttribute('lang') || 'en'; // The page language's words: English built in, any other the words its
@@ -2723,9 +2796,12 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   nativeName: () => (/* binding */ nativeName),
 /* harmony export */   normalizeLanguages: () => (/* binding */ normalizeLanguages),
 /* harmony export */   pageName: () => (/* binding */ pageName),
+/* harmony export */   pageRest: () => (/* binding */ pageRest),
+/* harmony export */   publishedLanguages: () => (/* binding */ publishedLanguages),
 /* harmony export */   searchWords: () => (/* binding */ searchWords),
 /* harmony export */   shortLabel: () => (/* binding */ shortLabel),
 /* harmony export */   shortLabelIn: () => (/* binding */ shortLabelIn),
+/* harmony export */   slugOf: () => (/* binding */ slugOf),
 /* harmony export */   useNames: () => (/* binding */ useNames)
 /* harmony export */ });
 /* harmony import */ var _core_js_page_language_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("43090d1c8307");
@@ -3022,21 +3098,127 @@ function shortLabelIn(code, list) {
 
   return shortLabel(code);
 }
+
+const lower = value => String(value ?? '').trim().replace(/_/gu, '-').toLowerCase();
+
+const codesOf = value => (Array.isArray(value) ? value : text(value).split(/[\s,;]+/u)).map(lower).filter(Boolean);
+
+const recordNames = record => [record?.locale, record?.slug, ...(record?.aliases ?? [])].map(lower).filter(Boolean); // The registry's records (SF.locales.list(): localization standard §3) as a
+// list, in switcher order; [] when the page's core publishes none.
+
+
+const recordsOf = registry => Array.isArray(registry) ? registry.slice().sort((a, b) => (a?.order ?? 0) - (b?.order ?? 0)) : [];
+/**
+ * The published languages of a site (localization standard §6): of the codes
+ * written in `published` («en ru», a locale, a slug or an alias each), the
+ * ones the registry holds, in the registry's order, each named by the
+ * registry in itself, with its slug and its direction. A code the registry
+ * does not hold is left out: the registry says which languages exist (owner
+ * decision C278). null when nothing is written; without a registry (a core
+ * that publishes none) the codes as written, named as languages are.
+ */
+
+
+function publishedLanguages(published, registry) {
+  const codes = codesOf(published);
+  if (!codes.length) return null;
+  const records = recordsOf(registry);
+  if (!records.length) return codes;
+  return records.filter(record => recordNames(record).some(name => codes.includes(name))).map(record => ({
+    code: record.locale,
+    label: record.name,
+    native: record.name,
+    slug: record.slug,
+    dir: record.direction
+  }));
+}
+/** The address segment of a language: the registry's slug (zh-Hans: zh-hans), else the code in lower case. */
+
+function slugOf(code, registry) {
+  const wanted = lower(code);
+  const record = recordsOf(registry).find(one => lower(one?.locale) === wanted) ?? recordsOf(registry).find(one => recordNames(one).includes(wanted));
+  return text(record?.slug) || wanted;
+}
+const ESCAPE = /[.*+?^${}()|[\]\\]/gu;
+const NOWHERE = Object.freeze({
+  path: '',
+  search: '',
+  hash: ''
+});
+/**
+ * What an address pattern with {path} keeps of the page's address
+ * (localization standard §6: the switcher swaps the language's segment and
+ * keeps the rest): {path, search, hash}. The pattern says where the language
+ * stands («/{slug}/{path}»: the first segment); the page's path is read
+ * against it, and what stands in {path}'s place is the rest. Nothing is kept
+ * -- the language's own main page -- when the pattern has no {path}, the
+ * page's path does not fit it, or the segment in the language's place is no
+ * language `known` (slugs and codes, lower case) names.
+ */
+
+function pageRest(pattern, location, known = []) {
+  const [before, ...after] = text(pattern).split('{path}');
+  if (!after.length || !location) return NOWHERE;
+  const shape = before.replace(/^[a-z][a-z0-9+.-]*:\/\/[^/]*/iu, '').replace(/^\/\/[^/]*/u, '').split(/\{(?:slug|code|lang)\}/u).map(piece => piece.replace(ESCAPE, '\\$&')).join('([^/]+)');
+  const found = new RegExp(`^${shape}(.*)$`, 'u').exec(String(location.pathname ?? ''));
+  if (!found) return NOWHERE;
+  const names = new Set(known.map(lower));
+  let decoded = found.slice(1, -1);
+
+  try {
+    decoded = decoded.map(segment => decodeURIComponent(segment));
+  } catch {
+    return NOWHERE;
+  }
+
+  if (!decoded.every(segment => names.has(lower(segment)))) return NOWHERE;
+  return {
+    path: found[found.length - 1],
+    search: String(location.search ?? ''),
+    hash: String(location.hash ?? '')
+  };
+} // A pattern's address for a language: {code} (and its older name {lang}) the
+// BCP 47 code, {slug} the address segment, {path} the rest of the page's
+// path, with the page's query and hash after it. Each word is put in by a
+// function, in one pass over the pattern (1.10.1): a value is written as it
+// is -- a «$» in the page's path is a «$», not a replacement pattern ($$, $&,
+// $`, $') -- and a value that itself holds a word ({path} in a path) is not
+// read again.
+
+function addressOf(pattern, code, slug, rest) {
+  if (!pattern) return '';
+  const words = {
+    code,
+    lang: code,
+    slug,
+    path: rest.path
+  };
+  const address = pattern.replace(/\{(code|lang|slug|path)\}/gu, (word, name) => words[name]);
+  return pattern.includes('{path}') ? `${address}${rest.search}${rest.hash}` : address;
+}
 /**
  * The languages as given: codes in a string («ru en de», commas allowed), or a
- * list of codes or of {code, label, short, href, missing}. `href` (a pattern
- * with {code}) gives each language without its own href one. A language this
- * page has no translation for -- written in `missing` («de fr») or an item's
- * missing: true -- stays in the list (C142 (6)); its address is `home` (a
- * pattern with {code}) when given, the site's main page in that language.
- * Unknown codes and repeats are left out.
+ * list of codes or of {code, label, short, href, missing}. `published` («en
+ * ru») takes the place of the codes: the site's published languages, in the
+ * registry's order and under the registry's names (publishedLanguages;
+ * localization standard §6). `href` (a pattern with {code}, {slug} and
+ * {path}) gives each language without its own href one; with {path} it keeps
+ * the rest of `location`'s path, its query and its hash (pageRest). A
+ * language this page has no translation for -- written in `missing` («de
+ * fr») or an item's missing: true -- stays in the list (C142 (6)); its
+ * address is `home` (a pattern with {code} or {slug}) when given, the site's
+ * main page in that language. Unknown codes and repeats are left out.
  */
+
 
 function normalizeLanguages(languages, items, href = '', {
   missing = '',
-  home = ''
+  home = '',
+  published = '',
+  registry = null,
+  location = null
 } = {}) {
-  const source = Array.isArray(items) && items.length ? items : Array.isArray(languages) ? languages : text(languages).split(/[\s,;]+/u);
+  const source = Array.isArray(items) && items.length ? items : publishedLanguages(published, registry) ?? (Array.isArray(languages) ? languages : text(languages).split(/[\s,;]+/u));
   const pattern = text(href);
   const homePattern = text(home);
   const absent = new Set(text(missing).split(/[\s,;]+/u).map(one => canonicalCode(one).toLowerCase()).filter(Boolean));
@@ -3055,19 +3237,26 @@ function normalizeLanguages(languages, items, href = '', {
   }
 
   const codes = given.map(([code]) => code);
+  const slugs = new Map(given.map(([code, one]) => [code, text(one.slug) || slugOf(code, registry)])); // The language's place in the page's address is read against every name a
+  // language has here: the list's slugs and codes and the registry's.
+
+  const known = [...codes, ...slugs.values(), ...recordsOf(registry).flatMap(recordNames)];
+  const rest = pageRest(pattern, location, known);
   return given.map(([code, one]) => {
     const own = nativeName(code);
+    const slug = slugs.get(code);
     const untranslated = one.missing === true || absent.has(code.toLowerCase());
-    const address = untranslated && homePattern ? homePattern.replace(/\{(code|lang)\}/gu, code) : text(one.href) || (pattern ? pattern.replace(/\{(code|lang)\}/gu, code) : '');
+    const address = untranslated && homePattern ? addressOf(homePattern, code, slug, NOWHERE) : text(one.href) || addressOf(pattern, code, slug, rest);
     return {
       code,
+      slug,
       label: text(one.label) || own,
-      native: own,
+      native: text(one.native) || own,
       english: englishName(code),
       short: text(one.short) || shortLabelIn(code, codes),
       href: address,
       missing: untranslated,
-      dir: dirOf(code)
+      dir: one.dir === 'rtl' || one.dir === 'ltr' ? one.dir : dirOf(code)
     };
   });
 } // What a search compares: lower case in the root locale, without accents
@@ -3144,14 +3333,18 @@ function matchLanguage(list, value) {
  * a language this page has no translation of, the line `missing` (C142 (6));
  * the radio mark on the chosen one; each row in its own language. A query
  * keeps the rows whose words it begins (research LG-8). `prefix` goes before
- * each row's id (an app menu's «language:»).
+ * each row's id (an app menu's «language:»). With `links`, a language with an
+ * address is a link row (1.10.0, localization standard §6): its href, and
+ * hreflang, the language the address is in; sf-menu-context draws it as an
+ * anchor and says aria-current="page" on the chosen one.
  */
 
 function languageRows(list, current, {
   page = 'en',
   query = '',
   missing = '',
-  prefix = ''
+  prefix = '',
+  links = false
 } = {}) {
   const same = (a, b) => String(a).toLocaleLowerCase() === String(b).toLocaleLowerCase();
 
@@ -3164,7 +3357,11 @@ function languageRows(list, current, {
       caption: language.missing && missing ? missing : undefined,
       kind: 'radio',
       checked: language.code === current?.code,
-      lang: language.code
+      lang: language.code,
+      ...(links && language.href ? {
+        href: language.href,
+        hreflang: language.code
+      } : {})
     };
   });
 }
@@ -3453,7 +3650,7 @@ const files = { en: { runtime: _en_json__WEBPACK_IMPORTED_MODULE_0__.runtime } }
 /***/ "11b7e7a66992"
 (module) {
 
-module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.language","tag":"sf-language","version":"1.9.0","kind":"leaf","settings":{"languages":{"type":"string","default":""},"items":{"type":"list","schema":{"items":{"type":"object","properties":{"code":{"type":"string"},"label":{"type":"string"},"short":{"type":"string"},"href":{"type":"string"},"missing":{"type":"boolean"}},"required":["code"]}},"default":[]},"href":{"type":"string","default":""},"missing":{"type":"string","default":""},"home":{"type":"string","default":""},"mode":{"type":"enum","values":["auto","inline","menu","search","field"],"default":"auto"},"inline-max":{"type":"number","integer":true,"min":1,"default":1},"search-from":{"type":"number","integer":true,"min":2,"default":8},"labels":{"type":"enum","values":["name","code"],"default":"name"},"size":{"type":"enum","values":["1/3","1/2","1","2","3"],"default":"1"},"trigger":{"type":"enum","values":["code","icon","name"],"default":"code"},"shrink":{"type":"enum","values":["none","code"],"default":"none"},"apply":{"type":"enum","values":["page","none"],"default":"page"},"remember":{"type":"string","default":""},"label":{"type":"string","default-from":"runtime.label"},"name":{"type":"string","default":""},"disabled":{"type":"boolean","default":false}},"values":{"value":{"type":"string","default":""},"look":{"type":"enum","values":["none","inline","menu","search","field"]}},"events":{"change":{"carries":{"value":{"type":"string"},"previous":{"type":"string"},"href":{"type":"string"},"dir":{"type":"enum","values":["ltr","rtl"]},"reason":{"type":"enum","values":["press","api"]}},"cancelable":true}},"actions":{"select":{"with":{"value":"string"}}},"form":{"value":"value","name":"name","default":"value","submits":"value","reset":"default","disabled":"disabled","validity":["custom-error"]},"host-states":{"data-look":"string","data-shrunk":"boolean"}}');
+module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.language","tag":"sf-language","version":"1.10.1","kind":"leaf","settings":{"languages":{"type":"string","default":""},"published":{"type":"string","default":""},"items":{"type":"list","schema":{"items":{"type":"object","properties":{"code":{"type":"string"},"label":{"type":"string"},"short":{"type":"string"},"href":{"type":"string"},"missing":{"type":"boolean"}},"required":["code"]}},"default":[]},"href":{"type":"string","default":""},"missing":{"type":"string","default":""},"home":{"type":"string","default":""},"mode":{"type":"enum","values":["auto","inline","menu","search","field"],"default":"auto"},"inline-max":{"type":"number","integer":true,"min":1,"default":1},"search-from":{"type":"number","integer":true,"min":2,"default":8},"labels":{"type":"enum","values":["name","code"],"default":"name"},"size":{"type":"enum","values":["1/3","1/2","1","2","3"],"default":"1"},"trigger":{"type":"enum","values":["code","icon","name"],"default":"code"},"shrink":{"type":"enum","values":["none","code"],"default":"none"},"apply":{"type":"enum","values":["page","none"],"default":"page"},"remember":{"type":"string","default":""},"label":{"type":"string","default-from":"runtime.label"},"name":{"type":"string","default":""},"disabled":{"type":"boolean","default":false}},"values":{"value":{"type":"string","default":""},"look":{"type":"enum","values":["none","inline","menu","search","field"]}},"events":{"change":{"carries":{"value":{"type":"string"},"previous":{"type":"string"},"href":{"type":"string"},"dir":{"type":"enum","values":["ltr","rtl"]},"reason":{"type":"enum","values":["press","api"]}},"cancelable":true}},"actions":{"select":{"with":{"value":"string"}}},"form":{"value":"value","name":"name","default":"value","submits":"value","reset":"default","disabled":"disabled","validity":["custom-error"]},"host-states":{"data-look":"string","data-shrunk":"boolean"}}');
 
 /***/ },
 

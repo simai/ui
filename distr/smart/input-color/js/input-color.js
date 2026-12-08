@@ -2620,10 +2620,13 @@ const position = () => globalThis.SF?.Position || (_core_js_position_js__WEBPACK
 // a form of sf-menu-context and the link editor of sf-input-rich are (C32).
 
 
-const onPhone = doc => !doc.defaultView?.getComputedStyle(doc.documentElement).getPropertyValue('--sf-breakpoint-md').trim(); // How long a moving colour rests before the page theme follows it.
+const onPhone = doc => !doc.defaultView?.getComputedStyle(doc.documentElement).getPropertyValue('--sf-breakpoint-md').trim(); // How often the theme follows a moving colour: at most once in this many ms
+// while it moves, the newest colour each time (GB28, Larena: a debounce of
+// the same length restarted on every pointer move, so a preview stood still
+// for as long as the drag lasted and changed only when the pointer rested).
 
 
-const THEME_DEBOUNCE = 120; // How long a key held on a strip or in a number field rests before it commits.
+const THEME_STEP = 120; // How long a key held on a strip or in a number field rests before it commits.
 
 const KEY_COMMIT = 400; // How long the copy action shows its check after the code is copied (C209 (4)).
 
@@ -2783,7 +2786,7 @@ class SfColor extends (0,_helpers_form_field__WEBPACK_IMPORTED_MODULE_6__.ShownV
   afterRender() {
     this.syncInheritedState();
     this.sfSyncFormState(); // A value written from code (a page restoring the colour it kept) takes
-    // the theme silently; a drag waits for its debounce.
+    // the theme silently; a drag waits for its next step.
 
     if (this.buildsTheme && this._themeTimer == null) this._applyTheme();
     if (this._open) this._placeWindow();
@@ -3000,10 +3003,14 @@ class SfColor extends (0,_helpers_form_field__WEBPACK_IMPORTED_MODULE_6__.ShownV
     }
 
     this._appliedColor = color;
-  }
+  } // A step pending keeps its time: the moves inside it do not put it off,
+  // and it applies the value of the moment it runs, the newest. A commit
+  // (delay 0) applies at once and drops the pending step.
+
 
   _scheduleTheme(delay) {
     if (!this.buildsTheme) return;
+    if (delay && this._themeTimer != null) return;
     clearTimeout(this._themeTimer);
     this._themeTimer = null;
 
@@ -3105,7 +3112,7 @@ class SfColor extends (0,_helpers_form_field__WEBPACK_IMPORTED_MODULE_6__.ShownV
 
     this._emit("input");
 
-    this._scheduleTheme(THEME_DEBOUNCE);
+    this._scheduleTheme(THEME_STEP);
 
     return true;
   }
@@ -4770,7 +4777,7 @@ module.exports = /*#__PURE__*/JSON.parse('{"$comment":"Dated aliases for the shi
 /***/ "8a9b84fc1bd6"
 (module) {
 
-module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.input-color","tag":"sf-input-color","version":"1.20.4","kind":"leaf","traits":["field-inherit@1"],"settings":{"size":{"type":"enum","values":["1/3","1/2","1","2","3"],"default":"1"},"appearance":{"type":"enum","values":["bordered","outlined","plain"],"default":"bordered"},"variant":{"type":"enum","values":["field","theme","brand"],"default":"field"},"target":{"type":"string","default":""},"swatches":{"type":"string","default":""},"palette":{"type":"boolean","default":true},"custom":{"type":"boolean","default":true},"alpha":{"type":"boolean","default":false},"clearable":{"type":"boolean","default":false},"disabled":{"type":"boolean","default":false},"readonly":{"type":"boolean","default":false},"name":{"type":"string","default":""},"label":{"type":"string","default":""},"hint":{"type":"string","default":""},"help":{"type":"string","default":""},"invalid":{"type":"boolean","default":false},"error-message":{"type":"string","default":""},"choose-label":{"type":"string","default-from":"runtime.choose"},"clear-label":{"type":"string","default-from":"runtime.clear"}},"values":{"value":{"type":"string","default":""},"effective-value":{"type":"string"},"theme":{"type":"object"},"checks":{"type":"list"}},"events":{"change":{"carries":{"value":"string","name":"string","theme":"object","variables":"object","css":"string","checks":"list"}},"input":{"carries":{"value":"string","name":"string","theme":"object","variables":"object","css":"string","checks":"list"}},"field-reset":{"shared":"field-inherit@1","cancelable":true,"carries":{"tag":{"type":"string"},"value":{"type":"string"},"inherited-value":{"type":"string"},"name":{"type":"string"}}}},"actions":{"clear":{}},"form":{"value":"value","name":"name","default":"value","submits":"value","reset":"default","disabled":"disabled","validity":["custom-error"]},"host-states":{"data-inherited":"boolean"},"css-variables":{"--sf-color-gap":{"type":"length"},"--sf-color-chip-radius":{"type":"length"},"--sf-color-chip-border-color":{"type":"color","state":"rest"},"--sf-color-swatches-gap":{"type":"length"},"--sf-color-inherited-color":{"type":"color","state":"inherited"}}}');
+module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.input-color","tag":"sf-input-color","version":"1.20.5","kind":"leaf","traits":["field-inherit@1"],"settings":{"size":{"type":"enum","values":["1/3","1/2","1","2","3"],"default":"1"},"appearance":{"type":"enum","values":["bordered","outlined","plain"],"default":"bordered"},"variant":{"type":"enum","values":["field","theme","brand"],"default":"field"},"target":{"type":"string","default":""},"swatches":{"type":"string","default":""},"palette":{"type":"boolean","default":true},"custom":{"type":"boolean","default":true},"alpha":{"type":"boolean","default":false},"clearable":{"type":"boolean","default":false},"disabled":{"type":"boolean","default":false},"readonly":{"type":"boolean","default":false},"name":{"type":"string","default":""},"label":{"type":"string","default":""},"hint":{"type":"string","default":""},"help":{"type":"string","default":""},"invalid":{"type":"boolean","default":false},"error-message":{"type":"string","default":""},"choose-label":{"type":"string","default-from":"runtime.choose"},"clear-label":{"type":"string","default-from":"runtime.clear"}},"values":{"value":{"type":"string","default":""},"effective-value":{"type":"string"},"theme":{"type":"object"},"checks":{"type":"list"}},"events":{"change":{"carries":{"value":"string","name":"string","theme":"object","variables":"object","css":"string","checks":"list"}},"input":{"carries":{"value":"string","name":"string","theme":"object","variables":"object","css":"string","checks":"list"}},"field-reset":{"shared":"field-inherit@1","cancelable":true,"carries":{"tag":{"type":"string"},"value":{"type":"string"},"inherited-value":{"type":"string"},"name":{"type":"string"}}}},"actions":{"clear":{}},"form":{"value":"value","name":"name","default":"value","submits":"value","reset":"default","disabled":"disabled","validity":["custom-error"]},"host-states":{"data-inherited":"boolean"},"css-variables":{"--sf-color-gap":{"type":"length"},"--sf-color-chip-radius":{"type":"length"},"--sf-color-chip-border-color":{"type":"color","state":"rest"},"--sf-color-swatches-gap":{"type":"length"},"--sf-color-inherited-color":{"type":"color","state":"inherited"}}}');
 
 /***/ },
 

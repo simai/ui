@@ -1476,6 +1476,7 @@ function treeItemNodeToData(node) {
     // A name, or false for none (C102); absent or true: chosen.
     icon: readIcon(node.getAttribute('icon')),
     note: node.getAttribute('note') || '',
+    hint: node.getAttribute('hint') || '',
     mark: readFlag(node, 'mark'),
     more: readFlag(node, 'more'),
     hidden: readFlag(node, 'hidden'),
@@ -1537,6 +1538,8 @@ lit__WEBPACK_IMPORTED_MODULE_0__ = __webpack_async_dependencies_result__[0];
 //   tabStop                    the one row Tab reaches
 //   tipId                      a name cut to one line (TR-14): the id of the
 //                              Framework tooltip that holds the whole name
+//   hint                       what that tooltip says instead of the name
+//                              (GB28): a fuller name, a path; '' the name
 //   selection                  'none' leaves aria-selected out
 //   rootClass, itemClass, containerClass, nameClass, rootStyle
 //   content                    what a standalone item draws for its name
@@ -1559,12 +1562,14 @@ function renderIcon(icon, className = '') {
 // tooltip surface (component.tooltip), hidden in the markup and shown by its
 // controller on hover and keyboard focus of the row, which names it with
 // data-tooltip. No tail (C59). The row's aria-label is the same name, so the
-// controller does not make the tooltip a description that repeats it.
+// controller does not make the tooltip a description that repeats it. A hint
+// the entry gives (GB28) is the tooltip's text instead: a fuller name, which
+// then describes the row beside its name.
 
 function renderTip(row) {
   if (!row.tipId || !row.label) return lit__WEBPACK_IMPORTED_MODULE_0__.nothing;
   return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<span class="sf-tooltip sf-tooltip--dark sf-tooltip--size-1/3 sf-tree-item-tip" id=${row.tipId} hidden><span
-      class="sf-tooltip-content"><span class="sf-tooltip-text">${row.label}</span></span></span>`;
+      class="sf-tooltip-content"><span class="sf-tooltip-text">${row.hint || row.label}</span></span></span>`;
 }
 
 function renderName(row) {
@@ -1769,6 +1774,10 @@ function normalizeEntry(item, place) {
     // A second text after the name, a highlighted line, the «…» line, a
     // hidden page, and a lazy branch whose children failed to load (C102).
     note: text(item.note),
+    // What the tooltip of a cut name says (GB28, Larena F8): a fuller name
+    // than the row shows -- a path, a technical name. Empty: the name itself.
+    // Shown only while the name is cut, as the name's tooltip is.
+    hint: text(item.hint),
     mark: Boolean(item.mark),
     more: Boolean(item.more),
     hidden: Boolean(item.hidden),
@@ -2811,6 +2820,7 @@ class SfTree extends TreeElement {
       // :has; the tree draws only the open rows, so it says it.
       itemClass: row.branch && !row.open && this.holdsCurrent(entry) ? 'sf-tree-item--holds-current' : '',
       tipId: this._cut.has(row.id) ? (0,_core_js_instance_path_js__WEBPACK_IMPORTED_MODULE_3__.partId)(this._tipPath, `tip-${idWord(row.id)}`) : '',
+      hint: entry.hint,
       selection: this.selection,
       onToggle: row.onToggle,
       onName: row.onName
@@ -3184,7 +3194,7 @@ module.exports = /*#__PURE__*/JSON.parse('{"$comment":"Dated aliases of sf-tree 
 /***/ "fb5cbd0ee7de"
 (module) {
 
-module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.tree","tag":"sf-tree","version":"2.5.0","kind":"leaf","settings":{"selection":{"type":"enum","values":["none","one","many","check"],"default":"none"},"icons":{"type":"enum","values":["all","branches","none"],"default":"all"},"file-types":{"type":"enum","values":["name","none"],"default":"name"},"size":{"type":"enum","values":["1/2","1","2"],"default":"1"},"static":{"type":"boolean","default":false},"reorder":{"type":"boolean","default":false},"items":{"type":"list","default":[],"of":{"id":"id","label":"string","href":"string","target":"string","rel":"string","kind":{"type":"enum","values":["folder","file","page","document","image","code","data","table","archive","video","audio","link"]},"value":"string","open":"boolean","selected":"boolean","active":"boolean","disabled":"boolean","has-children":"boolean","icon":{"anyOf":[{"type":"icon"},{"type":"boolean"}]},"open-icon":"icon","closed-icon":"icon","chevron-open-icon":"icon","chevron-closed-icon":"icon","open-label":"string","close-label":"string","note":{"type":"string"},"mark":{"type":"boolean"},"more":{"type":"boolean"},"hidden":{"type":"boolean"},"error":{"type":"boolean"},"revision":"string","children":"list"},"entries":{"key":"id","changes":"content"}},"accept-records":{"type":"boolean","default":false},"accept-files":{"type":"boolean","default":false}},"values":{"selected":{"type":"id","default":""},"selected-ids":{"type":"list","default":[],"of":{"id":"id"}}},"events":{"open":{"carries":{"id":"id","value":"string"}},"select":{"carries":{"ids":"list","id":"id","selected":"boolean"}},"toggle":{"carries":{"id":"id","open":"boolean","value":"string"}},"retry":{"carries":{"id":"id","value":"string"}},"move":{"carries":{"ids":"list","parent":{"type":"id","nullable":true},"before":{"type":"id","nullable":true},"source":"string"}},"attach":{"carries":{"files":"list","parent":"id"}},"window":{"carries":{"first":"number","last":"number"}}},"actions":{"expand":{"with":{"id":"id"}},"collapse":{"with":{"id":"id"}},"focus-entry":{"with":{"id":"id"}},"expand-all":{"with":{}},"collapse-all":{"with":{}}},"presentation":{"skeleton":{"late":["items"]}},"css-variables":{"--sf-tree-gap":{"type":"length","state":"default"},"--sf-tree-padding-inline":{"type":"length","state":"default"},"--sf-tree-indent":{"type":"length","state":"default"},"--sf-tree-radius":{"type":"length","state":"default"},"--sf-tree-color":{"type":"color","state":"default"},"--sf-tree-selected-background-color":{"type":"color","state":"selected"}}}');
+module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.tree","tag":"sf-tree","version":"2.6.0","kind":"leaf","settings":{"selection":{"type":"enum","values":["none","one","many","check"],"default":"none"},"icons":{"type":"enum","values":["all","branches","none"],"default":"all"},"file-types":{"type":"enum","values":["name","none"],"default":"name"},"size":{"type":"enum","values":["1/2","1","2"],"default":"1"},"static":{"type":"boolean","default":false},"reorder":{"type":"boolean","default":false},"items":{"type":"list","default":[],"of":{"id":"id","label":"string","href":"string","target":"string","rel":"string","kind":{"type":"enum","values":["folder","file","page","document","image","code","data","table","archive","video","audio","link"]},"value":"string","open":"boolean","selected":"boolean","active":"boolean","disabled":"boolean","has-children":"boolean","icon":{"anyOf":[{"type":"icon"},{"type":"boolean"}]},"open-icon":"icon","closed-icon":"icon","chevron-open-icon":"icon","chevron-closed-icon":"icon","open-label":"string","close-label":"string","note":{"type":"string"},"hint":{"type":"string"},"mark":{"type":"boolean"},"more":{"type":"boolean"},"hidden":{"type":"boolean"},"error":{"type":"boolean"},"revision":"string","children":"list"},"entries":{"key":"id","changes":"content"}},"accept-records":{"type":"boolean","default":false},"accept-files":{"type":"boolean","default":false}},"values":{"selected":{"type":"id","default":""},"selected-ids":{"type":"list","default":[],"of":{"id":"id"}}},"events":{"open":{"carries":{"id":"id","value":"string"}},"select":{"carries":{"ids":"list","id":"id","selected":"boolean"}},"toggle":{"carries":{"id":"id","open":"boolean","value":"string"}},"retry":{"carries":{"id":"id","value":"string"}},"move":{"carries":{"ids":"list","parent":{"type":"id","nullable":true},"before":{"type":"id","nullable":true},"source":"string"}},"attach":{"carries":{"files":"list","parent":"id"}},"window":{"carries":{"first":"number","last":"number"}}},"actions":{"expand":{"with":{"id":"id"}},"collapse":{"with":{"id":"id"}},"focus-entry":{"with":{"id":"id"}},"expand-all":{"with":{}},"collapse-all":{"with":{}}},"presentation":{"skeleton":{"late":["items"]}},"css-variables":{"--sf-tree-gap":{"type":"length","state":"default"},"--sf-tree-padding-inline":{"type":"length","state":"default"},"--sf-tree-indent":{"type":"length","state":"default"},"--sf-tree-radius":{"type":"length","state":"default"},"--sf-tree-color":{"type":"color","state":"default"},"--sf-tree-selected-background-color":{"type":"color","state":"selected"}}}');
 
 /***/ },
 

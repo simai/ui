@@ -1240,6 +1240,14 @@ __webpack_require__.r(__webpack_exports__);
 // kept is the caller's (owner, 2026-10-14: the admin menu's columns and a
 // table's columns are the same gesture).
 //
+// A drag holds its pointer (setPointerCapture on the handle, 1.5.3): without
+// it the moves of a mouse that crossed an iframe went to the iframe's
+// document, so the edge stopped following there and a release over the frame
+// was never heard -- the drag then went on with no button held (ui-mail, the
+// paper frame between two panels, 2026-12-04). The capture is given back when
+// the drag ends; a capture the browser takes away ends the drag at the width
+// drawn. A handle redrawn mid-drag (a table's header) passes it to root.
+//
 // attach(root, options) -> detach()
 //   options.handles   a selector: the handles are root's descendants matching
 //                     it, found when used (a table redraws its headers);
@@ -1330,6 +1338,11 @@ function attachResizer(root, options = {}) {
     globalThis.removeEventListener('pointermove', current.move, true);
     globalThis.removeEventListener('pointerup', current.up, true);
     globalThis.removeEventListener('pointercancel', current.up, true);
+    globalThis.removeEventListener('gotpointercapture', current.got, true);
+    globalThis.removeEventListener('lostpointercapture', current.lost, true);
+    const captor = current.captor;
+    current.captor = null;
+    try { if (captor?.hasPointerCapture?.(current.pointer)) captor.releasePointerCapture(current.pointer); } catch { /* the pointer is gone */ }
     document.documentElement.removeAttribute(ACTIVE);
     delete current.handle.dataset.sfResizing;
     current.session.end?.();
@@ -1351,7 +1364,18 @@ function attachResizer(root, options = {}) {
     const foldable = typeof session.fold === 'function';
     const wasFolded = Boolean(session.folded?.());
     const from = wasFolded ? 0 : session.measure();
-    const current = {handle, session, pointer: event.pointerId, x: event.clientX, from, width: Math.round(from), wasFolded};
+    const current = {handle, session, pointer: event.pointerId, x: event.clientX, from, width: Math.round(from), wasFolded, captor: null, held: false};
+    // A synthetic event has no pointer to hold: the page's listeners below
+    // still hear its moves, as before 1.5.3.
+    const hold = (node) => {
+      current.held = false;
+      try {
+        node.setPointerCapture(current.pointer);
+        current.captor = node;
+      } catch {
+        current.captor = null;
+      }
+    };
     current.move = (next) => {
       if (next.pointerId !== current.pointer) return;
       const wanted = current.from + (next.clientX - current.x) * (session.direction?.() ?? 1);
@@ -1377,13 +1401,33 @@ function attachResizer(root, options = {}) {
     current.up = (next) => {
       if (next.pointerId === current.pointer) finish(true);
     };
+    current.got = (next) => {
+      if (next.pointerId === current.pointer && next.target === current.captor) current.held = true;
+    };
+    // The capture ended and no pointerup said so. Taken from a handle still
+    // on the page (another script, the browser): the drag is over, at the
+    // width drawn. Lost because the handle was redrawn (the event comes to
+    // the document): root holds the pointer for the rest of the drag.
+    current.lost = (next) => {
+      if (next.pointerId !== current.pointer || !current.held || drag !== current) return;
+      const captor = current.captor;
+      if (next.target === captor && captor.isConnected) {
+        finish(true);
+        return;
+      }
+      if (captor !== root && root.isConnected) hold(root);
+      else current.held = false;
+    };
     drag = current;
+    hold(handle);
     session.start?.();
     handle.dataset.sfResizing = '';
     document.documentElement.setAttribute(ACTIVE, '');
     globalThis.addEventListener('pointermove', current.move, true);
     globalThis.addEventListener('pointerup', current.up, true);
     globalThis.addEventListener('pointercancel', current.up, true);
+    globalThis.addEventListener('gotpointercapture', current.got, true);
+    globalThis.addEventListener('lostpointercapture', current.lost, true);
   };
 
   const onKeyDown = (event) => {
@@ -1513,7 +1557,7 @@ module.exports = /*#__PURE__*/JSON.parse('{"$comment":"Dated aliases of sf-resiz
 /***/ "bed569d628ec"
 (module) {
 
-module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.resizer","tag":"sf-resizer","version":"1.5.2","kind":"leaf","settings":{"min":{"type":"string","default":"12rem"},"max":{"type":"string","default":"40rem"},"property":{"type":"string","default":""},"target":{"type":"string","default":""},"edge":{"type":"enum","values":["inline-end","inline-start"],"default":"inline-end"},"step":{"type":"number","default":16,"min":1},"storage-key":{"type":"string","default":""},"label":{"type":"string","default-from":"runtime.label"},"disabled":{"type":"boolean","default":false},"collapsible":{"type":"boolean","default":false},"value":{"type":"number","nullable":true,"default":null}},"values":{},"events":{"resize":{"carries":{"width":"number","phase":{"type":"enum","values":["move","end","reset"]}},"own-verb":true}},"actions":{},"css-variables":{"--sf-resizer-hit-size":{"type":"length","state":"default"},"--sf-resizer-line-width":{"type":"length","state":"default"},"--sf-resizer-line-color":{"type":"color","state":"default"},"--sf-resizer-hover-line-color":{"type":"color","state":"hover"},"--sf-resizer-z-index":{"type":"integer","state":"default"}}}');
+module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.resizer","tag":"sf-resizer","version":"1.5.3","kind":"leaf","settings":{"min":{"type":"string","default":"12rem"},"max":{"type":"string","default":"40rem"},"property":{"type":"string","default":""},"target":{"type":"string","default":""},"edge":{"type":"enum","values":["inline-end","inline-start"],"default":"inline-end"},"step":{"type":"number","default":16,"min":1},"storage-key":{"type":"string","default":""},"label":{"type":"string","default-from":"runtime.label"},"disabled":{"type":"boolean","default":false},"collapsible":{"type":"boolean","default":false},"value":{"type":"number","nullable":true,"default":null}},"values":{},"events":{"resize":{"carries":{"width":"number","phase":{"type":"enum","values":["move","end","reset"]}},"own-verb":true}},"actions":{},"css-variables":{"--sf-resizer-hit-size":{"type":"length","state":"default"},"--sf-resizer-line-width":{"type":"length","state":"default"},"--sf-resizer-line-color":{"type":"color","state":"default"},"--sf-resizer-hover-line-color":{"type":"color","state":"hover"},"--sf-resizer-z-index":{"type":"integer","state":"default"}}}');
 
 /***/ },
 

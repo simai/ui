@@ -413,7 +413,29 @@ function focusTarget(element) {
   if (!(element instanceof HTMLElement)) return null;
   return (0,_core_js_layer_stack__WEBPACK_IMPORTED_MODULE_5__.focusablesIn)(element.parentElement || element).find(node => node === element || element.contains(node)) || null;
 } // A close of the page's own in the drawer's content (data-drawer="close").
+// The stops of a modal panel's Tab cycle. Since 1.22.5 the panel moves the
+// focus itself on every Tab, so its list has to be the browser's own: the
+// layer stack's list (FOCUSABLE), less what cannot take focus -- a control that
+// is not shown (visibility, a closed details) or stands in a disabled fieldset,
+// where focus() does nothing and the walk stopped dead -- and with the two
+// stops that list does not hold: an editing host without a tabindex (its
+// tabIndex reads -1) and the first summary of a details (GB28 item 6, R2, R3).
 
+
+const TRAP_STOPS = `${_core_js_layer_stack__WEBPACK_IMPORTED_MODULE_5__.FOCUSABLE},[contenteditable],summary`;
+
+function isTrapStop(node) {
+  if (node.getClientRects().length === 0 || node.closest('[inert]') || node.matches(':disabled')) return false;
+  if (node.checkVisibility?.() === false || globalThis.getComputedStyle(node).visibility !== 'visible') return false;
+  if (node.tabIndex >= 0) return true;
+  if (node.hasAttribute('tabindex')) return false;
+  if (node.isContentEditable) return !node.parentElement?.isContentEditable;
+  return node.localName === 'summary' && node.parentElement?.localName === 'details' && node.parentElement.querySelector(':scope > summary') === node;
+}
+
+function trapStopsIn(...roots) {
+  return roots.flatMap(root => Array.from(root?.querySelectorAll?.(TRAP_STOPS) ?? [])).filter(isTrapStop);
+}
 
 const OWN_CLOSE = '[data-drawer="close"], [data-sf-drawer-close]';
 
@@ -2179,26 +2201,52 @@ class SfDrawer extends DrawerElement {
 
     const inside = element => Boolean(element && (panel?.contains(element) || edge?.contains(element)));
 
-    const focusable = (0,_core_js_layer_stack__WEBPACK_IMPORTED_MODULE_5__.focusablesIn)(panel, edge);
+    const focusable = trapStopsIn(panel, edge);
 
     if (focusable.length === 0) {
       event.preventDefault();
       panel?.focus();
       return false;
-    }
+    } // Every Tab and Shift+Tab of a modal panel is taken here and moves along
+    // the panel's own list, wrapping at both ends. Leaving a press to the
+    // browser let the focus out: WebKit's own Tab order (Safari's default)
+    // leaves out buttons and links, so from a field it went past the close and
+    // the other buttons straight to the page behind (GB28 item 6, Приёмка in
+    // WebKit). A radio group is one stop, as in the browser: its checked radio,
+    // or its first when none is checked.
 
-    const first = focusable[0];
-    const last = focusable.at(-1);
 
-    if (!inside(document.activeElement)) {
-      event.preventDefault();
-      (event.shiftKey ? last : first).focus();
-    } else if (event.shiftKey && document.activeElement === first) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault();
-      first.focus();
+    const stops = focusable.filter(node => {
+      if (node.localName !== 'input' || node.type !== 'radio' || !node.name) return true;
+      const group = focusable.filter(other => other.localName === 'input' && other.type === 'radio' && other.name === node.name && other.form === node.form);
+      const checked = group.find(other => other.checked);
+      return node === (checked || group[0]);
+    });
+    event.preventDefault();
+    const active = document.activeElement;
+    const step = event.shiftKey ? -1 : 1;
+    let index;
+
+    if (!inside(active)) {
+      index = event.shiftKey ? -1 : 0;
+    } else if (stops.includes(active)) {
+      index = stops.indexOf(active) + step;
+    } else {
+      // The focus stands inside on something that is no stop: the panel
+      // itself (the first focus of a panel with nothing to fill in), a node
+      // of tabindex -1 or an unchecked radio. It stands just before the
+      // first stop inside or after it: Tab goes to that stop, Shift+Tab to
+      // the one before it.
+      const at = stops.findIndex(node => active.contains(node) || Boolean(active.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING));
+      index = (at < 0 ? stops.length : at) + (event.shiftKey ? -1 : 0);
+    } // A stop that did not take the focus is stepped over, so the walk never
+    // stands still on it: at most once round the list.
+
+
+    for (let tries = 0; tries < stops.length; tries += 1, index += step) {
+      const next = stops.at(index % stops.length);
+      next.focus();
+      if (next === active || document.activeElement !== active) break;
     }
 
     return false;
@@ -2401,7 +2449,7 @@ module.exports = /*#__PURE__*/JSON.parse('{"$comment":"Dated aliases of sf-drawe
 /***/ "0dc7c163a2e8"
 (module) {
 
-module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.drawer","tag":"sf-drawer","version":"1.22.3","kind":"leaf","settings":{"placement":{"type":"enum","values":["left","right","inline-start","inline-end","bottom"],"default":"right"},"snap":{"type":"enum","values":["auto","half","full"],"default":"auto"},"overlay":{"type":"boolean","default":true},"modal":{"type":"boolean","default":true},"docked":{"type":"boolean","default":false},"size":{"type":"enum","values":["1/2","1","2","full"],"default":"1","x-scale":"width"},"close-on-esc":{"type":"boolean","default":true},"close-on-overlay":{"type":"boolean","default":true},"preserve-scroll-gap":{"type":"boolean","default":true},"show-close":{"type":"boolean","default":true},"controlled":{"type":"boolean","default":false},"close-placement":{"type":"enum","values":["inside","outside"],"default":"inside"},"heading":{"type":"string","default":""},"label":{"type":"string","default":""},"close-label":{"type":"string","default-from":"runtime.close-label"},"width":{"type":"string","default":""},"aside-width":{"type":"string","default":""},"stack-offset":{"type":"string","default":""},"dock-breakpoint":{"type":"string","default":""},"block-start":{"type":"string","default":""},"gutter":{"type":"string","default":""},"z-index":{"type":"string","default":""},"overlay-class":{"type":"string","default":""},"panel-class":{"type":"string","default":""},"panel-style":{"type":"string","default":""},"header-class":{"type":"string","default":""},"body-class":{"type":"string","default":""},"close-class":{"type":"string","default":""},"unsaved":{"type":"boolean","default":false},"dismissible":{"type":"boolean","default":true}},"values":{"open":{"type":"boolean","default":false}},"events":{"open":{"carries":{"drawer-id":"string"},"cancelable":true},"opened":{"carries":{"drawer-id":"string"}},"close":{"carries":{"drawer-id":"string","reason":{"type":"enum","values":["close","escape","outside","cancelled","api"]},"unsaved":"boolean"},"cancelable":true},"closed":{"carries":{"drawer-id":"string","reason":{"type":"enum","values":["close","escape","outside","cancelled","api"]}}},"snapped":{"carries":{"drawer-id":"string","snap":{"type":"enum","values":["auto","half","full"]}}}},"actions":{"open":{"emits":"open"},"close":{"with":{"reason":{"type":"enum","values":["close","escape","outside","cancelled","api"],"optional":true}},"emits":"close"},"toggle":{}},"layer":{"kind":"panel","locks-page":true,"traps-focus":true},"css-variables":{"--sf-drawer-background":{"type":"color","state":"default"},"--sf-drawer-color":{"type":"color","state":"default"},"--sf-drawer-overlay-background":{"type":"color","state":"overlay"},"--sf-drawer-gutter":{"type":"length","state":"default"},"--sf-drawer-block-start":{"type":"length","state":"default"},"--sf-drawer-dock-breakpoint":{"type":"length","state":"docked"},"--sf-drawer-z-index":{"type":"number","state":"default"}}}');
+module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.drawer","tag":"sf-drawer","version":"1.22.6","kind":"leaf","settings":{"placement":{"type":"enum","values":["left","right","inline-start","inline-end","bottom"],"default":"right"},"snap":{"type":"enum","values":["auto","half","full"],"default":"auto"},"overlay":{"type":"boolean","default":true},"modal":{"type":"boolean","default":true},"docked":{"type":"boolean","default":false},"size":{"type":"enum","values":["1/2","1","2","full"],"default":"1","x-scale":"width"},"close-on-esc":{"type":"boolean","default":true},"close-on-overlay":{"type":"boolean","default":true},"preserve-scroll-gap":{"type":"boolean","default":true},"show-close":{"type":"boolean","default":true},"controlled":{"type":"boolean","default":false},"close-placement":{"type":"enum","values":["inside","outside"],"default":"inside"},"heading":{"type":"string","default":""},"label":{"type":"string","default":""},"close-label":{"type":"string","default-from":"runtime.close-label"},"width":{"type":"string","default":""},"aside-width":{"type":"string","default":""},"stack-offset":{"type":"string","default":""},"dock-breakpoint":{"type":"string","default":""},"block-start":{"type":"string","default":""},"gutter":{"type":"string","default":""},"z-index":{"type":"string","default":""},"overlay-class":{"type":"string","default":""},"panel-class":{"type":"string","default":""},"panel-style":{"type":"string","default":""},"header-class":{"type":"string","default":""},"body-class":{"type":"string","default":""},"close-class":{"type":"string","default":""},"unsaved":{"type":"boolean","default":false},"dismissible":{"type":"boolean","default":true}},"values":{"open":{"type":"boolean","default":false}},"events":{"open":{"carries":{"drawer-id":"string"},"cancelable":true},"opened":{"carries":{"drawer-id":"string"}},"close":{"carries":{"drawer-id":"string","reason":{"type":"enum","values":["close","escape","outside","cancelled","api"]},"unsaved":"boolean"},"cancelable":true},"closed":{"carries":{"drawer-id":"string","reason":{"type":"enum","values":["close","escape","outside","cancelled","api"]}}},"snapped":{"carries":{"drawer-id":"string","snap":{"type":"enum","values":["auto","half","full"]}}}},"actions":{"open":{"emits":"open"},"close":{"with":{"reason":{"type":"enum","values":["close","escape","outside","cancelled","api"],"optional":true}},"emits":"close"},"toggle":{}},"layer":{"kind":"panel","locks-page":true,"traps-focus":true},"css-variables":{"--sf-drawer-background":{"type":"color","state":"default"},"--sf-drawer-color":{"type":"color","state":"default"},"--sf-drawer-overlay-background":{"type":"color","state":"overlay"},"--sf-drawer-gutter":{"type":"length","state":"default"},"--sf-drawer-block-start":{"type":"length","state":"default"},"--sf-drawer-dock-breakpoint":{"type":"length","state":"docked"},"--sf-drawer-z-index":{"type":"number","state":"default"}}}');
 
 /***/ },
 

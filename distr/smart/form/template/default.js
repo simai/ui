@@ -34,6 +34,15 @@ import {html, nothing} from 'lit';
 //   aria-busy. After a save the state line says «Сохранено в 14:35» (FS-3)
 //   until the next change. readonly (FS-5): no buttons, the reason line in
 //   their place.
+// - The slot footer-action (1.18.0): the page's one more action of the edit
+//   footer, in the row of «Сохранить» and «Отмена» at its far end (it wraps
+//   under them where the row has no room). Only where those two are drawn:
+//   editing under apply submit. The page's own node, placed by reference; the
+//   form sets nothing on it.
+//   It is written right after «Отмена», with no line break between: a break
+//   there is one more text node in every editing footer, slot or no slot, and
+//   the first-paint snapshots (static/) would print it. An empty slot leaves
+//   the footer as 1.17.0 drew it, to the byte.
 
 function labelRow(field) {
   if (!field.labelRow) return nothing;
@@ -120,11 +129,11 @@ function footerBlock(context) {
     </div>`;
   }
   return html`<div class="sf-form-footer" data-sticky=${context.footer === 'sticky' ? '' : nothing}>
-    <div class="sf-form-actions">
+    <div class="sf-form-actions" data-end=${context.footerAction ? '' : nothing}>
       <sf-button class="sf-form-submit" scheme="primary" size=${context.size === '1/2' ? '1/2' : nothing} native-type="submit" text=${context.words.submit}
         ?loading=${context.busy}></sf-button>
       <sf-button class="sf-form-cancel" appearance="ghost" scheme="on-surface" size=${context.size === '1/2' ? '1/2' : nothing} text=${context.words.cancel}
-        ?disabled=${context.busy} @click=${() => context.component.cancel()}></sf-button>
+        ?disabled=${context.busy} @click=${() => context.component.cancel()}></sf-button>${context.footerAction ? html`<div class="sf-form-footer-action">${context.footerAction}</div>` : nothing}
     </div>
     <p class="sf-form-state" role="status">${context.dirty ? context.words.unsaved : context.saved || nothing}</p>
   </div>`;

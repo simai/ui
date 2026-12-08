@@ -317,6 +317,8 @@ class SfTreeItem extends TreeItemElement {
       chevronClosedIcon: this.getAttribute('chevron-closed-icon') || sourceData.chevronClosedIcon || '',
       openLabel: this.getAttribute('open-label') || sourceData.openLabel || '',
       closeLabel: this.getAttribute('close-label') || sourceData.closeLabel || '',
+      // The tooltip's text while the tree cuts the name (sf-tree's entry hint).
+      hint: this.getAttribute('hint') || sourceData.hint || '',
       children: this.isFile ? [] : this.childItems.length ? this.childItems : sourceData.children || []
     };
   } // icon as the node says it: a name, false for none, '' to choose (C102).
@@ -545,6 +547,7 @@ function treeItemNodeToData(node) {
     // A name, or false for none (C102); absent or true: chosen.
     icon: readIcon(node.getAttribute('icon')),
     note: node.getAttribute('note') || '',
+    hint: node.getAttribute('hint') || '',
     mark: readFlag(node, 'mark'),
     more: readFlag(node, 'more'),
     hidden: readFlag(node, 'hidden'),
@@ -690,6 +693,8 @@ lit__WEBPACK_IMPORTED_MODULE_0__ = __webpack_async_dependencies_result__[0];
 //   tabStop                    the one row Tab reaches
 //   tipId                      a name cut to one line (TR-14): the id of the
 //                              Framework tooltip that holds the whole name
+//   hint                       what that tooltip says instead of the name
+//                              (GB28): a fuller name, a path; '' the name
 //   selection                  'none' leaves aria-selected out
 //   rootClass, itemClass, containerClass, nameClass, rootStyle
 //   content                    what a standalone item draws for its name
@@ -712,12 +717,14 @@ function renderIcon(icon, className = '') {
 // tooltip surface (component.tooltip), hidden in the markup and shown by its
 // controller on hover and keyboard focus of the row, which names it with
 // data-tooltip. No tail (C59). The row's aria-label is the same name, so the
-// controller does not make the tooltip a description that repeats it.
+// controller does not make the tooltip a description that repeats it. A hint
+// the entry gives (GB28) is the tooltip's text instead: a fuller name, which
+// then describes the row beside its name.
 
 function renderTip(row) {
   if (!row.tipId || !row.label) return lit__WEBPACK_IMPORTED_MODULE_0__.nothing;
   return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<span class="sf-tooltip sf-tooltip--dark sf-tooltip--size-1/3 sf-tree-item-tip" id=${row.tipId} hidden><span
-      class="sf-tooltip-content"><span class="sf-tooltip-text">${row.label}</span></span></span>`;
+      class="sf-tooltip-content"><span class="sf-tooltip-text">${row.hint || row.label}</span></span></span>`;
 }
 
 function renderName(row) {
@@ -865,7 +872,7 @@ module.exports = /*#__PURE__*/JSON.parse('{"$comment":"Dated aliases of sf-tree-
 /***/ "38c83d62c9cb"
 (module) {
 
-module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.tree-item","tag":"sf-tree-item","version":"1.3.5","kind":"leaf","settings":{"label":{"type":"string","default":""},"href":{"type":"string","default":""},"target":{"type":"string","default":""},"rel":{"type":"string","default":""},"kind":{"type":"enum","values":["folder","file","page","document","image","code","data","table","archive","video","audio","link"],"default":""},"value":{"type":"string","default":""},"disabled":{"type":"boolean","default":false},"has-children":{"type":"boolean","default":false},"items-data":{"type":"list","default":[],"of":{"id":"id","label":"string","href":"string","target":"string","rel":"string","kind":{"type":"enum","values":["folder","file","page","document","image","code","data","table","archive","video","audio","link"]},"value":"string","open":"boolean","selected":"boolean","active":"boolean","disabled":"boolean","has-children":"boolean","icon":{"anyOf":[{"type":"icon"},{"type":"boolean"}]},"open-icon":"icon","closed-icon":"icon","chevron-open-icon":"icon","chevron-closed-icon":"icon","open-label":"string","close-label":"string","revision":"string","children":"list"},"entries":{"key":"id","changes":"content"}},"open-icon":{"type":"icon","default":"folder_open"},"closed-icon":{"type":"icon","default":"folder"},"icon":{"type":"string","default":""},"chevron-open-icon":{"type":"icon","default":"keyboard_arrow_down"},"chevron-closed-icon":{"type":"icon","default":"chevron_right"},"open-label":{"type":"string","default-from":"runtime.open-label"},"close-label":{"type":"string","default-from":"runtime.close-label"},"item-class":{"type":"string","default":""},"container-class":{"type":"string","default":""},"name-class":{"type":"string","default":""}},"values":{"open":{"type":"boolean","default":false},"selected":{"type":"boolean","default":false},"active":{"type":"boolean","default":false}},"events":{"open":{"carries":{"id":"string","value":"string"}},"toggle":{"carries":{"id":"string","open":"boolean","value":"string"}}},"actions":{"expand":{},"collapse":{},"toggle-open":{},"activate":{},"focus-item":{}},"css-variables":{"--sf-tree-item-gap":{"type":"length","state":"default"},"--sf-tree-item-name-color":{"type":"color","state":"default"},"--sf-tree-item-icon-color":{"type":"color","state":"default"},"--sf-tree-item-drop-background-color":{"type":"color","state":"drop-target"},"--sf-tree-item-drop-outline-color":{"type":"color","state":"drop-target"}}}');
+module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.tree-item","tag":"sf-tree-item","version":"1.4.0","kind":"leaf","settings":{"label":{"type":"string","default":""},"href":{"type":"string","default":""},"target":{"type":"string","default":""},"rel":{"type":"string","default":""},"kind":{"type":"enum","values":["folder","file","page","document","image","code","data","table","archive","video","audio","link"],"default":""},"value":{"type":"string","default":""},"disabled":{"type":"boolean","default":false},"has-children":{"type":"boolean","default":false},"items-data":{"type":"list","default":[],"of":{"id":"id","label":"string","href":"string","target":"string","rel":"string","kind":{"type":"enum","values":["folder","file","page","document","image","code","data","table","archive","video","audio","link"]},"value":"string","open":"boolean","selected":"boolean","active":"boolean","disabled":"boolean","has-children":"boolean","icon":{"anyOf":[{"type":"icon"},{"type":"boolean"}]},"open-icon":"icon","closed-icon":"icon","chevron-open-icon":"icon","chevron-closed-icon":"icon","open-label":"string","close-label":"string","revision":"string","children":"list"},"entries":{"key":"id","changes":"content"}},"open-icon":{"type":"icon","default":"folder_open"},"closed-icon":{"type":"icon","default":"folder"},"icon":{"type":"string","default":""},"chevron-open-icon":{"type":"icon","default":"keyboard_arrow_down"},"chevron-closed-icon":{"type":"icon","default":"chevron_right"},"open-label":{"type":"string","default-from":"runtime.open-label"},"close-label":{"type":"string","default-from":"runtime.close-label"},"item-class":{"type":"string","default":""},"container-class":{"type":"string","default":""},"name-class":{"type":"string","default":""}},"values":{"open":{"type":"boolean","default":false},"selected":{"type":"boolean","default":false},"active":{"type":"boolean","default":false}},"events":{"open":{"carries":{"id":"string","value":"string"}},"toggle":{"carries":{"id":"string","open":"boolean","value":"string"}}},"actions":{"expand":{},"collapse":{},"toggle-open":{},"activate":{},"focus-item":{}},"css-variables":{"--sf-tree-item-gap":{"type":"length","state":"default"},"--sf-tree-item-name-color":{"type":"color","state":"default"},"--sf-tree-item-icon-color":{"type":"color","state":"default"},"--sf-tree-item-drop-background-color":{"type":"color","state":"drop-target"},"--sf-tree-item-drop-outline-color":{"type":"color","state":"drop-target"}}}');
 
 /***/ },
 

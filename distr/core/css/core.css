@@ -9003,7 +9003,20 @@ body {
     --sf-heading--family: var(--sf-serif);
     --sf-display--family: var(--sf-serif);
   }
+  [data-sf-font=sans]:not(:root) {
+    --sf-text--family: var(--sf-sans);
+    --sf-heading--family: var(--sf-sans);
+    --sf-display--family: var(--sf-sans);
+    font-family: var(--sf-text--family);
+  }
+  [data-sf-font=serif]:not(:root) {
+    --sf-text--family: var(--sf-serif);
+    --sf-heading--family: var(--sf-serif);
+    --sf-display--family: var(--sf-serif);
+    font-family: var(--sf-text--family);
+  }
   :root[data-sf-links=underline] a[href]:not([class*=sf-button]):not([role=button]):not([role=tab]):not([role=menuitem]):not(.sf-skip-link),
+  [data-sf-links=underline]:not(:root) a[href]:not([class*=sf-button]):not([role=button]):not([role=tab]):not([role=menuitem]):not(.sf-skip-link),
   :root[data-sf-scheme=black-on-white] a[href]:not([class*=sf-button]):not([role=button]):not([role=tab]):not([role=menuitem]):not(.sf-skip-link), :root[data-sf-scheme=white-on-black] a[href]:not([class*=sf-button]):not([role=button]):not([role=tab]):not([role=menuitem]):not(.sf-skip-link), :root[data-sf-scheme=yellow-on-black] a[href]:not([class*=sf-button]):not([role=button]):not([role=tab]):not([role=menuitem]):not(.sf-skip-link), :root[data-sf-scheme=blue-on-sky] a[href]:not([class*=sf-button]):not([role=button]):not([role=tab]):not([role=menuitem]):not(.sf-skip-link), :root[data-sf-scheme=brown-on-cream] a[href]:not([class*=sf-button]):not([role=button]):not([role=tab]):not([role=menuitem]):not(.sf-skip-link) {
     -webkit-text-decoration-line: underline;
             text-decoration-line: underline;
