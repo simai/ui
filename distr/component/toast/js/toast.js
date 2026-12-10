@@ -509,7 +509,7 @@ function createToastElement(options = {}) {
     closeButton.setAttribute('data-close', '');
     closeButton.setAttribute('data-toast-close', '');
     const close = document.createElement('span');
-    close.className = 'sf-close sf-close--size-1 flex justify-center items-center';
+    close.className = 'sf-close sf-close--size-1 flex content-main-center items-center';
     close.setAttribute('aria-hidden', 'true');
     const closeIcon = document.createElement('span');
     closeIcon.className = 'sf-close-icon';

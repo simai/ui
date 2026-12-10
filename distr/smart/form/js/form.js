@@ -6481,7 +6481,6 @@ class IncludeBlock extends lit_directive_js__WEBPACK_IMPORTED_MODULE_1__.Directi
     head.className = 'sf-highlight__head sf--highlight-head';
     const wrap = doc.createElement('div');
     wrap.className = 'sf-highlight__wrap sf--highlight-wrap sf-scrollbar';
-    wrap.dataset.sfScrollbar = 'overlay';
     wrap.dataset.sfScrollbarAxis = 'horizontal';
     const pre = doc.createElement('pre');
     pre.className = 'sf-field-include sf-code-surface__scroll sf-scrollbar__viewport';

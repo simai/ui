@@ -457,8 +457,9 @@ const ConfirmElement = (0,_core_js_element_manifest__WEBPACK_IMPORTED_MODULE_1__
   lang: _lang_index_mjs__WEBPACK_IMPORTED_MODULE_7__.files,
   source: "ru"
 });
-const APPEARANCES = ["inline", "card", "window"]; // Below sm the two answers share the row in halves (default.css); a label
-// that does not fit its half stacks them. The step is core/js/breakpoints.js.
+const APPEARANCES = ["inline", "card", "window"]; // Below sm, or in a place their row does not fit, the two answers share the
+// row in halves (default.css); a label that does not fit its half stacks
+// them. The step is core/js/breakpoints.js.
 
 const ConfirmSurface = (0,_helpers_confirm_surface_js__WEBPACK_IMPORTED_MODULE_2__.confirmSurface)(ConfirmElement, {
   kind: "sf-confirm",
@@ -479,6 +480,28 @@ function requireParts(word) {
     before: text.slice(0, at),
     after: text.slice(at + "{name}".length)
   };
+} // The layout keeps lengths in sixty-fourths of a pixel: two widths closer
+// than one of them are the same width.
+
+const WIDTH_GRAIN = 1 / 64; // The width an element is laid out at, with its fraction; a transform on
+// the place (a window that opens scaled) does not change it.
+
+function usedInlineSize(element, view) {
+  if (!element || !view) return 0;
+  return Number.parseFloat(view.getComputedStyle(element).inlineSize) || 0;
+} // What the room the answers need depends on: their words, and the size and
+// gap the density and the ladder give them.
+
+
+function answersMeasure(actions, view) {
+  const buttons = [...actions.querySelectorAll("button")];
+  const style = view.getComputedStyle(actions);
+  const first = buttons[0] ? view.getComputedStyle(buttons[0]) : null;
+  return [style.columnGap, first?.fontSize, first?.paddingInlineStart, ...buttons.map(button => button.textContent.trim())].join("\n");
+}
+
+function answersForm(actions) {
+  return `${actions.hasAttribute("data-narrow")}${actions.hasAttribute("data-stacked")}`;
 }
 
 class SfConfirm extends ConfirmSurface {
@@ -634,46 +657,134 @@ class SfConfirm extends ConfirmSurface {
   afterRender(changed) {
     super.afterRender?.(changed);
     this.watchAnswers();
-  } // The answers on a phone, in every form (C166, R245): two equal halves
-  // while each label fits its half, one under the other when one does not.
+  } // The answers in a narrow place, in every form (C166, R245): two equal
+  // halves while each label fits its half, one under the other when one
+  // does not. Narrow is the screen below sm (the sheet's media query) or,
+  // on any screen, a place the answers' row does not fit (data-narrow,
+  // sf-confirm 1.6.1): the row is measured against the room it stands in,
+  // so a question in a small window on a wide screen takes the form it has
+  // on a phone, and a row that fits stays the row it was.
 
 
   watchAnswers() {
     const actions = this.querySelector(".sf-confirm__actions");
-    if (actions === this._watchedActions) return;
-    this._answersObserver?.disconnect();
-    this._watchedActions = actions;
-    if (!actions || typeof ResizeObserver !== "function") return;
-    this._answersObserver = new ResizeObserver(() => this.fitAnswers());
+
+    if (actions !== this._watchedActions) {
+      this._answersObserver?.disconnect();
+      this._watchedActions = actions;
+      this._answersNeed = null;
+      this._answersMeasure = null;
+      if (!actions || typeof ResizeObserver !== "function") return;
+      const observer = new ResizeObserver(() => {
+        const form = answersForm(actions);
+        this.fitAnswers();
+        if (answersForm(actions) === form) return; // The new form resizes what is watched inside its own
+        // notice, which the browser reports to the page as an error
+        // (a resize loop). The watch is put again on the next frame
+        // instead: it starts with the sizes as they are then.
+
+        observer.disconnect();
+        this.ownerDocument.defaultView.requestAnimationFrame(() => {
+          if (this._answersObserver === observer && this._watchedActions === actions) this.observeAnswers();
+        });
+      });
+      this._answersObserver = observer;
+      this.observeAnswers(); // The first measure is taken as soon as the answers are drawn,
+      // ahead of the watch's first notice, so the form is chosen before
+      // anything else on the page is told of a size.
+
+      const view = this.ownerDocument.defaultView;
+      const buttons = [...actions.querySelectorAll("sf-button")];
+      view.customElements.whenDefined("sf-button").then(() => Promise.all(buttons.map(button => button.whenRendered?.()))).then(() => {
+        if (this._watchedActions === actions && this._answersObserver === observer) this.fitAnswers();
+      });
+      return;
+    }
+
+    this.fitAnswers();
+  } // The answers and their place. The room is the footer's: a row already
+  // at its least width does not change when its place gets narrower still,
+  // so the place is watched too.
+
+
+  observeAnswers() {
+    const actions = this._watchedActions;
+    if (!actions || !this._answersObserver) return;
 
     this._answersObserver.observe(actions);
+
+    if (actions.parentElement) this._answersObserver.observe(actions.parentElement);
   }
 
   fitAnswers() {
     const actions = this._watchedActions;
-    if (!actions) return;
-    const phone = (0,_core_js_breakpoints_js__WEBPACK_IMPORTED_MODULE_4__.matchesBreakpoint)("sm", {
-      below: true,
-      view: this.ownerDocument.defaultView
-    });
+    if (!actions?.isConnected || actions.hidden) return;
+    const view = this.ownerDocument.defaultView; // Other words or another density need other room: the measure
+    // starts afresh, from the row.
 
-    if (!phone) {
+    const drawn = answersMeasure(actions, view);
+
+    if (this._answersMeasure !== drawn) {
+      this._answersMeasure = drawn;
+      this._answersNeed = null;
+      actions.removeAttribute("data-narrow");
       actions.removeAttribute("data-stacked");
+    }
+
+    if ((0,_core_js_breakpoints_js__WEBPACK_IMPORTED_MODULE_4__.matchesBreakpoint)("sm", {
+      below: true,
+      view
+    })) {
+      // The screen's own narrow form: the sheet draws it.
+      actions.removeAttribute("data-narrow");
+      this._answersNeed = null;
+    } else if (!this.fitsRow(actions, view)) {
+      actions.setAttribute("data-narrow", "");
+    } else {
+      actions.removeAttribute("data-narrow");
+      actions.removeAttribute("data-stacked");
+      this._answersNeed = null;
       return;
     }
 
     if (actions.hasAttribute("data-stacked")) return; // A label that does not fit its half either overflows or breaks onto
-    // a second line: either stands the answers one under the other.
+    // a second line: either stands the answers one under the other. One
+    // word has nothing to break at and its own box grows with it, so in
+    // the form taken by the place it is asked against its button: a word
+    // that runs out of the button does not fit the half (below sm the
+    // halves are the screen's and stay as they were).
 
+    const byPlace = actions.hasAttribute("data-narrow");
     const over = [...actions.querySelectorAll("button")].some(button => {
       const text = button.querySelector(".sf-button-text-container") || button;
       if (text.scrollWidth > text.clientWidth + 1) return true;
       const range = this.ownerDocument.createRange();
       range.selectNodeContents(text);
-      const lines = new Set([...range.getClientRects()].filter(rect => rect.width > 0).map(rect => Math.round(rect.top)));
-      return lines.size > 1;
+      const drawn = [...range.getClientRects()].filter(rect => rect.width > 0);
+      if (new Set(drawn.map(rect => Math.round(rect.top))).size > 1) return true;
+      if (!byPlace) return false;
+      const half = button.getBoundingClientRect();
+      return drawn.some(rect => rect.left < half.left - WIDTH_GRAIN || rect.right > half.right + WIDTH_GRAIN);
     });
     if (over) actions.setAttribute("data-stacked", "");
+  } // Whether the answers' row fits the room it stands in. A row shrinks to
+  // its broken labels and no further: wider than its place, it does not
+  // fit, and that width is the room it needs -- kept while the narrow form
+  // is on, to go back to a row once the place has it again.
+
+
+  fitsRow(actions, view) {
+    const room = usedInlineSize(actions.parentElement, view);
+    if (!(room > 0)) return !actions.hasAttribute("data-narrow");
+
+    if (actions.hasAttribute("data-narrow") && this._answersNeed !== null) {
+      return room + WIDTH_GRAIN >= this._answersNeed;
+    }
+
+    const need = usedInlineSize(actions, view);
+    if (need <= room + WIDTH_GRAIN) return true;
+    this._answersNeed = need;
+    return false;
   }
 
   onConnected() {
@@ -1504,7 +1615,7 @@ const files = { en: { runtime: _en_json__WEBPACK_IMPORTED_MODULE_0__.runtime } }
 /***/ "f70b067ace85"
 (module) {
 
-module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.confirm","tag":"sf-confirm","version":"1.6.0","kind":"leaf","settings":{"question":{"type":"string","default":""},"state":{"type":"enum","values":["open","pending","waiting","accepted","declined","expired"],"default":"open"},"expires-at":{"type":"date","optional":true},"confirm-id":{"type":"id","default":""},"disabled":{"type":"boolean","default":false},"status":{"type":"enum","values":["","danger"],"default":""},"destructive":{"type":"boolean","default":false},"appearance":{"type":"enum","values":["inline","card","window"],"default":"inline"},"consequence":{"type":"string","default":""},"require":{"type":"string","default":""},"size":{"type":"enum","values":["1/3","1/2","1","2","3"],"default":"1","x-scale":"control"},"accept-text":{"type":"string","default-from":"runtime.accept-text"},"decline-text":{"type":"string","default-from":"runtime.decline-text"},"waiting-text":{"type":"string","default-from":"runtime.waiting-text"}},"values":{},"events":{"answer":{"carries":{"id":{"type":"id"},"accepted":"boolean"},"cancelable":true},"expired":{"carries":{"id":{"type":"id"}},"own-verb":true}},"actions":{"open":{},"answer":{"with":{"accepted":"boolean"},"emits":"answer"},"confirm":{},"cancel":{}},"layer":{"kind":"surface","locks-page":false,"traps-focus":false},"host-states":{},"css-variables":{"--sf-confirm-gap":{"type":"length","state":"default"},"--sf-confirm-inset":{"type":"length","state":"default"},"--sf-confirm-radius":{"type":"length","state":"default"},"--sf-confirm-background-color":{"type":"color","state":"default"},"--sf-confirm-border-color":{"type":"color","state":"default"}}}');
+module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.confirm","tag":"sf-confirm","version":"1.6.1","kind":"leaf","settings":{"question":{"type":"string","default":""},"state":{"type":"enum","values":["open","pending","waiting","accepted","declined","expired"],"default":"open"},"expires-at":{"type":"date","optional":true},"confirm-id":{"type":"id","default":""},"disabled":{"type":"boolean","default":false},"status":{"type":"enum","values":["","danger"],"default":""},"destructive":{"type":"boolean","default":false},"appearance":{"type":"enum","values":["inline","card","window"],"default":"inline"},"consequence":{"type":"string","default":""},"require":{"type":"string","default":""},"size":{"type":"enum","values":["1/3","1/2","1","2","3"],"default":"1","x-scale":"control"},"accept-text":{"type":"string","default-from":"runtime.accept-text"},"decline-text":{"type":"string","default-from":"runtime.decline-text"},"waiting-text":{"type":"string","default-from":"runtime.waiting-text"}},"values":{},"events":{"answer":{"carries":{"id":{"type":"id"},"accepted":"boolean"},"cancelable":true},"expired":{"carries":{"id":{"type":"id"}},"own-verb":true}},"actions":{"open":{},"answer":{"with":{"accepted":"boolean"},"emits":"answer"},"confirm":{},"cancel":{}},"layer":{"kind":"surface","locks-page":false,"traps-focus":false},"host-states":{},"css-variables":{"--sf-confirm-gap":{"type":"length","state":"default"},"--sf-confirm-inset":{"type":"length","state":"default"},"--sf-confirm-radius":{"type":"length","state":"default"},"--sf-confirm-background-color":{"type":"color","state":"default"},"--sf-confirm-border-color":{"type":"color","state":"default"}}}');
 
 /***/ },
 

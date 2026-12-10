@@ -2440,11 +2440,21 @@ class SfLanguage extends (0,_helpers_form_field__WEBPACK_IMPORTED_MODULE_8__.For
     const anchor = host.querySelector('button') ?? host; // The link rows keep the page's path, query and hash: drawn again when
     // the page's address has moved since (a hash, a router).
 
-    const reset = Boolean(this._query) || this._drawnFor !== this.pageAddress;
+    const reset = Boolean(this._query) || this._drawnFor !== this.pageAddress; // The wait for that drawing is taken here, with the update it is for,
+    // and not after the menu's code has come: asked for behind that gap, on
+    // a press that came before sf-menu-context was defined, the update was
+    // already drawn, the wait went on to some later render, the press was
+    // lost and the menu opened by itself at that render (acceptance return
+    // of 2026-12-08, 1.10.3).
+
+    let drawn = null;
 
     if (reset) {
       this._query = '';
       this.requestComponentUpdate('query');
+      drawn = this.whenRendered(null, {
+        next: true
+      });
     } // From searchFrom languages on a phone the menu is a sheet at the bottom
     // of the screen (owner decision C142 (5)): sf-menu-context's own sheet,
     // the one a form takes there, with the search on top and no field
@@ -2454,9 +2464,7 @@ class SfLanguage extends (0,_helpers_form_field__WEBPACK_IMPORTED_MODULE_8__.For
 
     const sheet = this.look === 'search' && onPhone(this);
     customElements.whenDefined('sf-menu-context').then(async () => {
-      if (reset) await this.whenRendered(null, {
-        next: true
-      });
+      await drawn;
       const result = await menu.toggleFor(anchor, sheet ? {
         width: 'form',
         focus: 'none'
@@ -2783,6 +2791,8 @@ __webpack_require__.a(module, async (__webpack_handle_async_dependencies__, __we
 __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   MODES: () => (/* binding */ MODES),
+/* harmony export */   RTL_SCRIPTS: () => (/* binding */ RTL_SCRIPTS),
+/* harmony export */   RTL_SCRIPT_VARIANTS: () => (/* binding */ RTL_SCRIPT_VARIANTS),
 /* harmony export */   SIZES: () => (/* binding */ SIZES),
 /* harmony export */   canonicalCode: () => (/* binding */ canonicalCode),
 /* harmony export */   dirOf: () => (/* binding */ dirOf),
@@ -2821,12 +2831,23 @@ _core_js_page_language_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_async_depende
 // registry.
 
 const MODES = ['auto', 'inline', 'menu', 'search', 'field'];
-const SIZES = ['1/3', '1/2', '1', '2', '3']; // The languages written right to left, by their primary subtag, where the
-// browser cannot say it itself (Intl.Locale textInfo); and the scripts that
-// make any language right to left (ku-Arab, pa-Arab, ms-Arab).
+const SIZES = ['1/3', '1/2', '1', '2', '3']; // The scripts written right to left: a script the code names itself (ku-Arab,
+// pa-Arab, ms-Arab) decides the direction, whatever the language and whatever
+// the browser says -- an engine of the Node 20 generation reads ku-Arab as
+// left to right -- so the answer is one on every engine. The list is every
+// script the engine calls right to left (Intl.Locale textInfo of und-Xxxx;
+// tests/language.contract.test.mjs asks the engine about every four-letter
+// code and compares), and RTL_SCRIPT_VARIANTS beside it: Aran, the Nastaliq
+// variant of the Arabic script, which the engine does not know and reads as
+// left to right. And the languages written right to left, by their primary
+// subtag, for a code that names no script where the browser cannot say it
+// itself.
 
-const RTL_LANGUAGES = new Set(['ar', 'arc', 'ckb', 'dv', 'fa', 'he', 'iw', 'ks', 'lrc', 'mzn', 'nqo', 'ps', 'sd', 'syr', 'ug', 'ur', 'yi']);
-const RTL_SCRIPTS = new Set(['adlm', 'arab', 'hebr', 'mand', 'nkoo', 'rohg', 'syrc', 'thaa']);
+const RTL_SCRIPT_VARIANTS = ['aran'];
+const RTL_SCRIPTS = new Set(['adlm', 'arab', 'armi', 'avst', 'chrs', 'cprt', 'elym', 'gara', 'hatr', 'hebr', 'hung', 'khar', 'lydi', 'mand', 'mani', 'mend', 'merc', 'mero', 'narb', 'nbat', 'nkoo', 'orkh', 'ougr', 'palm', 'phli', 'phlp', 'phnx', 'prti', 'rohg', 'samr', 'sarb', 'sidt', 'sogd', 'sogo', 'syrc', 'thaa', 'yezi', ...RTL_SCRIPT_VARIANTS]);
+const RTL_LANGUAGES = new Set(['ar', 'arc', 'ckb', 'dv', 'fa', 'he', 'iw', 'ks', 'lrc', 'mzn', 'nqo', 'ps', 'sd', 'syr', 'ug', 'ur', 'yi']); // The script of a canonical code: its second subtag when that is four letters.
+
+const SCRIPT = /^[a-z]{2,8}-([a-z]{4})(?:-|$)/iu;
 
 const text = value => value === undefined || value === null ? '' : String(value).trim();
 /** A language code in its canonical BCP 47 spelling (pt-br -> pt-BR), or '' when it is none. */
@@ -2842,11 +2863,16 @@ function canonicalCode(value) {
     return '';
   }
 }
-/** ltr or rtl: how a language is written. */
+/**
+ * ltr or rtl: how a language is written. A script in the code decides; without
+ * one the browser does, and where it cannot, the language.
+ */
 
 function dirOf(code) {
   const canonical = canonicalCode(code);
   if (!canonical) return 'ltr';
+  const script = SCRIPT.exec(canonical)?.[1];
+  if (script) return RTL_SCRIPTS.has(script.toLowerCase()) ? 'rtl' : 'ltr';
 
   try {
     const locale = new Intl.Locale(canonical);
@@ -2855,10 +2881,7 @@ function dirOf(code) {
   } catch {// Read below.
   }
 
-  const [primary, ...rest] = canonical.toLowerCase().split('-');
-  const script = rest.find(part => part.length === 4);
-  if (script) return RTL_SCRIPTS.has(script) ? 'rtl' : 'ltr';
-  return RTL_LANGUAGES.has(primary) ? 'rtl' : 'ltr';
+  return RTL_LANGUAGES.has(canonical.toLowerCase().split('-')[0]) ? 'rtl' : 'ltr';
 } // The shipped names, by canonical code in lower case.
 
 const SHIPPED = new Map(); // The code as the data writes it (zh-Hans), by its lower case: the key of its
@@ -3650,7 +3673,7 @@ const files = { en: { runtime: _en_json__WEBPACK_IMPORTED_MODULE_0__.runtime } }
 /***/ "11b7e7a66992"
 (module) {
 
-module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.language","tag":"sf-language","version":"1.10.1","kind":"leaf","settings":{"languages":{"type":"string","default":""},"published":{"type":"string","default":""},"items":{"type":"list","schema":{"items":{"type":"object","properties":{"code":{"type":"string"},"label":{"type":"string"},"short":{"type":"string"},"href":{"type":"string"},"missing":{"type":"boolean"}},"required":["code"]}},"default":[]},"href":{"type":"string","default":""},"missing":{"type":"string","default":""},"home":{"type":"string","default":""},"mode":{"type":"enum","values":["auto","inline","menu","search","field"],"default":"auto"},"inline-max":{"type":"number","integer":true,"min":1,"default":1},"search-from":{"type":"number","integer":true,"min":2,"default":8},"labels":{"type":"enum","values":["name","code"],"default":"name"},"size":{"type":"enum","values":["1/3","1/2","1","2","3"],"default":"1"},"trigger":{"type":"enum","values":["code","icon","name"],"default":"code"},"shrink":{"type":"enum","values":["none","code"],"default":"none"},"apply":{"type":"enum","values":["page","none"],"default":"page"},"remember":{"type":"string","default":""},"label":{"type":"string","default-from":"runtime.label"},"name":{"type":"string","default":""},"disabled":{"type":"boolean","default":false}},"values":{"value":{"type":"string","default":""},"look":{"type":"enum","values":["none","inline","menu","search","field"]}},"events":{"change":{"carries":{"value":{"type":"string"},"previous":{"type":"string"},"href":{"type":"string"},"dir":{"type":"enum","values":["ltr","rtl"]},"reason":{"type":"enum","values":["press","api"]}},"cancelable":true}},"actions":{"select":{"with":{"value":"string"}}},"form":{"value":"value","name":"name","default":"value","submits":"value","reset":"default","disabled":"disabled","validity":["custom-error"]},"host-states":{"data-look":"string","data-shrunk":"boolean"}}');
+module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.language","tag":"sf-language","version":"1.10.4","kind":"leaf","settings":{"languages":{"type":"string","default":""},"published":{"type":"string","default":""},"items":{"type":"list","schema":{"items":{"type":"object","properties":{"code":{"type":"string"},"label":{"type":"string"},"short":{"type":"string"},"href":{"type":"string"},"missing":{"type":"boolean"}},"required":["code"]}},"default":[]},"href":{"type":"string","default":""},"missing":{"type":"string","default":""},"home":{"type":"string","default":""},"mode":{"type":"enum","values":["auto","inline","menu","search","field"],"default":"auto"},"inline-max":{"type":"number","integer":true,"min":1,"default":1},"search-from":{"type":"number","integer":true,"min":2,"default":8},"labels":{"type":"enum","values":["name","code"],"default":"name"},"size":{"type":"enum","values":["1/3","1/2","1","2","3"],"default":"1"},"trigger":{"type":"enum","values":["code","icon","name"],"default":"code"},"shrink":{"type":"enum","values":["none","code"],"default":"none"},"apply":{"type":"enum","values":["page","none"],"default":"page"},"remember":{"type":"string","default":""},"label":{"type":"string","default-from":"runtime.label"},"name":{"type":"string","default":""},"disabled":{"type":"boolean","default":false}},"values":{"value":{"type":"string","default":""},"look":{"type":"enum","values":["none","inline","menu","search","field"]}},"events":{"change":{"carries":{"value":{"type":"string"},"previous":{"type":"string"},"href":{"type":"string"},"dir":{"type":"enum","values":["ltr","rtl"]},"reason":{"type":"enum","values":["press","api"]}},"cancelable":true}},"actions":{"select":{"with":{"value":"string"}}},"form":{"value":"value","name":"name","default":"value","submits":"value","reset":"default","disabled":"disabled","validity":["custom-error"]},"host-states":{"data-look":"string","data-shrunk":"boolean"}}');
 
 /***/ },
 

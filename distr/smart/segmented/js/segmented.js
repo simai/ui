@@ -2512,6 +2512,14 @@ const ButtonGroupElement = (0,_core_js_element_manifest__WEBPACK_IMPORTED_MODULE
 }); // The offset box of an element from a positioned ancestor's padding edge,
 // walking offsetParent: layout pixels, before any transform. null as the stop
 // walks to the page's origin.
+// A ResizeObserver entry of an element that is laid out: one inside
+// display: none reports a box of 0 by 0.
+
+function hasBox(entry) {
+  const box = Array.isArray(entry?.borderBoxSize) ? entry.borderBoxSize[0] : entry?.borderBoxSize;
+  if (box) return box.inlineSize > 0 || box.blockSize > 0;
+  return (entry?.contentRect?.width ?? 0) > 0 || (entry?.contentRect?.height ?? 0) > 0;
+}
 
 function offsetWithin(element, stop) {
   let x = 0;
@@ -2726,6 +2734,8 @@ class SfButtonGroup extends (0,_helpers_form_field__WEBPACK_IMPORTED_MODULE_6__.
     if (this._fitFrame) cancelAnimationFrame(this._fitFrame);
     this._fitFrame = 0;
     this._plateFor = null;
+    this._noBox = undefined;
+    this._unmeasured = false;
     clearTimeout(this._plateTimer);
     cancelAnimationFrame(this._plateShow);
     this._plateShow = 0;
@@ -2842,6 +2852,19 @@ class SfButtonGroup extends (0,_helpers_form_field__WEBPACK_IMPORTED_MODULE_6__.
       need,
       room
     };
+  } // Hidden on the host, or seen without a box by the fit observer (inside a
+  // hidden ancestor, a closed details, an inactive panel): there is nothing
+  // to place or fold, and measuring it forced a style pass on every render
+  // and every observer delivery (1.8.7; nine hidden tracks made 142 of a
+  // page's 242 forced passes). Neither answer reads a style. The observer
+  // is the one that knows: the hidden attribute stands in only until its
+  // first delivery, so a host a page's sheet shows in spite of the attribute
+  // is measured from that delivery on.
+
+
+  withoutBox() {
+    if (typeof ResizeObserver === 'undefined') return false;
+    return this._noBox === true || this.hidden && this._noBox !== false;
   } // A track its author lets wrap (root-class flex-wrap, as the field
   // renderers' choice buttons do) takes more lines instead of folding: it
   // was asked to show every option, and a dropdown in its place is another
@@ -2854,7 +2877,7 @@ class SfButtonGroup extends (0,_helpers_form_field__WEBPACK_IMPORTED_MODULE_6__.
   }
 
   checkFit() {
-    if (!this.isConnected) return;
+    if (!this.isConnected || this.withoutBox()) return;
 
     if (!this.foldable || this.wrapsLines()) {
       if (this._folded) {
@@ -2880,14 +2903,27 @@ class SfButtonGroup extends (0,_helpers_form_field__WEBPACK_IMPORTED_MODULE_6__.
     if (this._fitFrame) return;
 
     if (typeof requestAnimationFrame !== 'function') {
-      this.checkFit();
+      this.measureShown();
       return;
     }
 
     this._fitFrame = requestAnimationFrame(() => {
       this._fitFrame = 0;
-      this.checkFit();
+      this.measureShown();
     });
+  } // The frame's answer to a change of place. A track that was drawn without
+  // a box gets its plate here too (1.8.7), out of the observer's callback as
+  // the fold is: placed inside it, the plate's own observer started there
+  // and the browser reported a ResizeObserver loop.
+
+
+  measureShown() {
+    if (this._unmeasured && this.isConnected && !this.withoutBox()) {
+      this._unmeasured = false;
+      this.placePlate();
+    }
+
+    this.checkFit();
   }
 
   observeFit() {
@@ -2898,7 +2934,13 @@ class SfButtonGroup extends (0,_helpers_form_field__WEBPACK_IMPORTED_MODULE_6__.
       // fold made inside the observer changes boxes the observer has
       // already delivered, and the browser reports a ResizeObserver loop.
       // The first drawing still folds at once (afterRender).
-      this._fitObserver = new ResizeObserver(() => this.scheduleFit());
+      this._fitObserver = new ResizeObserver(entries => {
+        // The observer's own sizes say whether the track has a box, with
+        // no style read (1.8.7): without one there is nothing to answer.
+        this._noBox = !entries.some(hasBox);
+        if (this._noBox) return;
+        this.scheduleFit();
+      });
       globalThis.document?.fonts?.ready?.then?.(() => this.checkFit());
     }
 
@@ -2948,7 +2990,20 @@ class SfButtonGroup extends (0,_helpers_form_field__WEBPACK_IMPORTED_MODULE_6__.
   afterRender() {
     this.syncButtonSemantics();
     this.bindReset();
-    this.sfSyncFormState();
+    this.sfSyncFormState(); // A track without a box is not measured (1.8.7): the fit observer
+    // measures it when it gets one.
+
+    if (this.withoutBox()) {
+      this._unmeasured = true; // The plate of an earlier drawing is let go: shown again, the selected
+      // option paints itself until the plate is placed, as on a first paint.
+
+      this.querySelector(':scope > .sf-button-group')?.removeAttribute('data-plate');
+      this._plateFor = null;
+      this.observeFit();
+      return;
+    }
+
+    this._unmeasured = false;
     this.placePlate();
     this.observeFit();
     this.checkFit();
@@ -2994,7 +3049,8 @@ class SfButtonGroup extends (0,_helpers_form_field__WEBPACK_IMPORTED_MODULE_6__.
     if (typeof ResizeObserver === 'undefined') return;
 
     if (!this._plateObserver) {
-      this._plateObserver = new ResizeObserver(() => {
+      this._plateObserver = new ResizeObserver(entries => {
+        if (!entries.some(hasBox)) return;
         const current = this._plateFor;
 
         if (current?.isConnected && this._plateRoot?.isConnected) {
@@ -3379,7 +3435,7 @@ module.exports = /*#__PURE__*/JSON.parse('{"$comment":"Dated aliases for the shi
 /***/ "9e8a0d4d39c8"
 (module) {
 
-module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.segmented","tag":"sf-segmented","version":"1.8.6","kind":"leaf","settings":{"items":{"type":"list","default":[],"of":{"id":"id","value":"string","label":"string","lang":{"type":"string","optional":true},"icon":{"type":"icon","optional":true},"count":{"type":"string","optional":true},"icon-only":{"type":"boolean","optional":true},"loading":{"type":"boolean","optional":true},"disabled":{"type":"boolean","optional":true}}},"name":{"type":"string","default":""},"theme-switch":{"type":"boolean","default":false},"size":{"type":"enum","values":["1/3","1/2","1","2","3"],"default":"1"},"height":{"type":"enum","values":["low","default","high","highest"],"default":"default"},"spacing":{"type":"enum","values":["compact","normal","comfortable","spacious"],"default":"normal"},"tightness":{"type":"enum","values":["","low","high","highest"],"default":""},"scheme":{"type":"enum","values":["primary","secondary","on-surface"],"default":"primary"},"appearance":{"type":"enum","values":["track","buttons"],"default":"track"},"plate":{"type":"enum","values":["raised","scheme"],"default":"raised"},"backdrop":{"type":"enum","values":["surface","color","media"],"default":"surface"},"full-width":{"type":"boolean","default":false},"radius":{"type":"enum","values":["","default","square","rounded"],"default":""},"orientation":{"type":"enum","values":["horizontal","vertical"],"default":"horizontal"},"disabled":{"type":"boolean","default":false},"invalid":{"type":"boolean","default":false},"error-message":{"type":"string","default":""}},"values":{"value":{"type":"string","default":""}},"events":{"change":{"carries":{"previous":"string","value":{"type":"string"},"item":{"type":"object","nullable":true}}}},"actions":{"select":{"with":{"value":"string"}},"clear":{}},"form":{"value":"value","name":"name","default":"value","submits":"value","reset":"default","disabled":"disabled","validity":["custom-error"]},"css-variables":{"--sf-button-group-background-color":{"type":"color","state":"rest"},"--sf-button-group-padding":{"type":"length"},"--sf-button-group-radius":{"type":"length"},"--sf-button-group-color":{"type":"color","state":"rest"},"--sf-button-group-plate-background-color":{"type":"color","state":"selected"},"--sf-button-group-plate-color":{"type":"color","state":"selected"},"--sf-button-group-count-color":{"type":"color","state":"rest"}}}');
+module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.segmented","tag":"sf-segmented","version":"1.8.7","kind":"leaf","settings":{"items":{"type":"list","default":[],"of":{"id":"id","value":"string","label":"string","lang":{"type":"string","optional":true},"icon":{"type":"icon","optional":true},"count":{"type":"string","optional":true},"icon-only":{"type":"boolean","optional":true},"loading":{"type":"boolean","optional":true},"disabled":{"type":"boolean","optional":true}}},"name":{"type":"string","default":""},"theme-switch":{"type":"boolean","default":false},"size":{"type":"enum","values":["1/3","1/2","1","2","3"],"default":"1"},"height":{"type":"enum","values":["low","default","high","highest"],"default":"default"},"spacing":{"type":"enum","values":["compact","normal","comfortable","spacious"],"default":"normal"},"tightness":{"type":"enum","values":["","low","high","highest"],"default":""},"scheme":{"type":"enum","values":["primary","secondary","on-surface"],"default":"primary"},"appearance":{"type":"enum","values":["track","buttons"],"default":"track"},"plate":{"type":"enum","values":["raised","scheme"],"default":"raised"},"backdrop":{"type":"enum","values":["surface","color","media"],"default":"surface"},"full-width":{"type":"boolean","default":false},"radius":{"type":"enum","values":["","default","square","rounded"],"default":""},"orientation":{"type":"enum","values":["horizontal","vertical"],"default":"horizontal"},"disabled":{"type":"boolean","default":false},"invalid":{"type":"boolean","default":false},"error-message":{"type":"string","default":""}},"values":{"value":{"type":"string","default":""}},"events":{"change":{"carries":{"previous":"string","value":{"type":"string"},"item":{"type":"object","nullable":true}}}},"actions":{"select":{"with":{"value":"string"}},"clear":{}},"form":{"value":"value","name":"name","default":"value","submits":"value","reset":"default","disabled":"disabled","validity":["custom-error"]},"css-variables":{"--sf-button-group-background-color":{"type":"color","state":"rest"},"--sf-button-group-padding":{"type":"length"},"--sf-button-group-radius":{"type":"length"},"--sf-button-group-color":{"type":"color","state":"rest"},"--sf-button-group-plate-background-color":{"type":"color","state":"selected"},"--sf-button-group-plate-color":{"type":"color","state":"selected"},"--sf-button-group-count-color":{"type":"color","state":"rest"}}}');
 
 /***/ },
 

@@ -215,10 +215,113 @@ function installIconSubsetRuntime(SFLoaderPlugin, {
     if (settled) {
       this.localIconFontsReady.add(normalizedType);
       return true;
-    }
+    } // Left unasked (below): the wait starts again with the first icon that
+    // is set in the family (demandLocalIconFont).
 
+
+    if (this.localIconFontIdle?.has(normalizedType)) return false;
     this.waitForLocalIconFont(normalizedType);
     return false;
+  }; // The local face is asked for only when an icon of the page is set in its
+  // family. With the subset off the Loader used to load every face of the
+  // default family the icons sheet declares, whoever drew the icons: a page
+  // that brings its own faces (Docara: 127 icons of 127 in its subset family)
+  // fetched the whole font, 409 KB, on every page and drew nothing with it
+  // (ui-control control/evidence/2026-12-07-speed-docara-io). An icon not
+  // marked yet whose own first family is the local one wants it.
+
+
+  SFLoaderPlugin.prototype.isLocalIconFaceWanted = function (type = "") {
+    const family = localIconFontFamilies[this.normalizeIconType(type)] || localIconFontFamilies.outlined;
+    const glyphs = globalThis.document?.getElementsByClassName?.("sf-icon");
+
+    if (!glyphs?.length || typeof globalThis.getComputedStyle !== "function") {
+      return false;
+    }
+
+    for (let index = 0; index < glyphs.length; index++) {
+      const el = glyphs[index];
+      if (el.classList.contains("sf-icon-loaded")) continue;
+
+      if (iconFamilyName(globalThis.getComputedStyle(el).fontFamily) === family) {
+        return true;
+      }
+    }
+
+    return false;
+  }; // The page declares an icon face of its own: a family of the icon fonts
+  // that is neither the Loader's local family nor one of its subset families,
+  // in any state but failed. Only such a page can leave the local face
+  // unasked (acceptance 2026-12-08, R1 and R2): a page in a family the Loader
+  // does not know ("Acme Glyphs") and a page in the default family both get
+  // the face at once, and a page whose own face answered 404 falls back to it.
+
+
+  SFLoaderPlugin.prototype.hasDeclaredPageIconFace = function () {
+    const fonts = globalThis.document?.fonts;
+    if (!fonts?.forEach) return false;
+    const own = this.getLoaderIconSubsetFamilies();
+    const local = new Set(Object.values(localIconFontFamilies));
+    let declared = false;
+    fonts.forEach(face => {
+      if (declared || face.status === "error") return;
+      const family = iconFamilyName(face.family);
+
+      if (iconFacePattern.test(family) && !own.has(family) && !local.has(family)) {
+        declared = true;
+      }
+    });
+    return declared;
+  }; // While the local face is left unasked: an icon whose own first family is
+  // not a family of the icon fonts at all. A family of the icon fonts still
+  // loading keeps waiting for its face (watchPageIconFaces).
+
+
+  SFLoaderPlugin.prototype.isIconOutsideIconFaces = function (type = "", el = null) {
+    if (!this.localIconFontIdle?.has(this.normalizeIconType(type))) return false;
+    if (!el || typeof globalThis.getComputedStyle !== "function") return false;
+    const family = iconFamilyName(globalThis.getComputedStyle(el).fontFamily);
+    if (!family || iconFacePattern.test(family)) return false; // Before the icons sheet is in, an icon of the default family still reads
+    // the text font: only with the sheet in is another family the page's own
+    // choice. The sheet declares one local face, the outlined one, so that
+    // face answers for an icon of any type -- asked of the icon's own type, a
+    // rounded or sharp icon in a foreign family was never marked.
+
+    if (!this.getLocalIconFontFaces("outlined").length) return false; // A face of that family on its way: the icon is marked when it settles,
+    // not before -- marked early it would show its name until then.
+
+    let pending = false;
+    globalThis.document?.fonts?.forEach?.(face => {
+      if (face.status !== "loading" || iconFamilyName(face.family) !== family) return;
+      pending = true;
+      if (!this.foreignIconFaceWaits) this.foreignIconFaceWaits = new WeakSet();
+      if (this.foreignIconFaceWaits.has(face)) return;
+      this.foreignIconFaceWaits.add(face);
+
+      const again = () => this.markPageFaceIcons();
+
+      face.loaded.then(again, again);
+    });
+    return !pending;
+  }; // An icon set in the local family after the wait was left unasked (added
+  // later, or its stylesheet came late): the face is asked for now.
+
+
+  SFLoaderPlugin.prototype.demandLocalIconFont = function (type = "", el = null) {
+    const normalizedType = this.normalizeIconType(type);
+    if (!this.localIconFontIdle?.has(normalizedType)) return false;
+    if (!el || typeof globalThis.getComputedStyle !== "function") return false;
+    const family = localIconFontFamilies[normalizedType] || localIconFontFamilies.outlined;
+
+    if (iconFamilyName(globalThis.getComputedStyle(el).fontFamily) !== family) {
+      return false;
+    }
+
+    this.localIconFontIdle.delete(normalizedType);
+    if (!this.localIconFontDemand) this.localIconFontDemand = new Set();
+    this.localIconFontDemand.add(normalizedType);
+    this.waitForLocalIconFont(normalizedType);
+    return true;
   }; // An icon drawn in a face the page brought itself. A Docara example frame
   // (data-docara-example-frame) runs the Loader with the subset off and gets
   // its icon faces from the shell -- its own subset family ("Material Symbols
@@ -345,7 +448,11 @@ function installIconSubsetRuntime(SFLoaderPlugin, {
       if (el.classList.contains("sf-icon-loaded")) continue;
       if (el.tagName?.toLowerCase?.() === "sf-icon" || el.closest?.("sf-icon")) continue;
       const tracked = this.getTrackedStaticIconAttrs(el);
-      if (tracked && this.isIconDrawnByPageFace(el)) shown.push(el);
+      if (!tracked) continue;
+
+      if (this.isIconDrawnByPageFace(el) || this.isIconOutsideIconFaces(this.getIconLoadAttrs(tracked.attrs).type, el)) {
+        shown.push(el);
+      }
     }
 
     shown.forEach(el => {
@@ -376,6 +483,12 @@ function installIconSubsetRuntime(SFLoaderPlugin, {
     }
 
     const fonts = document.fonts;
+    if (!this.localIconFontDemand) this.localIconFontDemand = new Set();
+    if (!this.localIconFontIdle) this.localIconFontIdle = new Set();
+    const demand = this.localIconFontDemand; // Set when the wait ends with the face left unasked: no icon is set in the
+    // family. The family is then not ready, only idle.
+
+    let unasked = false;
     const wait = new Promise(resolve => {
       let done = false;
       let poll = 0;
@@ -397,6 +510,30 @@ function installIconSubsetRuntime(SFLoaderPlugin, {
         if (faces.some(face => face.status === "loaded" || face.status === "error")) {
           finish();
           return;
+        } // The face is asked for once an icon is set in its family. While
+        // none is and the page draws its icons with faces of its own, the
+        // wait ends here and the face is not fetched.
+
+
+        if (!demand.has(normalizedType)) {
+          if (this.isLocalIconFaceWanted(normalizedType)) {
+            demand.add(normalizedType);
+          } else if (this.hasDeclaredPageIconFace()) {
+            // Held only while the page declares icon faces of its own; once
+            // one of them is loaded the wait ends with the face unasked.
+            this.pageIconFaceFamilies = null;
+
+            if (this.getPageIconFaceFamilies().size) {
+              unasked = true;
+              finish();
+            }
+
+            return;
+          } // No icon face of the page's own: the face is asked for as soon as
+          // the sheet declares it, as before 1.79.1 -- an icon added later
+          // (a dialog, a script) finds it loaded, and an icon in a family the
+          // Loader does not know is still marked once this face settles.
+
         } // An icon at font-size 0 may not make the browser fetch the face, so
         // the face is asked for as soon as a stylesheet declares it.
 
@@ -414,10 +551,24 @@ function installIconSubsetRuntime(SFLoaderPlugin, {
       // timer: the icon then shows as it would with no Framework at all,
       // instead of staying zero-sized for good.
 
-      timer = setTimeout(finish, 6000);
+      timer = setTimeout(() => {
+        // No icon ever wanted the face: it stays unasked, so an icon set in
+        // the family later still waits for it instead of spelling its name.
+        if (!demand.has(normalizedType) && this.hasDeclaredPageIconFace()) {
+          unasked = true;
+        }
+
+        finish();
+      }, 6000);
       check();
     }).then(() => {
-      this.localIconFontsReady.add(normalizedType);
+      if (unasked) {
+        this.localIconFontWaits.delete(normalizedType);
+        this.localIconFontIdle.add(normalizedType);
+      } else {
+        this.localIconFontsReady.add(normalizedType);
+      }
+
       this.iconFontReady = true;
       document.body?.classList?.add("sf-icons-loaded");
       this.syncStaticIconLoadedState();
@@ -931,7 +1082,14 @@ function installIconSubsetRuntime(SFLoaderPlugin, {
     if (!this.isIconSubsetEnabled()) {
       if (this.isLocalIconFontReady(loadAttrs.type)) return true;
       if (!el) return false;
-      if (this.isIconDrawnByPageFace(el)) return true;
+      if (this.isIconDrawnByPageFace(el)) return true; // The local face was left unasked and this icon is set in a family
+      // that is not an icon font the Loader can watch ("Acme Glyphs" beside
+      // the page's own icon face): nothing more will settle for it, so it is
+      // marked now, as it was when the local face settled (acceptance
+      // 2026-12-08, round 2).
+
+      if (this.isIconOutsideIconFaces(loadAttrs.type, el)) return true;
+      this.demandLocalIconFont(loadAttrs.type, el);
       this.watchPageIconFaces();
       return false;
     }
@@ -11610,7 +11768,7 @@ module.exports = /*#__PURE__*/JSON.parse('{"version":1,"aliases":{"column-gap/de
 /***/ "e7acc025fab1"
 (module) {
 
-module.exports = /*#__PURE__*/JSON.parse('{"cl-accordion":["display/default","flex-direction/default","gap/default","position/default"],"cl-alert":["align-items/default","display/default","flex-direction/default","flex-wrap/default","flex/default","place-items/default"],"cl-alert-bar":["sr-only/default"],"cl-avatar":["align-items/default","display/default","element-position/default","flex-direction/default","flex/default","height/default","justify-content/default","overflow/default","place-items/default","position/default","text-overflow/default","transition-property/default","white-space/default","width/default"],"cl-avatar-group":["align-items/default","display/default","flex-direction/default"],"cl-badge":["display/default","flex-direction/default","flex-wrap/default","justify-content/default","place-items/default","sr-only/default"],"cl-breadcrumbs":["display/default"],"cl-bulk-actions":["display/default","sr-only/default","text-max-width/default","user-select/default","visibility/default"],"cl-button":["align-items/default","display/default","flex/default","pointer-events/default","sr-only/default","text-overflow/default"],"cl-button-close":["align-items/default","display/default","justify-content/default","place-items/default","pointer-events/default"],"cl-button-copy":["display/default"],"cl-button-icon":["align-items/default","display/default","pointer-events/default","sr-only/default"],"cl-change":["display/default","sr-only/default"],"cl-checkbox":["cursor/default","display/default"],"cl-confirm":["display/default"],"cl-confirm-change":["display/default"],"cl-contents":["display/default","position/default","width/default"],"cl-display-settings":["font-family/default","text-decoration/default"],"cl-drawer":["display/default","margin/default","position/default","resize/default","text-max-width/default","visibility/default"],"cl-dropdown":["align-items/default","background-color/default","cursor/default","display/default","flex-direction/default","flex-wrap/default","flex/default","place-items/default","position/default","transition-property/default"],"cl-empty-state":["display/default"],"cl-file-download":["cursor/default","display/default","transition-property/default"],"cl-file-preview":["display/default"],"cl-file-upload":["align-items/default","cursor/default","display/default","flex-direction/default","gap/default","grid-template-columns/default","width/default"],"cl-form":["display/default","position/default","visibility/default"],"cl-gallery":["display/default"],"cl-header-page":["align-items/default","display/default","flex-direction/default","flex-wrap/default","margin/default","min-width/default","position/default","text-overflow/default"],"cl-header-site":["container/default","margin/default","position/default","width/default"],"cl-help-mark":["display/default"],"cl-icon":["font-weight/default"],"cl-input":["align-items/default","display/default","flex-direction/default","transition-property/default"],"cl-input-choice":["align-items/default","cursor/default","display/default","flex-direction/default","justify-content/default","transition-property/default"],"cl-input-code":["sr-only/default"],"cl-input-color":["display/default","position/default"],"cl-input-country":["display/default","flex-direction/default","place-items/default","transition-property/default"],"cl-input-date":["display/default","position/default","sr-only/default"],"cl-input-image":["display/default"],"cl-input-lookup":["align-items/default","display/default","flex-direction/default","flex-wrap/default","flex/default","overflow/default"],"cl-input-quantity":["display/default","filter-blur/default","flex-direction/default","flex-wrap/default","justify-content/default","place-items/default","sr-only/default"],"cl-input-rich":["align-items/default","container/default","display/default","flex-direction/default","flex-wrap/default","font-style/default","font-weight/default"],"cl-input-textarea":["display/default","flex-direction/default","resize/default","transition-property/default"],"cl-language":["display/default"],"cl-list":["align-items/default","display/default","flex/default","justify-content/default","position/default","sr-only/default"],"cl-list-attention":["sr-only/default"],"cl-list-description":["display/default","font-family/default","sr-only/default","text-overflow/default"],"cl-list-feed":["display/default","sr-only/default"],"cl-list-item":["align-items/default","background-color/default","cursor/default","display/default","flex-direction/default","flex-wrap/default","flex/default","justify-content/default","place-items/default"],"cl-list-timeline":["display/default","position/default","sr-only/default"],"cl-menu":["display/default","position/default","visibility/default"],"cl-menu-context":["display/default","text-decoration/default"],"cl-modal":["align-items/default","backdrop-filter-blur/default","border-radius/default","border-width/default","display/default","element-position/default","filter-blur/default","flex-direction/default","flex-wrap/default","font-size/default","gap/default","height/default","justify-content/default","margin/default","min-width/default","overflow/default","padding/default","place-items/default","position/default","text-color/default","width/default","z-index/default"],"cl-pager":["align-items/default","display/default","sr-only/default"],"cl-pagination":["align-items/default","display/default","flex-direction/default","flex/default","justify-content/default","pointer-events/default","text-align/default"],"cl-popover":["display/default","position/default"],"cl-progress-bar":["align-items/default","display/default","flex-direction/default","transition-property/default"],"cl-progress-ring":["display/default"],"cl-progress-run":["sr-only/default","white-space/default"],"cl-progress-scale":["align-items/default","display/default","flex-direction/default","grid-template-columns/default","overflow/default"],"cl-radio":["align-items/default","display/default","justify-content/default"],"cl-reference-link":["align-items/default","display/default","flex-direction/default","justify-content/default","place-items/default"],"cl-resizer":["display/default","position/default","resize/default","text-max-width/default"],"cl-search":["display/default","sr-only/default"],"cl-segmented":["align-items/default","display/default","pointer-events/default","text-align/default"],"cl-settings":["display/default","position/default","text-decoration/default"],"cl-skeleton":["animation/default","display/default","flex/default"],"cl-slider":["background-color/default","border-radius/default","display/default","padding/default","text-color/default"],"cl-slider-range":["flex/default"],"cl-steps":["sr-only/default"],"cl-switch":["align-items/default","display/default","justify-content/default","transition-property/default"],"cl-tabs":["align-items/default","container/default","display/default","flex-direction/default","flex-wrap/default","justify-content/default","place-items/default","pointer-events/default","position/default","text-decoration/default","visibility/default"],"cl-tag":["display/default","flex-direction/default","flex-wrap/default","justify-content/default","min-width/default","place-items/default","pointer-events/default"],"cl-tag-group":["display/default"],"cl-tile-metric":["position/default","sr-only/default"],"cl-time":["display/default","position/default","sr-only/default"],"cl-toast":["align-items/default","display/default","flex-direction/default","flex/default","justify-content/default","place-items/default"],"cl-tooltip":["display/default","flex-direction/default","position/default"],"cl-tree":["display/default","flex-direction/default"],"cl-tree-item":["align-items/default","display/default","flex-direction/default","position/default"],"cl-wizard":["display/default","sr-only/default"]}');
+module.exports = /*#__PURE__*/JSON.parse('{"cl-accordion":["display/default","flex-direction/default","gap/default","position/default"],"cl-alert":["align-items/default","display/default","flex-direction/default","flex-wrap/default","flex/default","place-items/default"],"cl-alert-bar":["sr-only/default"],"cl-avatar":["align-items/default","display/default","element-position/default","flex-direction/default","flex/default","height/default","justify-content/default","overflow/default","place-items/default","position/default","text-overflow/default","transition-property/default","width/default"],"cl-avatar-group":["align-items/default","display/default","flex-direction/default"],"cl-badge":["display/default","flex-direction/default","flex-wrap/default","justify-content/default","place-items/default","sr-only/default"],"cl-breadcrumbs":["display/default"],"cl-bulk-actions":["display/default","sr-only/default","text-max-width/default","user-select/default","visibility/default"],"cl-button":["align-items/default","display/default","flex/default","pointer-events/default","sr-only/default","text-overflow/default"],"cl-button-close":["align-items/default","display/default","justify-content/default","place-items/default","pointer-events/default"],"cl-button-copy":["display/default"],"cl-button-icon":["align-items/default","display/default","pointer-events/default","sr-only/default"],"cl-change":["display/default","sr-only/default"],"cl-checkbox":["cursor/default","display/default"],"cl-confirm":["display/default"],"cl-confirm-change":["display/default"],"cl-contents":["display/default","position/default","width/default"],"cl-display-settings":["font-family/default","text-decoration/default"],"cl-drawer":["display/default","margin/default","position/default","resize/default","text-max-width/default","visibility/default"],"cl-dropdown":["align-items/default","background-color/default","cursor/default","display/default","flex-direction/default","flex-wrap/default","flex/default","place-items/default","position/default","transition-property/default"],"cl-empty-state":["display/default"],"cl-file-download":["cursor/default","display/default","transition-property/default"],"cl-file-preview":["display/default"],"cl-file-upload":["align-items/default","cursor/default","display/default","flex-direction/default","gap/default","grid-template-columns/default","width/default"],"cl-form":["display/default","position/default","visibility/default"],"cl-gallery":["display/default"],"cl-header-page":["align-items/default","display/default","flex-direction/default","flex-wrap/default","margin/default","min-width/default","position/default","text-overflow/default"],"cl-header-site":["container/default","margin/default","position/default","width/default"],"cl-help-mark":["display/default"],"cl-icon":["font-weight/default"],"cl-input":["align-items/default","display/default","flex-direction/default","transition-property/default"],"cl-input-choice":["align-items/default","cursor/default","display/default","flex-direction/default","justify-content/default","transition-property/default"],"cl-input-code":["sr-only/default"],"cl-input-color":["display/default","position/default"],"cl-input-country":["display/default","flex-direction/default","place-items/default","transition-property/default"],"cl-input-date":["display/default","position/default","sr-only/default"],"cl-input-image":["display/default"],"cl-input-lookup":["align-items/default","display/default","flex-direction/default","flex-wrap/default","flex/default","overflow/default"],"cl-input-quantity":["display/default","filter-blur/default","flex-direction/default","flex-wrap/default","justify-content/default","place-items/default","sr-only/default"],"cl-input-rich":["align-items/default","container/default","display/default","flex-direction/default","flex-wrap/default","font-style/default","font-weight/default"],"cl-input-textarea":["display/default","flex-direction/default","resize/default","transition-property/default"],"cl-language":["display/default"],"cl-list":["align-items/default","display/default","flex/default","justify-content/default","position/default","sr-only/default"],"cl-list-attention":["sr-only/default"],"cl-list-description":["display/default","font-family/default","sr-only/default","text-overflow/default"],"cl-list-feed":["display/default","sr-only/default"],"cl-list-item":["align-items/default","background-color/default","cursor/default","display/default","flex-direction/default","flex-wrap/default","flex/default","justify-content/default","place-items/default"],"cl-list-timeline":["display/default","position/default","sr-only/default"],"cl-menu":["display/default","position/default","visibility/default"],"cl-menu-context":["display/default","text-decoration/default"],"cl-modal":["align-items/default","backdrop-filter-blur/default","border-radius/default","border-width/default","display/default","element-position/default","filter-blur/default","flex-direction/default","flex-wrap/default","font-size/default","gap/default","height/default","justify-content/default","margin/default","min-width/default","overflow/default","padding/default","place-items/default","position/default","text-color/default","width/default","z-index/default"],"cl-pager":["align-items/default","display/default","sr-only/default"],"cl-pagination":["align-items/default","display/default","flex-direction/default","flex/default","justify-content/default","pointer-events/default","text-align/default"],"cl-popover":["display/default","position/default"],"cl-progress-bar":["align-items/default","display/default","flex-direction/default","transition-property/default"],"cl-progress-ring":["display/default"],"cl-progress-run":["sr-only/default","white-space/default"],"cl-progress-scale":["align-items/default","display/default","flex-direction/default","grid-template-columns/default","overflow/default"],"cl-radio":["align-items/default","display/default","justify-content/default"],"cl-reference-link":["align-items/default","display/default","flex-direction/default","justify-content/default","place-items/default"],"cl-resizer":["display/default","position/default","resize/default","text-max-width/default"],"cl-search":["display/default","sr-only/default"],"cl-segmented":["align-items/default","display/default","pointer-events/default","text-align/default"],"cl-settings":["display/default","position/default","text-decoration/default"],"cl-skeleton":["animation/default","display/default","flex/default"],"cl-slider":["background-color/default","border-radius/default","display/default","padding/default","text-color/default"],"cl-slider-range":["flex/default"],"cl-steps":["sr-only/default"],"cl-switch":["align-items/default","display/default","justify-content/default","transition-property/default"],"cl-tabs":["align-items/default","container/default","display/default","flex-direction/default","flex-wrap/default","justify-content/default","place-items/default","pointer-events/default","position/default","text-decoration/default","visibility/default"],"cl-tag":["display/default","flex-direction/default","flex-wrap/default","justify-content/default","min-width/default","place-items/default","pointer-events/default"],"cl-tag-group":["display/default"],"cl-tile-metric":["position/default","sr-only/default"],"cl-time":["display/default","position/default","sr-only/default"],"cl-toast":["align-items/default","display/default","flex-direction/default","flex/default","justify-content/default","place-items/default"],"cl-tooltip":["display/default","flex-direction/default","position/default"],"cl-tree":["display/default","flex-direction/default"],"cl-tree-item":["align-items/default","display/default","flex-direction/default","position/default"],"cl-wizard":["display/default","sr-only/default"]}');
 
 /***/ }
 

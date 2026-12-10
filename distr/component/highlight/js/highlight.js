@@ -454,7 +454,6 @@ function ensureStructure(block) {
     if (!wrap || wrap.closest(ROOT_SELECTOR) !== root) {
       wrap = block.ownerDocument.createElement('div');
       wrap.className = 'sf-highlight__wrap sf--highlight-wrap sf-scrollbar';
-      wrap.dataset.sfScrollbar = 'overlay';
       wrap.dataset.sfScrollbarAxis = 'horizontal';
       pre.replaceWith(wrap);
       wrap.append(pre);
@@ -532,7 +531,7 @@ function updateChrome(block, result) {
 
   if (!language) {
     language = block.ownerDocument.createElement('span');
-    language.className = 'sf-highlight__language sf-text-1/2 weight-5';
+    language.className = 'sf-highlight__language sf-text-1/2 weight-medium';
     head.prepend(language);
   } // A terminal (C257) names itself in the head: its icon and the word, in
   // the language of the block; the frame follows the site theme.

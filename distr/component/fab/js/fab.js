@@ -174,7 +174,7 @@ class Fab extends _core_js_ComponentObserver__WEBPACK_IMPORTED_MODULE_0__.Compon
       this.button.id = this.id;
     }
 
-    this.button.classList.add('sf-fab', 'flex', 'flex-row', 'flex-nowrap', 'justify-center', 'items-center', 'z-7', 'cursor-pointer', 'transition-bg', 'fixed', 'radius-rounded', 'opacity-0', 'invisible', 'block-end-b6', 'inline-end-b6', 'md:block-end-c5', 'md:inline-end-c5', `sf-fab--size-${size}`, `sf-fab--${type}`, `sf-fab--${scheme}`);
+    this.button.classList.add('sf-fab', 'flex', 'flex-row', 'flex-nowrap', 'content-main-center', 'items-center', 'z-7', 'cursor-pointer', 'transition-bg', 'fixed', 'radius-rounded', 'opacity-0', 'invisible', 'block-end-b6', 'inline-end-b6', 'md:block-end-c5', 'md:inline-end-c5', `sf-fab--size-${size}`, `sf-fab--${type}`, `sf-fab--${scheme}`);
 
     if (className) {
       this.button.classList.add(...`${className}`.split(' ').filter(Boolean));
@@ -200,7 +200,7 @@ class Fab extends _core_js_ComponentObserver__WEBPACK_IMPORTED_MODULE_0__.Compon
     }
 
     this.icon = document.createElement('i');
-    this.icon.classList.add('sf-icon', 'flex', 'justify-center', 'items-center');
+    this.icon.classList.add('sf-icon', 'flex', 'content-main-center', 'items-center');
     this.icon.setAttribute('aria-hidden', 'true');
     this.icon.textContent = icon;
     this.button.append(this.icon);

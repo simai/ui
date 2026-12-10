@@ -715,7 +715,7 @@ window.addEventListener('sf-loader-ready', () => {
   }, {
     init: '[sf-modal]',
     overlay: 'fixed w-full h-full top-0 right-0 bottom-0 left-0 items-cross-center content-main-center bg-scrim',
-    area: 'relative w-10/12 sm:w-10/12 w-2/3 lg:w-1/2 xl:w-1/2',
+    area: 'relative w-5/6 sm:w-5/6 w-2/3 lg:w-1/2 xl:w-1/2',
     content: 'overflow-hidden border-0 radius-surface p-2 bg-surface-popup',
     close: {
       active: true,
@@ -1099,7 +1099,7 @@ function Search(e = {
     // Модификаторы подложки модального окна
     overlay: 'sf-modal-overlay fixed w-full h-full top-0 inline-end-0 bottom-0 inline-start-0 items-cross-center content-main-center bg-scrim',
     'overlay-close': false,
-    area: 'sf-modal-area relative w-10/12 sm:w-10/12 w-2/3 lg:w-1/2 xl:w-1/2',
+    area: 'sf-modal-area relative w-5/6 sm:w-5/6 w-2/3 lg:w-1/2 xl:w-1/2',
     // Модификаторы контейнера контентной части
     // Модификаторы контентной части
     content: 'sf-modal-content overflow-auto border-0 bg-surface-popup p-6',
