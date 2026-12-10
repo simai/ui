@@ -8,6 +8,14 @@
 
 ### Добавлено
 
+- Pair GB29 (group build 29, ui-source integration/gb29 over the pair GB28 source 882a75a5f; built with ui-builder 1f088d87d, fix/rule-script-time-limit).
+- `core.runtime` 1.79.1: the fix of R1 of the GB28 pair notes (after a first page without a head, SF.RegionNavigation moves the focus to the head's h1 when the head's sheet arrives late; Smart base `whenRendered()` ends on the element's own render); the Loader asks for the local icon face only when an icon is set in its family; the structured content renderer writes `weight-medium` and `bg-surface-page`.
+- sf-language 1.10.4: a press before sf-menu-context is defined opens the menu on that press; a script in the code decides the direction on every engine.
+- Retired class names, round 2: components and Smart templates write current class names only (component.badges, buttons, checkbox, country-code, download-file, fab, highlight, icon-buttons, inputs, quantity, radio, textarea, toast; sf-avatar, sf-badge, sf-button-close, sf-file-download, sf-input-quantity, sf-list-item, sf-tabs, sf-tag, sf-tag-group, sf-toast; sf-system, the Smart field renderers). Nothing is drawn differently.
+- sf-confirm 1.6.1: a one-word answer that runs out of its half stands the answers one under another, by the confirm's own width. sf-segmented 1.8.7: no measuring while the track has no box.
+- Change journal: the two ghost to-link records leave (C15). CI on Node 24 with the docs drift gate.
+- Composition contract edition 1.3.0: pins the structured content conformance kit 4.0.0 (eleven expectations now name the current classes `weight-medium` and `bg-surface-page`); no Document, type or requirement change; edition 1.2.0 (kit 3.2.0) is kept in history.
+
 - Pair GB28 (group build 28, ui-source integration/gb28 over the pair GB27 source ff9e7e1b5; built with ui-builder 58fc730).
 - Early port (`core.runtime` 1.79.0): a `data-sf-port` island can carry the host's description (`"describe": {…}` printed, or `"describe": "intent"` asked once); the island's early call is sent with `sequence` 1 (was 0; change journal `behaviour-early-port-first-call-sequence-1`); an empty `query.filters` matches printed as `[]` or `{}`. Region navigation: `slotHost` takes the page's parts outside the region root.
 - Larena items: the theme default is drawn on the first paint (component.theme 1.3.3, core.styles 1.29.0), sf-drawer 1.22.6 focus trap, sf-tree 2.6.0, sf-tree-item 1.4.0, sf-input-color 1.20.5.
