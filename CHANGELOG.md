@@ -8,6 +8,16 @@
 
 ### Добавлено
 
+- Pair GB31 (group build 31, ui-source integration/gb31 over GB30 75b982e70 (the pair ui-2a54106bd905); built with ui-builder integration/gb31 3a4debeb5 (1f088d87d + e7f6f51)).
+- core.runtime 1.81.0: block standard F5 - SF.Composition gives the nine helpers sf-editor bundled (isComposed, textFields, isBreakpointValue, isResponsive, inlineLength, sliceInline, readInlineDom, renderInlineDom, textOffset); sf-editor-inline 1.13.5.
+- core.runtime 1.81.0: block standard F1-F4 - fields edited in place, places, marks and their check.
+- core.runtime 1.82.0: SF.shortcuts, the page's one registry of keyboard shortcuts with its help sheet; component.kbd 1.8.0, sf-button 1.19.0, sf-editor-overlay 1.12.13, sf-search 1.13.1 read it.
+- sf-menu 1.17.3: closed layers' glyphs are asked with the first drawing (R1); a press cancels a pending rest-open (R2).
+- core.runtime 1.83.0, core.styles 1.30.0: a blank paragraph prints nothing; section, area and column edges have no margin; element blocks in the block flow keep the role spacing (simai.composition standard 1.4.0).
+- component.highlight 1.11.4: a code block being typed in is not drawn again under the caret; it is coloured once on leaving.
+- core.runtime 1.84.0: block standard F5 round 2 - quick fields for the gear (at most five per block), conversions between blocks (converts_to with field maps and losses), paragraph and heading text edited in place with Enter splitting; editor-fields contract 1.5.0.
+- core.runtime 1.85.0: SF.Data reads through the dataview port bridge (read slice D1, connect-data beside connect-port); Core ships the frozen sf.data 1.0 standard at core/contracts/data/sf.data/1.0 under its normative-file lock (G1).
+
 - Pair GB30 (group build 30, ui-source integration/gb30 over the pair GB29 source 17d034ea8; built with ui-builder 1f088d87d).
 - core.runtime 1.80.0: SF.Data, the shared data client of the data standard (step C): one transport with the origin rule for the token, the early read, the event stream parser.
 - component.buttons 1.24.0 (owner decision 2026-12-10 «D + B»): a label wider than a narrowed button stands in the middle within its own inset; a word still wider wraps and the button grows by the line.
