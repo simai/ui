@@ -8,6 +8,12 @@
 
 ### Добавлено
 
+- Pair GB30 (group build 30, ui-source integration/gb30 over the pair GB29 source 17d034ea8; built with ui-builder 1f088d87d).
+- core.runtime 1.80.0: SF.Data, the shared data client of the data standard (step C): one transport with the origin rule for the token, the early read, the event stream parser.
+- component.buttons 1.24.0 (owner decision 2026-12-10 «D + B»): a label wider than a narrowed button stands in the middle within its own inset; a word still wider wraps and the button grows by the line.
+- sf-confirm 1.6.2: a label that wraps inside its half stands the answers one under the other, as a label that runs out did.
+- Browser probes: tree-scale, menu-universal-c436, menu-drill-glyph-gb22, button-icon-bare-box and change-lifecycle repaired; drawer-head-buttons and input-color-c209 are called by the probe runner.
+
 - Pair GB29 (group build 29, ui-source integration/gb29 over the pair GB28 source 882a75a5f; built with ui-builder 1f088d87d, fix/rule-script-time-limit).
 - `core.runtime` 1.79.1: the fix of R1 of the GB28 pair notes (after a first page without a head, SF.RegionNavigation moves the focus to the head's h1 when the head's sheet arrives late; Smart base `whenRendered()` ends on the element's own render); the Loader asks for the local icon face only when an icon is set in its family; the structured content renderer writes `weight-medium` and `bg-surface-page`.
 - sf-language 1.10.4: a press before sf-menu-context is defined opens the menu on that press; a script in the code decides the direction on every engine.
