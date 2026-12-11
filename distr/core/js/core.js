@@ -8837,9 +8837,10 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var _icon_subset_memory_js__WEBPACK_IMPORTED_MODULE_38__ = __webpack_require__("de1f3481c667");
 /* harmony import */ var _page_storage_js__WEBPACK_IMPORTED_MODULE_39__ = __webpack_require__("cda569e6042b");
 /* harmony import */ var _early_port_js__WEBPACK_IMPORTED_MODULE_40__ = __webpack_require__("55bd48f35b65");
-/* harmony import */ var _package_modules_js__WEBPACK_IMPORTED_MODULE_41__ = __webpack_require__("2240d10a72cb");
-/* harmony import */ var _pending_tags_js__WEBPACK_IMPORTED_MODULE_42__ = __webpack_require__("3c79afd07eeb");
-/* harmony import */ var _preloader__WEBPACK_IMPORTED_MODULE_43__ = __webpack_require__("6c7f357fe960");
+/* harmony import */ var _data_install_mjs__WEBPACK_IMPORTED_MODULE_41__ = __webpack_require__("d34cc8499f8c");
+/* harmony import */ var _package_modules_js__WEBPACK_IMPORTED_MODULE_42__ = __webpack_require__("2240d10a72cb");
+/* harmony import */ var _pending_tags_js__WEBPACK_IMPORTED_MODULE_43__ = __webpack_require__("3c79afd07eeb");
+/* harmony import */ var _preloader__WEBPACK_IMPORTED_MODULE_44__ = __webpack_require__("6c7f357fe960");
  // The text faces the page needs, started before anything else runs, so a
 // quick network brings Inter in before the first frame (core/js/text-fonts.js).
 
@@ -8929,6 +8930,7 @@ if (typeof document !== 'undefined') (0,_device_js__WEBPACK_IMPORTED_MODULE_26__
 
 
 
+
  // SF.format, before anything below can be asked to format.
 
 (0,_format_js__WEBPACK_IMPORTED_MODULE_24__.publishFormat)();
@@ -8950,7 +8952,13 @@ if (typeof window !== 'undefined') {
   (0,_ready_js__WEBPACK_IMPORTED_MODULE_37__.installReady)(window); // The ports declared on elements (data-sf-port islands): their first calls
   // leave now, while the components' code is still on its way (stand 27).
 
-  (0,_early_port_js__WEBPACK_IMPORTED_MODULE_40__.installEarlyPort)(window);
+  (0,_early_port_js__WEBPACK_IMPORTED_MODULE_40__.installEarlyPort)(window); // SF.Data, the shared data client (sf.data 1.0): the format's islands
+  // (data-sf-data) are read here and a placeholder island's read leaves now;
+  // the client itself is the chunk core-data, fetched by SF.Data.load().
+
+  (0,_data_install_mjs__WEBPACK_IMPORTED_MODULE_41__.installData)(window, {
+    load: () => __webpack_require__.e(/* import() | core-data */ 233423523055197).then(__webpack_require__.bind(__webpack_require__, "ec50d428759b"))
+  });
 
   if (!SF.loadRuntime) {
     let loading = null;
@@ -9014,9 +9022,9 @@ if (typeof window !== 'undefined') {
 
     const coreLookup = SF.runtimeModule;
 
-    SF.runtimeModule = (id, abi) => (0,_package_modules_js__WEBPACK_IMPORTED_MODULE_41__.packageModuleId)(id) ? (0,_package_modules_js__WEBPACK_IMPORTED_MODULE_41__.packageModule)(id, abi) : coreLookup(id, abi);
+    SF.runtimeModule = (id, abi) => (0,_package_modules_js__WEBPACK_IMPORTED_MODULE_42__.packageModuleId)(id) ? (0,_package_modules_js__WEBPACK_IMPORTED_MODULE_42__.packageModule)(id, abi) : coreLookup(id, abi);
 
-    (0,_package_modules_js__WEBPACK_IMPORTED_MODULE_41__.installPackageRegistration)(SF.runtimeModule, () => Object.keys(SF.__internal.runtimeModules || {})); // A page that already holds a Smart part (printed by the server, waiting
+    (0,_package_modules_js__WEBPACK_IMPORTED_MODULE_42__.installPackageRegistration)(SF.runtimeModule, () => Object.keys(SF.__internal.runtimeModules || {})); // A page that already holds a Smart part (printed by the server, waiting
     // for its definition) preloads the runtime now, with Core, rather than
     // when the Loader's own chunk arrives and queues the part (stand 25): the
     // bytes are fetched early, the script runs when the Loader asks for it.
@@ -9214,12 +9222,12 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   // them at once and is left alone, as it was.
 
   const holdUndefinedUntilDefined = () => {
-    if ((0,_preloader__WEBPACK_IMPORTED_MODULE_43__.pageHasPreloadedModules)(window)) {
+    if ((0,_preloader__WEBPACK_IMPORTED_MODULE_44__.pageHasPreloadedModules)(window)) {
       return;
     }
 
-    (0,_pending_tags_js__WEBPACK_IMPORTED_MODULE_42__.installPendingTags)(window);
-    (0,_pending_tags_js__WEBPACK_IMPORTED_MODULE_42__.holdUndefinedElements)(window);
+    (0,_pending_tags_js__WEBPACK_IMPORTED_MODULE_43__.installPendingTags)(window);
+    (0,_pending_tags_js__WEBPACK_IMPORTED_MODULE_43__.holdUndefinedElements)(window);
   };
 
   holdUndefinedUntilDefined();
@@ -9227,12 +9235,12 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   const mountPreloader = () => {
     const cfg = {
       enabled: true,
-      background: (0,_preloader__WEBPACK_IMPORTED_MODULE_43__.getPreloaderBackground)(),
+      background: (0,_preloader__WEBPACK_IMPORTED_MODULE_44__.getPreloaderBackground)(),
       modifier: 'loader-default',
       tempStyles: 'inset: 0;position: fixed;width: 100%;height: 100vh;opacity: 1;z-index: var(--sf-layer--window, 9000);background-color: var(--sf-color--surface-highest, var(--sf-surface-page, #fff));text-align: center;',
-      color: (0,_preloader__WEBPACK_IMPORTED_MODULE_43__.getPreloaderColor)(),
-      width: _preloader__WEBPACK_IMPORTED_MODULE_43__.DEFAULT_PRELOADER.width,
-      height: _preloader__WEBPACK_IMPORTED_MODULE_43__.DEFAULT_PRELOADER.height,
+      color: (0,_preloader__WEBPACK_IMPORTED_MODULE_44__.getPreloaderColor)(),
+      width: _preloader__WEBPACK_IMPORTED_MODULE_44__.DEFAULT_PRELOADER.width,
+      height: _preloader__WEBPACK_IMPORTED_MODULE_44__.DEFAULT_PRELOADER.height,
       content: '',
       delay: 300,
       ...(window.SF_BOOT_CONFIG?.preloader || {})
@@ -9240,8 +9248,8 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     if (cfg.enabled === false || document.querySelector('.sf-loader')) return; // Preloaded modules draw their elements before this runs: nothing is
     // left for a preloader to stand in for (input-choice audit 2026-11-11).
 
-    if ((0,_preloader__WEBPACK_IMPORTED_MODULE_43__.pageHasPreloadedModules)(window)) return;
-    const svgContent = cfg.content || (0,_preloader__WEBPACK_IMPORTED_MODULE_43__.createPreloaderContent)(cfg);
+    if ((0,_preloader__WEBPACK_IMPORTED_MODULE_44__.pageHasPreloadedModules)(window)) return;
+    const svgContent = cfg.content || (0,_preloader__WEBPACK_IMPORTED_MODULE_44__.createPreloaderContent)(cfg);
     let wrap = null;
     let preloaderWrap = null;
     let preloaderRun = false;
@@ -9261,7 +9269,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
 
     const stopAnimation = () => {
       if (preloaderWrap) {
-        (0,_preloader__WEBPACK_IMPORTED_MODULE_43__.stopPreloaderMotion)(preloaderWrap);
+        (0,_preloader__WEBPACK_IMPORTED_MODULE_44__.stopPreloaderMotion)(preloaderWrap);
       }
     };
 
@@ -9271,7 +9279,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
       // Read when the preloader would show, after its delay, when the
       // server's markup has been parsed.
 
-      if ((0,_preloader__WEBPACK_IMPORTED_MODULE_43__.pageShowsContent)(document) || (0,_preloader__WEBPACK_IMPORTED_MODULE_43__.pageHasPreloadedModules)(window)) return;
+      if ((0,_preloader__WEBPACK_IMPORTED_MODULE_44__.pageShowsContent)(document) || (0,_preloader__WEBPACK_IMPORTED_MODULE_44__.pageHasPreloadedModules)(window)) return;
       wrap = document.createElement('div');
       const inner = document.createElement('div');
       wrap.classList.add('sf-loader', cfg.modifier);
@@ -9293,10 +9301,10 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
         wrap: wrap,
         preloaderActive: true
       };
-      (0,_preloader__WEBPACK_IMPORTED_MODULE_43__.startPreloaderMotion)(preloaderWrap, () => preloaderRun, cfg); // Up, it leaves at once when a component draws under it: never a
+      (0,_preloader__WEBPACK_IMPORTED_MODULE_44__.startPreloaderMotion)(preloaderWrap, () => preloaderRun, cfg); // Up, it leaves at once when a component draws under it: never a
       // preloader over drawn content (R216, any site).
 
-      stopWatch = (0,_preloader__WEBPACK_IMPORTED_MODULE_43__.watchForContent)(() => {
+      stopWatch = (0,_preloader__WEBPACK_IMPORTED_MODULE_44__.watchForContent)(() => {
         preloaderRun = false;
         stopAnimation();
         hide();
@@ -9341,7 +9349,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
 
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', () => {
-        if (!(0,_preloader__WEBPACK_IMPORTED_MODULE_43__.pageShowsContent)(document)) return;
+        if (!(0,_preloader__WEBPACK_IMPORTED_MODULE_44__.pageShowsContent)(document)) return;
         cancelBuild();
         preloaderRun = false;
         stopAnimation();
@@ -17446,7 +17454,7 @@ __webpack_require__.r(__webpack_exports__);
 // core.runtime.json). A set's release says the lowest version it needs, and
 // the index lookup keeps the releases this Core satisfies. Moved by hand with
 // the passport; tests/component-set-loader.contract.test.mjs holds them equal.
-const CORE_RUNTIME = '1.79.1';
+const CORE_RUNTIME = '1.80.0';
 const SET_NAME = /^[a-z][a-z0-9-]*$/u;
 const SET_INDEX_FORMAT = 'simai.framework.set-index';
 const SET_INDEX_URL = 'https://cdn.jsdelivr.net/npm/@simai-studio/sets@1/index.json';
@@ -34914,6 +34922,554 @@ function withClasses(html, id, classes) {
 
 /***/ },
 
+/***/ "d34cc8499f8c"
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   FORMAT: () => (/* binding */ FORMAT),
+/* harmony export */   installData: () => (/* binding */ installData)
+/* harmony export */ });
+/* harmony import */ var _island_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("b0b85de105ff");
+// SF.Data as Core installs it at first paint: the format's island reader and
+// the early read of placeholder islands (SPEC §14), nothing else. The client
+// itself (transport, bindings, changes) is the chunk core-data, fetched by
+// SF.Data.load() -- or by connectData(), which loads it -- so a page that
+// reads no sf.data pays for none of it (migration plan step C, done-when 5).
+//
+//   SF.Data.format          'sf.data/1.0'
+//   SF.Data.readIsland(host) the island a host references, parsed, not taken
+//   SF.Data.scanEarly()     starts the reads of placeholder islands (Core does
+//                           it when it runs and again at DOMContentLoaded)
+//   SF.Data.load()          resolves SF.Data with every member of the client
+//   SF.Data.connectData(element, params)  loads, then connect-data
+//   SF.Data.stats           counters shared by every bundle on the page
+//
+// Collision with early-port.js (SF.EarlyPort) is ruled out in island.mjs:
+// the two readers read different islands (data-sf-data, data-sf-port) by
+// different keys, a script carrying both attributes is a port island, and a
+// host that holds a port island gets no early sf.data read.
+
+
+
+const FORMAT = 'sf.data/1.0';
+
+/** Installs SF.Data on `win` and returns it; a second call returns the one in place. */
+function installData(win = globalThis, {load = null} = {}) {
+  const SF = (win.SF = win.SF || {});
+  const state = (0,_island_mjs__WEBPACK_IMPORTED_MODULE_0__.dataState)(win);
+  if (state.api) {
+    if (!SF.Data) SF.Data = state.api;
+    return state.api;
+  }
+  let loading = null;
+  const api = {
+    format: FORMAT,
+    readIsland: (host) => (0,_island_mjs__WEBPACK_IMPORTED_MODULE_0__.readIsland)(host)?.island ?? null,
+    scanEarly: (doc = win.document) => (0,_island_mjs__WEBPACK_IMPORTED_MODULE_0__.scanEarly)(doc, win),
+    load() {
+      if (!loading) {
+        loading = (load ? load() : Promise.reject(new Error('SF.Data: no module loader')))
+          .then((module) => module.installDataModule(win))
+          .catch((error) => { loading = null; throw error; });
+      }
+      return loading;
+    },
+    async connectData(element, params) {
+      await api.load();
+      return state.members.connectData(element, params);
+    },
+    get stats() { return state.stats; },
+  };
+  state.api = api;
+  SF.Data = api;
+  const doc = win.document;
+  if (doc) {
+    (0,_island_mjs__WEBPACK_IMPORTED_MODULE_0__.scanEarly)(doc, win);
+    if (doc.readyState === 'loading') doc.addEventListener?.('DOMContentLoaded', () => (0,_island_mjs__WEBPACK_IMPORTED_MODULE_0__.scanEarly)(doc, win), {once: true});
+  }
+  // A page restored from the back/forward cache keeps no early answer.
+  win.addEventListener?.('pageshow', (event) => {
+    if (!event?.persisted) return;
+    for (const entry of state.early.values()) if (!entry.settled) entry.controller?.abort();
+    state.early.clear();
+  });
+  return api;
+}
+
+
+/***/ },
+
+/***/ "b0b85de105ff"
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   DATA_STATE: () => (/* binding */ DATA_STATE),
+/* harmony export */   ISLAND_SELECTOR: () => (/* binding */ ISLAND_SELECTOR),
+/* harmony export */   dataState: () => (/* binding */ dataState),
+/* harmony export */   endpointOf: () => (/* binding */ endpointOf),
+/* harmony export */   hostHasPortIsland: () => (/* binding */ hostHasPortIsland),
+/* harmony export */   islandDescribe: () => (/* binding */ islandDescribe),
+/* harmony export */   islandElementOf: () => (/* binding */ islandElementOf),
+/* harmony export */   readIsland: () => (/* binding */ readIsland),
+/* harmony export */   scanEarly: () => (/* binding */ scanEarly),
+/* harmony export */   startEarly: () => (/* binding */ startEarly),
+/* harmony export */   takeEarly: () => (/* binding */ takeEarly),
+/* harmony export */   takeIsland: () => (/* binding */ takeIsland)
+/* harmony export */ });
+/* harmony import */ var _transport_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("732f23b5ee97");
+// The inline first portion of the SIMAI Framework Data Format (sf.data 1.0.0,
+// SPEC §14): the island a server prints for a component.
+//
+//   <sf-x data-sf-source="orders">
+//     <script type="application/json" data-sf-data>{"request_key": "sq1:…",
+//       "request": {…}, "response": {…}, "describe": {…}}</script>
+//   </sf-x>
+//
+// or named by the host: `<sf-x data-sf-data="orders-first">` and the island
+// `<script type="application/json" data-sf-data id="orders-first">`.
+//
+// Rules this module keeps:
+//   - only the island the component host references is read: its own child,
+//     or the element its `data-sf-data` names; never one found elsewhere in
+//     the page (§14, R6);
+//   - it is read by textContent and JSON.parse, never evaluated, never through
+//     innerHTML;
+//   - it is taken once: the first read of the binding whose request key equals
+//     the island's `request_key` gets the printed answer and nothing is sent;
+//     taken or not, the island is never offered again (a later read never meets
+//     an old answer);
+//   - a placeholder island (request and request_key, no response: a private
+//     block in a shared page file, §12.3) starts that read now, before the
+//     component's code arrives, and the first matching read takes its promise
+//     (the job early-port.js does for ports, with the format's key).
+//
+// Two islands, two readers (conflict 1 of the migration plan). early-port.js
+// (SF.EarlyPort) reads `<script type="application/json" data-sf-port>` and
+// matches its own port|version|intent|payload key; this module reads only
+// `data-sf-data` and matches the format's `sq1:` request key. They cannot
+// collide:
+//   - a script carrying both attributes is refused here (it is a port island;
+//     early-port reads it), so one element is never read by both;
+//   - a host that holds a `data-sf-port` island is on the bridge path: the
+//     port's early call is early-port's, and this module starts no early read
+//     for that host, so the same first portion is never fetched twice;
+//   - each reader keeps its own taken-once state on its own shared global
+//     (`simai.sf.early-port`, `simai.sf.data`).
+// early-port.js stays as it is for the ports behind a bridge and is retired
+// with the last bridge (migration step E).
+//
+// The state lives on the shared global Symbol.for('simai.sf.data'): every
+// bundle carries its own copy of this module, and the page has one set of
+// islands.
+
+
+
+const DATA_STATE = Symbol.for('simai.sf.data');
+const ISLAND_SELECTOR = 'script[type="application/json"][data-sf-data]';
+const PORT_ISLAND = 'script[type="application/json"][data-sf-port]';
+const EARLY_TTL = 10000;
+
+/** The shared state of SF.Data on `root` (created once per page). */
+function dataState(root = globalThis) {
+  let state = root[DATA_STATE];
+  if (!state) {
+    state = {
+      taken: new WeakSet(),        // islands already offered
+      early: new Map(),            // request key -> {promise, t, controller, settled}
+      clients: new Map(),          // endpoint -> client (one per endpoint, shared by bundles)
+      stats: {sent: 0, fromIsland: 0, fromEarly: 0, shared: 0, late: 0, reread: 0, stale: 0, bridge: {}},
+      log: [],
+      api: null,
+    };
+    try {
+      Object.defineProperty(root, DATA_STATE, {value: state, configurable: true});
+    } catch {
+      root[DATA_STATE] = state;
+    }
+  }
+  return state;
+}
+
+const isDataIsland = (node) => node?.localName === 'script'
+  && node.hasAttribute?.('data-sf-data')
+  && !node.hasAttribute?.('data-sf-port')
+  && /^application\/json$/iu.test(node.type || node.getAttribute?.('type') || '');
+
+/** The island element a host references: its own child, or the one its data-sf-data names. */
+function islandElementOf(host) {
+  if (!host) return null;
+  const named = host.getAttribute?.('data-sf-data');
+  if (named) {
+    const element = host.ownerDocument?.getElementById?.(named) ?? null;
+    return isDataIsland(element) ? element : null;
+  }
+  for (const child of Array.from(host.children ?? [])) if (isDataIsland(child)) return child;
+  return null;
+}
+
+/** Whether the host is on the bridge path: it holds a data-sf-port island. */
+function hostHasPortIsland(host) {
+  for (const child of Array.from(host?.children ?? [])) {
+    if (child?.localName === 'script' && child.hasAttribute?.('data-sf-port')) return true;
+  }
+  return Boolean(host?.querySelector?.(`:scope > ${PORT_ISLAND}`));
+}
+
+/**
+ * Parses the island a host references, without taking it. Returns
+ * {element, island} with island = {request_key, request?, response?,
+ * describe?}, or null when there is none or it is malformed.
+ */
+function readIsland(host) {
+  const element = islandElementOf(host);
+  if (!element) return null;
+  let island;
+  try {
+    island = JSON.parse(element.textContent || '');
+  } catch {
+    return null;
+  }
+  if (!island || typeof island !== 'object' || Array.isArray(island) || typeof island.request_key !== 'string') return null;
+  if (island.response !== undefined && (!island.response || typeof island.response !== 'object' || typeof island.response.answer !== 'string')) return null;
+  return {element, island};
+}
+
+/**
+ * Takes the host's island for a read whose request key is `key`: the
+ * printed answer when the keys are equal, else null. Taken once either way.
+ */
+function takeIsland(host, key, root = globalThis) {
+  const found = readIsland(host);
+  if (!found) return null;
+  const state = dataState(root);
+  if (state.taken.has(found.element)) return null;
+  state.taken.add(found.element);
+  if (found.island.request_key !== key || !found.island.response) return null;
+  state.stats.fromIsland += 1;
+  return {
+    response: JSON.parse(JSON.stringify(found.island.response)),
+    describe: found.island.describe && typeof found.island.describe === 'object' ? JSON.parse(JSON.stringify(found.island.describe)) : null,
+  };
+}
+
+/** The describe entry an island carries for its source (A8), without taking it. */
+function islandDescribe(host) {
+  const found = readIsland(host);
+  const entry = found?.island?.describe;
+  return entry && typeof entry === 'object' ? entry : null;
+}
+
+// ---------------------------------------------------------------- early read
+
+/** The endpoint a host reads from: data-sf-endpoint, else the page's <meta name="sf-data-endpoint">. */
+function endpointOf(host, doc = host?.ownerDocument ?? globalThis.document) {
+  const own = host?.getAttribute?.('data-sf-endpoint');
+  if (own) return own;
+  return doc?.querySelector?.('meta[name="sf-data-endpoint"]')?.getAttribute?.('content') ?? null;
+}
+
+/**
+ * Starts the read of a placeholder island now (no response printed): POST
+ * of its request to the host's endpoint, kept for 10 s under its request key.
+ * The request goes through httpTransport with its defaults, so the early read
+ * keeps the same rules as every other read (DECISIONS D14, SPEC §3.5): the
+ * endpoint resolved as fetch resolves it, X-CSRF-TOKEN from the page's meta
+ * tag on the own origin only, no redirect followed while the token rides.
+ * Returns true when a read was started.
+ */
+function startEarly(host, {root = globalThis, send = null} = {}) {
+  if (!host || hostHasPortIsland(host)) return false;
+  const found = readIsland(host);
+  if (!found || found.island.response || !found.island.request || typeof found.island.request !== 'object') return false;
+  const state = dataState(root);
+  const key = found.island.request_key;
+  if (state.early.has(key)) return false;
+  const doc = host.ownerDocument ?? root.document ?? null;
+  const endpoint = endpointOf(host, doc);
+  let run = send;
+  if (!run && endpoint && typeof root.fetch === 'function') {
+    const transport = (0,_transport_mjs__WEBPACK_IMPORTED_MODULE_0__.httpTransport)(endpoint, {fetch: (url, init) => root.fetch(url, init), document: doc});
+    run = (request, signal) => transport(request, {signal});
+  }
+  if (!run) return false;
+  const controller = typeof root.AbortController === 'function' ? new root.AbortController() : null;
+  const now = () => (root.performance?.now ? root.performance.now() : Date.now());
+  const entry = {t: now(), controller, settled: false};
+  entry.promise = Promise.resolve()
+    .then(() => run(JSON.parse(JSON.stringify(found.island.request)), controller?.signal))
+    .then((answer) => (answer && typeof answer === 'object' && typeof answer.answer === 'string' ? answer : null), () => null)
+    .finally(() => { entry.settled = true; });
+  entry.now = now;
+  state.early.set(key, entry);
+  return true;
+}
+
+/** The early read under `key`, taken once and only while it is fresh; else null. */
+function takeEarly(key, root = globalThis) {
+  const state = dataState(root);
+  const entry = state.early.get(key);
+  if (!entry) return null;
+  state.early.delete(key);
+  if (entry.now() - entry.t > EARLY_TTL) {
+    if (!entry.settled) entry.controller?.abort();
+    return null;
+  }
+  state.stats.fromEarly += 1;
+  return entry.promise;
+}
+
+/** Starts the early reads of every placeholder island under `root` (the document by default). */
+function scanEarly(doc = globalThis.document, root = globalThis) {
+  let started = 0;
+  const hosts = new Set();
+  // Islands held as a child of their host…
+  for (const element of Array.from(doc?.querySelectorAll?.(ISLAND_SELECTOR) ?? [])) {
+    const host = element.parentElement;
+    if (host && host.localName?.includes('-') && isDataIsland(element)) hosts.add(host);
+  }
+  // …and hosts that name theirs.
+  for (const host of Array.from(doc?.querySelectorAll?.('[data-sf-data]:not(script)') ?? [])) {
+    if (host.localName?.includes('-')) hosts.add(host);
+  }
+  for (const host of hosts) if (startEarly(host, {root})) started += 1;
+  return started;
+}
+
+
+/***/ },
+
+/***/ "732f23b5ee97"
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   CSRF_MODES: () => (/* binding */ CSRF_MODES),
+/* harmony export */   TransportError: () => (/* binding */ TransportError),
+/* harmony export */   changesUrl: () => (/* binding */ changesUrl),
+/* harmony export */   functionTransport: () => (/* binding */ functionTransport),
+/* harmony export */   httpTransport: () => (/* binding */ httpTransport),
+/* harmony export */   metaContent: () => (/* binding */ metaContent),
+/* harmony export */   parseEventStream: () => (/* binding */ parseEventStream),
+/* harmony export */   resolveEndpoint: () => (/* binding */ resolveEndpoint),
+/* harmony export */   sameOrigin: () => (/* binding */ sameOrigin)
+/* harmony export */ });
+// Transports of the shared data client (sf.data 1.0.0, SPEC §3.5).
+//
+// A transport is a function `(request, {signal}) → Promise<answer>`: it sends
+// one sf.data message and resolves to one answer. It never decides success by
+// an HTTP status: the body decides (§3.4). A body without `answer`, a body
+// that is not JSON, or no response at all rejects with a TransportError; the
+// client turns it into `unavailable` / `transport-failed` (§3.4), never into
+// success.
+//
+// httpTransport(endpoint, options): the HTTP binding.
+//   POST <endpoint>, Content-Type application/json; charset=utf-8, the body
+//   one request; every answer is read from the body whatever the status (a
+//   server may send 429 rate-limited and 503 temporarily-unavailable with
+//   Retry-After; their bodies carry `retry_after`).
+//   The request always relies on the same-origin rule (§3.5, R11): cookies
+//   go with `credentials: 'same-origin'` and the server checks Origin /
+//   Sec-Fetch-Site. Beside it (DECISIONS D14, SPEC 1.0.1 §3.5):
+//   csrf: 'auto' (default) -- X-CSRF-TOKEN is sent whenever the page provides
+//     one: the content of `<meta name="csrf-token">` (or `csrfMeta`), the
+//     meta tag early-port.js reads. A server may require it only as a second
+//     check after the same-origin rule. It is never sent to an endpoint of
+//     another origin: the endpoint is resolved the way fetch resolves it
+//     (new URL(endpoint, document.baseURI), so `/\host`, `\\host`, leading
+//     spaces, tabs and <base href> count) and the request goes to that
+//     resolved address; a request that carries the token never follows a
+//     redirect (redirect: 'error'), so a same-origin address cannot hand it
+//     on. A header is not a format member.
+//   csrf: 'off' -- never send the token.
+//   headers: extra headers, an object or a function of the request (a bearer
+//     token, a test actor). Never part of the message.
+//
+// functionTransport(handle): a server function in the page (built-in hosts,
+// in-page sources, tests), called through JSON as a wire would be.
+
+class TransportError extends Error {
+  constructor(message, details = {}) {
+    super(message);
+    this.name = 'TransportError';
+    this.reason = 'transport-failed';
+    Object.assign(this, details);
+  }
+}
+
+const CSRF_MODES = Object.freeze(['auto', 'off']);
+const DEFAULT_CSRF_META = 'csrf-token';
+
+/** The content of a `<meta name="…">`, or null. */
+function metaContent(doc, name) {
+  if (!doc?.querySelector || !name) return null;
+  const safe = String(name).replace(/["\\]/gu, '');
+  return doc.querySelector(`meta[name="${safe}"]`)?.getAttribute?.('content') ?? null;
+}
+
+/** The page's own origin, or null (a worker, Node, an opaque origin). */
+function pageOrigin(doc) {
+  const origin = doc?.location?.origin ?? doc?.defaultView?.location?.origin ?? null;
+  return origin && origin !== 'null' ? origin : null;
+}
+
+/**
+ * Resolves `endpoint` the way fetch will: against the document's base URL
+ * (<base href> included), with the URL parser's rules (leading C0 and space
+ * stripped, tabs and newlines dropped, `\` read as `/`). Returns {url,
+ * sameOrigin}: url is the resolved address (the endpoint unchanged without a
+ * page), sameOrigin whether it is on the page's own origin. Without a page
+ * origin nothing counts as same-origin.
+ */
+function resolveEndpoint(endpoint, doc = globalThis.document) {
+  const page = pageOrigin(doc);
+  if (!page) return {url: endpoint, sameOrigin: false};
+  const base = doc?.baseURI || doc?.location?.href || page;
+  try {
+    const url = new URL(endpoint, base);
+    return {url: url.href, sameOrigin: url.origin === page};
+  } catch {
+    return {url: endpoint, sameOrigin: false};
+  }
+}
+
+/** Whether `endpoint`, resolved as fetch resolves it, is on the page's own origin. */
+function sameOrigin(endpoint, doc = globalThis.document) {
+  return resolveEndpoint(endpoint, doc).sameOrigin;
+}
+
+/** Seconds from a Retry-After header (seconds form only), or null. */
+function retryAfterHeader(response) {
+  const value = response?.headers?.get?.('retry-after');
+  return value != null && /^\d+$/u.test(String(value).trim()) ? Number(value) : null;
+}
+
+function httpTransport(endpoint, {
+  csrf = 'auto', csrfMeta = DEFAULT_CSRF_META, headers = null,
+  credentials = 'same-origin', fetch: fetchImpl = null, document: doc = globalThis.document,
+} = {}) {
+  if (typeof endpoint !== 'string' || !endpoint) throw new TypeError('httpTransport: endpoint is required');
+  if (!CSRF_MODES.includes(csrf)) throw new TypeError(`httpTransport: csrf is one of ${CSRF_MODES.join(', ')}`);
+  const send = async (request, {signal} = {}) => {
+    const run = fetchImpl ?? globalThis.fetch;
+    if (typeof run !== 'function') throw new TransportError('no fetch');
+    const out = {'Content-Type': 'application/json; charset=utf-8', Accept: 'application/json'};
+    const target = resolveEndpoint(endpoint, doc);
+    let token = null;
+    if (csrf === 'auto' && target.sameOrigin) {
+      token = metaContent(doc, csrfMeta);
+      if (token) out['X-CSRF-TOKEN'] = token;
+    }
+    const extra = typeof headers === 'function' ? headers(request) : headers;
+    for (const [name, value] of Object.entries(extra ?? {})) if (value != null) out[name] = String(value);
+    let response;
+    try {
+      // A request carrying the token never follows a redirect: a 30x would
+      // hand the header to wherever it points.
+      const init = {method: 'POST', credentials, signal, headers: out, body: JSON.stringify(request)};
+      if (token) init.redirect = 'error';
+      response = await run(target.url, init);
+    } catch (error) {
+      if (error?.name === 'AbortError') throw error;
+      throw new TransportError('no response', {cause: error});
+    }
+    let body;
+    try {
+      body = await response.json();
+    } catch (error) {
+      if (error?.name === 'AbortError') throw error;
+      throw new TransportError('the body is not JSON', {status: response?.status ?? null});
+    }
+    if (!body || typeof body !== 'object' || Array.isArray(body) || typeof body.answer !== 'string') {
+      throw new TransportError('the body carries no answer', {status: response?.status ?? null});
+    }
+    // 429 / 503 carry retry_after in the body; the header is a fallback.
+    if (body.retry_after == null && (response.status === 429 || response.status === 503)) {
+      const seconds = retryAfterHeader(response);
+      if (seconds != null) body.retry_after = seconds;
+    }
+    return body;
+  };
+  // Headers a GET of the change stream carries too (never the CSRF token:
+  // a GET changes nothing).
+  const streamHeaders = () => {
+    const extra = typeof headers === 'function' ? headers(null) : headers;
+    return Object.fromEntries(Object.entries(extra ?? {}).filter(([, value]) => value != null).map(([name, value]) => [name, String(value)]));
+  };
+  return Object.assign(send, {endpoint, csrf, kind: 'http', streamHeaders});
+}
+
+/** A server function in the page, called through JSON as a wire would be. */
+function functionTransport(handle) {
+  if (typeof handle !== 'function') throw new TypeError('functionTransport: a function is required');
+  const send = async (request, options = {}) => {
+    const answer = await handle(JSON.parse(JSON.stringify(request)), options);
+    if (!answer || typeof answer !== 'object' || typeof answer.answer !== 'string') throw new TransportError('the function gave no answer');
+    return JSON.parse(JSON.stringify(answer));
+  };
+  return Object.assign(send, {kind: 'function'});
+}
+
+// ---------------------------------------------------------------- streams
+
+/**
+ * The address of the change stream (SPEC §9.1): `GET <endpoint>?op=changes`
+ * with `source` or one `subscribe=` per source, `since`, and a filter in the
+ * address form of §14.1 (`f.<field>.<op>=<values>`).
+ */
+function changesUrl(endpoint, {source = null, subscribe = null, since = null, filter = null} = {}) {
+  const params = [['op', 'changes']];
+  if (source) params.push(['source', source]);
+  for (const item of subscribe ?? []) params.push(['subscribe', item]);
+  if (since) params.push(['since', since]);
+  for (const condition of filter ?? []) {
+    const values = Array.isArray(condition.value) ? condition.value : [condition.value];
+    params.push([`f.${condition.field}.${condition.op}`, values.map((value) => encodeAddressValue(value)).join(',')]);
+  }
+  const query = params.map(([name, value]) => `${encodeURIComponent(name).replace(/%2E/giu, '.')}=${name.startsWith('f.') ? value : encodeURIComponent(value)}`).join('&');
+  return `${endpoint}${endpoint.includes('?') ? '&' : '?'}${query}`;
+}
+
+// A value in the address form (§14.1): a space as %20, `+` as %2B, a literal
+// comma as %2C; money as `<amount>%20<currency>`.
+function encodeAddressValue(value) {
+  const text = value && typeof value === 'object' && 'amount' in value ? `${value.amount} ${value.currency}` : String(value);
+  return encodeURIComponent(text).replace(/%3A/giu, ':');
+}
+
+/**
+ * Splits a text/event-stream body into events (SSE parsing rules: `data:`
+ * lines joined by newlines, `id:` kept, comment lines ignored). Returns
+ * {events: [{id, data}], rest} where rest is an unfinished tail.
+ */
+function parseEventStream(text) {
+  const events = [];
+  const blocks = String(text).replace(/\r\n?/gu, '\n').split('\n\n');
+  const rest = blocks.pop();
+  for (const block of blocks) {
+    let id = null;
+    const data = [];
+    for (const line of block.split('\n')) {
+      if (!line || line.startsWith(':')) continue;
+      const colon = line.indexOf(':');
+      const field = colon < 0 ? line : line.slice(0, colon);
+      let value = colon < 0 ? '' : line.slice(colon + 1);
+      if (value.startsWith(' ')) value = value.slice(1);
+      if (field === 'data') data.push(value);
+      else if (field === 'id') id = value;
+    }
+    if (data.length) events.push({id, data: data.join('\n')});
+  }
+  return {events, rest};
+}
+
+
+/***/ },
+
 /***/ "f7e83b012604"
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
@@ -35318,7 +35874,7 @@ module.exports = /*#__PURE__*/JSON.parse('{"schema":"simai.language-pack-index",
 /******/ 		// This function allow to reference async chunks
 /******/ 		__webpack_require__.u = (chunkId) => {
 /******/ 			// return url for filenames based on template
-/******/ 			return "js/" + {"109341761891229":"core-editor-words","80841737880868":"core-rules","88616323197113":"core-system","66700837013363":"core-loader"}[chunkId] + ".js";
+/******/ 			return "js/" + {"109341761891229":"core-editor-words","233423523055197":"core-data","80841737880868":"core-rules","88616323197113":"core-system","66700837013363":"core-loader"}[chunkId] + ".js";
 /******/ 		};
 /******/ 	})();
 /******/

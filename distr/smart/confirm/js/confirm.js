@@ -498,6 +498,21 @@ function answersMeasure(actions, view) {
   const style = view.getComputedStyle(actions);
   const first = buttons[0] ? view.getComputedStyle(buttons[0]) : null;
   return [style.columnGap, first?.fontSize, first?.paddingInlineStart, ...buttons.map(button => button.textContent.trim())].join("\n");
+} // The width of an element's border box and of its content box, laid out,
+// with their fractions (a transform does not change them).
+
+
+function inlineBoxes(element, view) {
+  const style = view.getComputedStyle(element);
+  const sides = ["paddingInlineStart", "paddingInlineEnd", "borderInlineStartWidth", "borderInlineEndWidth"].reduce((sum, side) => sum + (Number.parseFloat(style[side]) || 0), 0);
+  const size = usedInlineSize(element, view);
+  return style.boxSizing === "border-box" ? {
+    border: size,
+    content: size - sides
+  } : {
+    border: size + sides,
+    content: size
+  };
 }
 
 function answersForm(actions) {
@@ -752,7 +767,11 @@ class SfConfirm extends ConfirmSurface {
     // word has nothing to break at and its own box grows with it, so in
     // the form taken by the place it is asked against its button: a word
     // that runs out of the button does not fit the half (below sm the
-    // halves are the screen's and stay as they were).
+    // halves are the screen's and stay as they were). A label wider than
+    // its button (sf-button 1.24.0) gives up the button's side padding
+    // first and then wraps onto a second line: either is a label that
+    // does not fit its half at the button's own padding (1.6.2), asked as
+    // the label's box against the button's content box, to the same grain.
 
     const byPlace = actions.hasAttribute("data-narrow");
     const over = [...actions.querySelectorAll("button")].some(button => {
@@ -763,6 +782,7 @@ class SfConfirm extends ConfirmSurface {
       const drawn = [...range.getClientRects()].filter(rect => rect.width > 0);
       if (new Set(drawn.map(rect => Math.round(rect.top))).size > 1) return true;
       if (!byPlace) return false;
+      if (text !== button && inlineBoxes(text, view).border > inlineBoxes(button, view).content + WIDTH_GRAIN) return true;
       const half = button.getBoundingClientRect();
       return drawn.some(rect => rect.left < half.left - WIDTH_GRAIN || rect.right > half.right + WIDTH_GRAIN);
     });
@@ -1615,7 +1635,7 @@ const files = { en: { runtime: _en_json__WEBPACK_IMPORTED_MODULE_0__.runtime } }
 /***/ "f70b067ace85"
 (module) {
 
-module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.confirm","tag":"sf-confirm","version":"1.6.1","kind":"leaf","settings":{"question":{"type":"string","default":""},"state":{"type":"enum","values":["open","pending","waiting","accepted","declined","expired"],"default":"open"},"expires-at":{"type":"date","optional":true},"confirm-id":{"type":"id","default":""},"disabled":{"type":"boolean","default":false},"status":{"type":"enum","values":["","danger"],"default":""},"destructive":{"type":"boolean","default":false},"appearance":{"type":"enum","values":["inline","card","window"],"default":"inline"},"consequence":{"type":"string","default":""},"require":{"type":"string","default":""},"size":{"type":"enum","values":["1/3","1/2","1","2","3"],"default":"1","x-scale":"control"},"accept-text":{"type":"string","default-from":"runtime.accept-text"},"decline-text":{"type":"string","default-from":"runtime.decline-text"},"waiting-text":{"type":"string","default-from":"runtime.waiting-text"}},"values":{},"events":{"answer":{"carries":{"id":{"type":"id"},"accepted":"boolean"},"cancelable":true},"expired":{"carries":{"id":{"type":"id"}},"own-verb":true}},"actions":{"open":{},"answer":{"with":{"accepted":"boolean"},"emits":"answer"},"confirm":{},"cancel":{}},"layer":{"kind":"surface","locks-page":false,"traps-focus":false},"host-states":{},"css-variables":{"--sf-confirm-gap":{"type":"length","state":"default"},"--sf-confirm-inset":{"type":"length","state":"default"},"--sf-confirm-radius":{"type":"length","state":"default"},"--sf-confirm-background-color":{"type":"color","state":"default"},"--sf-confirm-border-color":{"type":"color","state":"default"}}}');
+module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.confirm","tag":"sf-confirm","version":"1.6.2","kind":"leaf","settings":{"question":{"type":"string","default":""},"state":{"type":"enum","values":["open","pending","waiting","accepted","declined","expired"],"default":"open"},"expires-at":{"type":"date","optional":true},"confirm-id":{"type":"id","default":""},"disabled":{"type":"boolean","default":false},"status":{"type":"enum","values":["","danger"],"default":""},"destructive":{"type":"boolean","default":false},"appearance":{"type":"enum","values":["inline","card","window"],"default":"inline"},"consequence":{"type":"string","default":""},"require":{"type":"string","default":""},"size":{"type":"enum","values":["1/3","1/2","1","2","3"],"default":"1","x-scale":"control"},"accept-text":{"type":"string","default-from":"runtime.accept-text"},"decline-text":{"type":"string","default-from":"runtime.decline-text"},"waiting-text":{"type":"string","default-from":"runtime.waiting-text"}},"values":{},"events":{"answer":{"carries":{"id":{"type":"id"},"accepted":"boolean"},"cancelable":true},"expired":{"carries":{"id":{"type":"id"}},"own-verb":true}},"actions":{"open":{},"answer":{"with":{"accepted":"boolean"},"emits":"answer"},"confirm":{},"cancel":{}},"layer":{"kind":"surface","locks-page":false,"traps-focus":false},"host-states":{},"css-variables":{"--sf-confirm-gap":{"type":"length","state":"default"},"--sf-confirm-inset":{"type":"length","state":"default"},"--sf-confirm-radius":{"type":"length","state":"default"},"--sf-confirm-background-color":{"type":"color","state":"default"},"--sf-confirm-border-color":{"type":"color","state":"default"}}}');
 
 /***/ },
 
