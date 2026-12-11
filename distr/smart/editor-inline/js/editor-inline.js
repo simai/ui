@@ -1379,110 +1379,37 @@ module.exports = (globalThis.SF && globalThis.SF.runtimeModule ? globalThis.SF.r
 
 /***/ },
 
-/***/ "f0e430451ca1"
-(__webpack_module__, __webpack_exports__, __webpack_require__) {
+/***/ "6028a18511ab"
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
-__webpack_require__.a(__webpack_module__, async (__webpack_handle_async_dependencies__, __webpack_async_result__) => { try {
 __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   INLINE_ENTER_MODES: () => (/* binding */ INLINE_ENTER_MODES),
-/* harmony export */   INLINE_EVENTS: () => (/* binding */ INLINE_EVENTS),
-/* harmony export */   INLINE_EVENTS_FORMER_TAG: () => (/* binding */ INLINE_EVENTS_FORMER_TAG),
-/* harmony export */   INLINE_EVENTS_LEGACY: () => (/* binding */ INLINE_EVENTS_LEGACY),
-/* harmony export */   INLINE_TOOLBAR_MODES: () => (/* binding */ INLINE_TOOLBAR_MODES),
-/* harmony export */   "default": () => (__WEBPACK_DEFAULT_EXPORT__),
-/* harmony export */   defineInlineEditor: () => (/* binding */ defineInlineEditor),
-/* harmony export */   linkProblem: () => (/* binding */ linkProblem),
+/* harmony export */   locate: () => (/* binding */ locate),
 /* harmony export */   readInlineDom: () => (/* binding */ readInlineDom),
 /* harmony export */   renderInlineDom: () => (/* binding */ renderInlineDom),
-/* harmony export */   startInlineEdit: () => (/* binding */ startInlineEdit),
-/* harmony export */   textOffset: () => (/* binding */ textOffset),
-/* harmony export */   useInlineEditorWords: () => (/* binding */ useInlineEditorWords),
-/* harmony export */   wordAround: () => (/* binding */ wordAround)
+/* harmony export */   textOffset: () => (/* binding */ textOffset)
 /* harmony export */ });
-/* harmony import */ var _page_language_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("43090d1c8307");
-/* harmony import */ var _overflow_row_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__("2db3a835ac11");
-/* harmony import */ var _roving_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__("557c99eb8f3a");
-/* harmony import */ var _tag_aliases_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__("4a85acfb05c1");
-/* harmony import */ var _inline_model_mjs__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__("e66d878fb4f8");
-var __webpack_async_dependencies__ = __webpack_handle_async_dependencies__([_page_language_js__WEBPACK_IMPORTED_MODULE_0__, _tag_aliases_js__WEBPACK_IMPORTED_MODULE_3__]);
-([_page_language_js__WEBPACK_IMPORTED_MODULE_0__, _tag_aliases_js__WEBPACK_IMPORTED_MODULE_3__] = __webpack_async_dependencies__.then ? (await __webpack_async_dependencies__)() : __webpack_async_dependencies__);
+/* harmony import */ var _inline_model_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("e66d878fb4f8");
 
 
+// Inline content to and from the DOM: what the inline editor reads back from
+// an edited element (readInlineDom), what it draws into one
+// (renderInlineDom), and offsets between the two (textOffset). Moved whole
+// out of inline-editor.mjs (core.runtime 1.81.0, block standard F5), so core's
+// SF.Composition gives them without the editor's toolbar, link window and
+// words; inline-editor.mjs imports them from here and still names them.
 
-
-
-
-// In-place editor for the Composition inline content model. The host starts
-// it on a rendered heading or paragraph element; the editor exposes only
-// normalized content (never HTML) through events. Cancel restores the exact
-// original DOM; commit restores it too and lets the host re-render the saved
-// value, so the canvas always returns to host-rendered HTML.
-
-// The names sf-editor-inline's component.json declares (standard 1.3.8 §8,
-// vocabulary 1.1.5): input while the text changes, change when it is
-// committed, cancel when it is put back -- {id, content}, data only. The
-// edited element is the host's, which carries no shim, so each event is
-// followed here by the name it had under the former tag sf-inline-editor
-// (the same detail, until 2027-01-01), then by its former name with its
-// former detail ({node_id, content}) until 2026-12-01.
-const INLINE_EVENTS = Object.freeze({
-  input: 'sf-editor-inline-input',
-  commit: 'sf-editor-inline-change',
-  cancel: 'sf-editor-inline-cancel',
-});
-
-const INLINE_EVENTS_FORMER_TAG = Object.freeze({
-  input: 'sf-inline-editor-input',
-  commit: 'sf-inline-editor-change',
-  cancel: 'sf-inline-editor-cancel',
-});
-
-const INLINE_EVENTS_LEGACY = Object.freeze({
-  input: 'sf-inline-edit-input',
-  commit: 'sf-inline-edit-commit',
-  cancel: 'sf-inline-edit-cancel',
-});
-
-// next: the text after the caret when Enter starts a new block (enter:
-// 'new-block', C172 (2)); the former names' details never carry it.
-function emitInline(element, key, id, content, next) {
-  const detail = content === undefined ? { id } : next === undefined ? { id, content } : { id, content, next };
-  const legacy = content === undefined ? { node_id: id } : { node_id: id, content };
-  const frozen = Object.freeze(detail);
-  element.dispatchEvent(new globalThis.CustomEvent(INLINE_EVENTS[key], { bubbles: true, composed: true, detail: frozen }));
-  element.dispatchEvent(new globalThis.CustomEvent(INLINE_EVENTS_FORMER_TAG[key], { bubbles: true, composed: true, detail: frozen }));
-  element.dispatchEvent(new globalThis.CustomEvent(INLINE_EVENTS_LEGACY[key], { bubbles: true, composed: true, detail: Object.freeze(legacy) }));
-}
-
-const MESSAGES = {
-  en: { toolbar: 'Formatting', strong: 'Bold', em: 'Italic', code: 'Code', strike: 'Strikethrough', link: 'Link', url: 'Link address', apply: 'Apply', unlink: 'Remove link', editing: '{label}: editing. Enter saves, Escape cancels.', invalid: 'Invalid link address' },
-};
-const SHORTCUTS = { strong: 'b', em: 'i', code: 'e' };
-// The marks the toolbar offers when the host names none: strike (inline model
-// 1.2.0) is read, kept and drawn, and has a button only where a host asks.
-const TOOLBAR_MARKS = Object.freeze(['strong', 'em', 'code']);
 const SKIP = new Set(['SCRIPT', 'STYLE', 'TEMPLATE', 'HEAD', 'TITLE', 'META', 'LINK', 'IMG', 'SVG', 'OBJECT', 'IFRAME', 'NOSCRIPT']);
 const BLOCK = new Set(['P', 'DIV', 'LI', 'UL', 'OL', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'TR', 'TABLE', 'BLOCKQUOTE', 'SECTION', 'ARTICLE']);
 // While editing, an atom or an opaque node is one element that is not
 // editable inside and carries its entry as JSON here, so reading the DOM back,
 // and pasting what the editor copied, return the entry exactly.
 const NODE_ATTRIBUTE = 'data-sf-inline-node';
-const ATOM_TAGS = new Map(Object.entries(_inline_model_mjs__WEBPACK_IMPORTED_MODULE_4__.INLINE_COMPONENTS).map(([name, entry]) => [entry.tag.toUpperCase(), name]));
+const ATOM_TAGS = new Map(Object.entries(_inline_model_mjs__WEBPACK_IMPORTED_MODULE_0__.INLINE_COMPONENTS).map(([name, entry]) => [entry.tag.toUpperCase(), name]));
 const isAtomElement = (node) => node?.nodeType === 1 && node.hasAttribute(NODE_ATTRIBUTE);
 // A mark the editor has no element for is drawn as a span carrying its name,
 // never as an element of that name, so it survives the DOM read-back.
 const MARK_ATTRIBUTE = 'data-sf-inline-mark';
-// Editor-copied HTML carries the page's copy token on its wrapper; pasted
-// HTML without it loses every data-sf-inline-* attribute first, so another
-// page cannot inject entries or marks (2026-11-11 acceptance, L3). The token
-// lives on the global, since every bundle carries its own module copy.
-const COPY_ATTRIBUTE = 'data-sf-inline-copy';
-const COPY_KEY = Symbol.for('simai.composition.inline-copy');
-const copyToken = () => {
-  if (!globalThis[COPY_KEY]) globalThis[COPY_KEY] = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
-  return globalThis[COPY_KEY];
-};
 // The extension keys of a text run, a break or a link (inline model,
 // 2026-11-11) ride on a wrapper span (or the <a>) as JSON, so the DOM
 // read-back keeps them. Foreign paste loses them with the other
@@ -1518,7 +1445,7 @@ function atomEntry(element) {
   }
   const name = ATOM_TAGS.get(element.tagName.toUpperCase());
   if (!name) return null;
-  const declared = _inline_model_mjs__WEBPACK_IMPORTED_MODULE_4__.INLINE_COMPONENTS[name].props;
+  const declared = _inline_model_mjs__WEBPACK_IMPORTED_MODULE_0__.INLINE_COMPONENTS[name].props;
   const props = {};
   if (name === 'kbd') props.text = element.textContent.replace(/\s+/gu, ' ').trim();
   else for (const [key, kind] of Object.entries(declared)) {
@@ -1527,37 +1454,13 @@ function atomEntry(element) {
   }
   // An element read back is written under the current names: a dated alias
   // attribute (sf-badge compact) becomes its new prop (icon-only).
-  const current = (0,_inline_model_mjs__WEBPACK_IMPORTED_MODULE_4__.currentInlineProps)(name, props);
+  const current = (0,_inline_model_mjs__WEBPACK_IMPORTED_MODULE_0__.currentInlineProps)(name, props);
   const entry = { type: 'component', name, ...(Object.keys(current).length ? { props: current } : {}) };
-  return (0,_inline_model_mjs__WEBPACK_IMPORTED_MODULE_4__.isInlineComponent)(entry) ? entry : null;
+  return (0,_inline_model_mjs__WEBPACK_IMPORTED_MODULE_0__.isInlineComponent)(entry) ? entry : null;
 }
-
-const format = (template, values) => template.replace(/\{(\w+)\}/gu, (_, key) => String(values[key] ?? ''));
-// The words of sf-editor-inline's language files (lang/<locale>.json,
-// runtime), given by its bundle (useInlineEditorWords): the words this module
-// does not carry in MESSAGES -- the link window's hint and reasons, «Ещё»,
-// the new-block label (owner decision C172) -- live only there.
-let shippedWords = null;
-function useInlineEditorWords(lang) {
-  shippedWords = lang && typeof lang === 'object' ? lang : null;
-}
-const dictionary = () => {
-  if (!shippedWords) return MESSAGES;
-  const merged = {};
-  for (const locale of new Set([...Object.keys(MESSAGES), ...Object.keys(shippedWords)])) merged[locale] = { ...(MESSAGES[locale] || {}), ...(shippedWords[locale]?.runtime || {}) };
-  return merged;
-};
-// Words in the page's language through pageText, as every component takes
-// them: the editor read <html lang> alone and offered only English or Russian,
-// so SF.language.use() and a product's own dictionary never reached it
-// (documentation trial, 2026-10-12).
-const words = (node) => {
-  const all = dictionary();
-  return Object.fromEntries(Object.keys(all.en || MESSAGES.en).map((key) => [key, (0,_page_language_js__WEBPACK_IMPORTED_MODULE_0__.pageText)(all, key, node, 'sf-editor-inline')]));
-};
 
 /** Reads inline content from any DOM subtree; foreign markup and styles are dropped. */
-function readInlineDom(root, { marks = _inline_model_mjs__WEBPACK_IMPORTED_MODULE_4__.INLINE_MARKS, links = true, collapse = false } = {}) {
+function readInlineDom(root, { marks = _inline_model_mjs__WEBPACK_IMPORTED_MODULE_0__.INLINE_MARKS, links = true, collapse = false } = {}) {
   const segments = [];
   const carry = (extra, linkExtra, href) => ({ ...(extra ? { extra } : {}), ...(href && linkExtra ? { linkExtra } : {}) });
   const visit = (node, active, href, extra = null, linkExtra = null) => {
@@ -1572,7 +1475,7 @@ function readInlineDom(root, { marks = _inline_model_mjs__WEBPACK_IMPORTED_MODUL
       const entry = atomEntry(node);
       if (entry) {
         // An atom is never inside a link, even when pasted inside an <a>.
-        segments.push({ text: _inline_model_mjs__WEBPACK_IMPORTED_MODULE_4__.INLINE_OBJECT, marks: [], href: entry.type === 'component' ? null : href, node: entry, ...(entry.type === 'component' ? {} : carry(null, linkExtra, href)) });
+        segments.push({ text: _inline_model_mjs__WEBPACK_IMPORTED_MODULE_0__.INLINE_OBJECT, marks: [], href: entry.type === 'component' ? null : href, node: entry, ...(entry.type === 'component' ? {} : carry(null, linkExtra, href)) });
         return;
       }
     }
@@ -1597,7 +1500,7 @@ function readInlineDom(root, { marks = _inline_model_mjs__WEBPACK_IMPORTED_MODUL
     let nextLinkExtra = linkExtra;
     if (tag === 'A' && !href && links) {
       const candidate = node.getAttribute('href');
-      if ((0,_inline_model_mjs__WEBPACK_IMPORTED_MODULE_4__.safeHref)(candidate)) {
+      if ((0,_inline_model_mjs__WEBPACK_IMPORTED_MODULE_0__.safeHref)(candidate)) {
         nextHref = candidate;
         nextLinkExtra = readExtra(node);
       }
@@ -1611,7 +1514,7 @@ function readInlineDom(root, { marks = _inline_model_mjs__WEBPACK_IMPORTED_MODUL
       // element (an emptied editor, or the empty line after a final break)
       // is not content; a break the editor drew says so itself.
       if (!node.hasAttribute(BREAK_ATTRIBUTE) && isLastLeaf(node, root)) return;
-      segments.push({ ...(0,_inline_model_mjs__WEBPACK_IMPORTED_MODULE_4__.breakSegment)([...active], href, readExtra(node) || extra), ...carry(null, linkExtra, href) });
+      segments.push({ ...(0,_inline_model_mjs__WEBPACK_IMPORTED_MODULE_0__.breakSegment)([...active], href, readExtra(node) || extra), ...carry(null, linkExtra, href) });
       return;
     }
     for (const child of node.childNodes) visit(child, next, nextHref, nextExtra, nextLinkExtra);
@@ -1622,13 +1525,13 @@ function readInlineDom(root, { marks = _inline_model_mjs__WEBPACK_IMPORTED_MODUL
   // The field's marks limit the known ones; a mark the model does not know is
   // kept as it came, so an edit never drops it (validation still reports it).
   const allowed = new Set(marks);
-  const keep = (mark) => allowed.has(mark) || !_inline_model_mjs__WEBPACK_IMPORTED_MODULE_4__.INLINE_MARKS.includes(mark);
-  let content = (0,_inline_model_mjs__WEBPACK_IMPORTED_MODULE_4__.fromSegments)(segments.map((segment) => ({ ...segment, marks: segment.marks.filter(keep), href: links ? segment.href : null })));
+  const keep = (mark) => allowed.has(mark) || !_inline_model_mjs__WEBPACK_IMPORTED_MODULE_0__.INLINE_MARKS.includes(mark);
+  let content = (0,_inline_model_mjs__WEBPACK_IMPORTED_MODULE_0__.fromSegments)(segments.map((segment) => ({ ...segment, marks: segment.marks.filter(keep), href: links ? segment.href : null })));
   if (collapse) {
-    const flat = (0,_inline_model_mjs__WEBPACK_IMPORTED_MODULE_4__.toSegments)(content);
+    const flat = (0,_inline_model_mjs__WEBPACK_IMPORTED_MODULE_0__.toSegments)(content);
     if (flat.length && !flat[0].node) flat[0] = { ...flat[0], text: flat[0].text.replace(/^ +/u, '') };
     if (flat.length && !flat.at(-1).node) flat[flat.length - 1] = { ...flat.at(-1), text: flat.at(-1).text.replace(/ +$/u, '') };
-    content = (0,_inline_model_mjs__WEBPACK_IMPORTED_MODULE_4__.fromSegments)(flat);
+    content = (0,_inline_model_mjs__WEBPACK_IMPORTED_MODULE_0__.fromSegments)(flat);
   }
   return content;
 }
@@ -1641,12 +1544,12 @@ function readInlineDom(root, { marks = _inline_model_mjs__WEBPACK_IMPORTED_MODUL
 function renderInlineDom(doc, content) {
   const fragment = doc.createDocumentFragment();
   const object = (entry) => {
-    const view = (0,_inline_model_mjs__WEBPACK_IMPORTED_MODULE_4__.inlineComponentView)(entry);
+    const view = (0,_inline_model_mjs__WEBPACK_IMPORTED_MODULE_0__.inlineComponentView)(entry);
     const element = doc.createElement(view ? view.tag : 'span');
     if (view) {
       for (const [name, value] of view.attributes) element.setAttribute(name, value);
       if (view.text) element.textContent = view.text;
-    } else element.textContent = _inline_model_mjs__WEBPACK_IMPORTED_MODULE_4__.INLINE_OBJECT;
+    } else element.textContent = _inline_model_mjs__WEBPACK_IMPORTED_MODULE_0__.INLINE_OBJECT;
     element.setAttribute('contenteditable', 'false');
     element.setAttribute(NODE_ATTRIBUTE, JSON.stringify(entry));
     return element;
@@ -1664,7 +1567,7 @@ function renderInlineDom(doc, content) {
       wrapper.append(node);
       node = wrapper;
     }
-    const extra = (0,_inline_model_mjs__WEBPACK_IMPORTED_MODULE_4__.inlineExtensions)(entry);
+    const extra = (0,_inline_model_mjs__WEBPACK_IMPORTED_MODULE_0__.inlineExtensions)(entry);
     if (extra) {
       const wrapper = doc.createElement('span');
       wrapper.setAttribute(EXTRA_ATTRIBUTE, JSON.stringify(extra));
@@ -1673,12 +1576,12 @@ function renderInlineDom(doc, content) {
     }
     return node;
   };
-  const normalized = (0,_inline_model_mjs__WEBPACK_IMPORTED_MODULE_4__.normalizeInline)(content);
+  const normalized = (0,_inline_model_mjs__WEBPACK_IMPORTED_MODULE_0__.normalizeInline)(content);
   for (const entry of normalized) {
     if (entry.type === 'link') {
       const anchor = doc.createElement('a');
       anchor.setAttribute('href', entry.href);
-      const linkExtra = (0,_inline_model_mjs__WEBPACK_IMPORTED_MODULE_4__.inlineExtensions)(entry);
+      const linkExtra = (0,_inline_model_mjs__WEBPACK_IMPORTED_MODULE_0__.inlineExtensions)(entry);
       if (linkExtra) anchor.setAttribute(EXTRA_ATTRIBUTE, JSON.stringify(linkExtra));
       for (const child of entry.children) anchor.append(run(child));
       fragment.append(anchor);
@@ -1751,11 +1654,138 @@ function locate(root, offset) {
   return last.nodeType === 3 ? [last, last.nodeValue.length] : [last.parentNode, [...last.parentNode.childNodes].indexOf(last) + 1];
 }
 
+
+/***/ },
+
+/***/ "f0e430451ca1"
+(__webpack_module__, __webpack_exports__, __webpack_require__) {
+
+__webpack_require__.a(__webpack_module__, async (__webpack_handle_async_dependencies__, __webpack_async_result__) => { try {
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   INLINE_ENTER_MODES: () => (/* binding */ INLINE_ENTER_MODES),
+/* harmony export */   INLINE_EVENTS: () => (/* binding */ INLINE_EVENTS),
+/* harmony export */   INLINE_EVENTS_FORMER_TAG: () => (/* binding */ INLINE_EVENTS_FORMER_TAG),
+/* harmony export */   INLINE_EVENTS_LEGACY: () => (/* binding */ INLINE_EVENTS_LEGACY),
+/* harmony export */   INLINE_TOOLBAR_MODES: () => (/* binding */ INLINE_TOOLBAR_MODES),
+/* harmony export */   "default": () => (__WEBPACK_DEFAULT_EXPORT__),
+/* harmony export */   defineInlineEditor: () => (/* binding */ defineInlineEditor),
+/* harmony export */   linkProblem: () => (/* binding */ linkProblem),
+/* harmony export */   readInlineDom: () => (/* reexport safe */ _inline_dom_mjs__WEBPACK_IMPORTED_MODULE_5__.readInlineDom),
+/* harmony export */   renderInlineDom: () => (/* reexport safe */ _inline_dom_mjs__WEBPACK_IMPORTED_MODULE_5__.renderInlineDom),
+/* harmony export */   startInlineEdit: () => (/* binding */ startInlineEdit),
+/* harmony export */   textOffset: () => (/* reexport safe */ _inline_dom_mjs__WEBPACK_IMPORTED_MODULE_5__.textOffset),
+/* harmony export */   useInlineEditorWords: () => (/* binding */ useInlineEditorWords),
+/* harmony export */   wordAround: () => (/* binding */ wordAround)
+/* harmony export */ });
+/* harmony import */ var _page_language_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("43090d1c8307");
+/* harmony import */ var _overflow_row_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__("2db3a835ac11");
+/* harmony import */ var _roving_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__("557c99eb8f3a");
+/* harmony import */ var _tag_aliases_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__("4a85acfb05c1");
+/* harmony import */ var _inline_model_mjs__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__("e66d878fb4f8");
+/* harmony import */ var _inline_dom_mjs__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__("6028a18511ab");
+var __webpack_async_dependencies__ = __webpack_handle_async_dependencies__([_page_language_js__WEBPACK_IMPORTED_MODULE_0__, _tag_aliases_js__WEBPACK_IMPORTED_MODULE_3__]);
+([_page_language_js__WEBPACK_IMPORTED_MODULE_0__, _tag_aliases_js__WEBPACK_IMPORTED_MODULE_3__] = __webpack_async_dependencies__.then ? (await __webpack_async_dependencies__)() : __webpack_async_dependencies__);
+
+
+
+
+
+
+
+// The DOM reading and drawing of inline content (readInlineDom,
+// renderInlineDom, textOffset) live in inline-dom.mjs, which core's
+// SF.Composition gives too (core.runtime 1.81.0); this module keeps naming them.
+
+
+// In-place editor for the Composition inline content model. The host starts
+// it on a rendered heading or paragraph element; the editor exposes only
+// normalized content (never HTML) through events. Cancel restores the exact
+// original DOM; commit restores it too and lets the host re-render the saved
+// value, so the canvas always returns to host-rendered HTML.
+
+// The names sf-editor-inline's component.json declares (standard 1.3.8 §8,
+// vocabulary 1.1.5): input while the text changes, change when it is
+// committed, cancel when it is put back -- {id, content}, data only. The
+// edited element is the host's, which carries no shim, so each event is
+// followed here by the name it had under the former tag sf-inline-editor
+// (the same detail, until 2027-01-01), then by its former name with its
+// former detail ({node_id, content}) until 2026-12-01.
+const INLINE_EVENTS = Object.freeze({
+  input: 'sf-editor-inline-input',
+  commit: 'sf-editor-inline-change',
+  cancel: 'sf-editor-inline-cancel',
+});
+
+const INLINE_EVENTS_FORMER_TAG = Object.freeze({
+  input: 'sf-inline-editor-input',
+  commit: 'sf-inline-editor-change',
+  cancel: 'sf-inline-editor-cancel',
+});
+
+const INLINE_EVENTS_LEGACY = Object.freeze({
+  input: 'sf-inline-edit-input',
+  commit: 'sf-inline-edit-commit',
+  cancel: 'sf-inline-edit-cancel',
+});
+
+// next: the text after the caret when Enter starts a new block (enter:
+// 'new-block', C172 (2)); the former names' details never carry it.
+function emitInline(element, key, id, content, next) {
+  const detail = content === undefined ? { id } : next === undefined ? { id, content } : { id, content, next };
+  const legacy = content === undefined ? { node_id: id } : { node_id: id, content };
+  const frozen = Object.freeze(detail);
+  element.dispatchEvent(new globalThis.CustomEvent(INLINE_EVENTS[key], { bubbles: true, composed: true, detail: frozen }));
+  element.dispatchEvent(new globalThis.CustomEvent(INLINE_EVENTS_FORMER_TAG[key], { bubbles: true, composed: true, detail: frozen }));
+  element.dispatchEvent(new globalThis.CustomEvent(INLINE_EVENTS_LEGACY[key], { bubbles: true, composed: true, detail: Object.freeze(legacy) }));
+}
+
+const MESSAGES = {
+  en: { toolbar: 'Formatting', strong: 'Bold', em: 'Italic', code: 'Code', strike: 'Strikethrough', link: 'Link', url: 'Link address', apply: 'Apply', unlink: 'Remove link', editing: '{label}: editing. Enter saves, Escape cancels.', invalid: 'Invalid link address' },
+};
+const SHORTCUTS = { strong: 'b', em: 'i', code: 'e' };
+// The marks the toolbar offers when the host names none: strike (inline model
+// 1.2.0) is read, kept and drawn, and has a button only where a host asks.
+const TOOLBAR_MARKS = Object.freeze(['strong', 'em', 'code']);
+// Editor-copied HTML carries the page's copy token on its wrapper; pasted
+// HTML without it loses every data-sf-inline-* attribute first, so another
+// page cannot inject entries or marks (2026-11-11 acceptance, L3). The token
+// lives on the global, since every bundle carries its own module copy.
+const COPY_ATTRIBUTE = 'data-sf-inline-copy';
+const COPY_KEY = Symbol.for('simai.composition.inline-copy');
+const copyToken = () => {
+  if (!globalThis[COPY_KEY]) globalThis[COPY_KEY] = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+  return globalThis[COPY_KEY];
+};
+const format = (template, values) => template.replace(/\{(\w+)\}/gu, (_, key) => String(values[key] ?? ''));
+// The words of sf-editor-inline's language files (lang/<locale>.json,
+// runtime), given by its bundle (useInlineEditorWords): the words this module
+// does not carry in MESSAGES -- the link window's hint and reasons, «Ещё»,
+// the new-block label (owner decision C172) -- live only there.
+let shippedWords = null;
+function useInlineEditorWords(lang) {
+  shippedWords = lang && typeof lang === 'object' ? lang : null;
+}
+const dictionary = () => {
+  if (!shippedWords) return MESSAGES;
+  const merged = {};
+  for (const locale of new Set([...Object.keys(MESSAGES), ...Object.keys(shippedWords)])) merged[locale] = { ...(MESSAGES[locale] || {}), ...(shippedWords[locale]?.runtime || {}) };
+  return merged;
+};
+// Words in the page's language through pageText, as every component takes
+// them: the editor read <html lang> alone and offered only English or Russian,
+// so SF.language.use() and a product's own dictionary never reached it
+// (documentation trial, 2026-10-12).
+const words = (node) => {
+  const all = dictionary();
+  return Object.fromEntries(Object.keys(all.en || MESSAGES.en).map((key) => [key, (0,_page_language_js__WEBPACK_IMPORTED_MODULE_0__.pageText)(all, key, node, 'sf-editor-inline')]));
+};
+
 /** Selects from anchor to focus (focus may come first: a backward selection). */
 function setSelection(root, anchor, focus = anchor) {
   const selection = root.ownerDocument.getSelection();
-  const [anchorNode, anchorOffset] = locate(root, anchor);
-  const [focusNode, focusOffset] = locate(root, focus);
+  const [anchorNode, anchorOffset] = (0,_inline_dom_mjs__WEBPACK_IMPORTED_MODULE_5__.locate)(root, anchor);
+  const [focusNode, focusOffset] = (0,_inline_dom_mjs__WEBPACK_IMPORTED_MODULE_5__.locate)(root, focus);
   selection.setBaseAndExtent(anchorNode, anchorOffset, focusNode, focusOffset);
 }
 
@@ -1882,15 +1912,15 @@ function startInlineEdit(element, options = {}) {
   const connection = new AbortController();
   const signal = { signal: connection.signal };
 
-  const read = () => readInlineDom(element, { marks, links });
+  const read = () => (0,_inline_dom_mjs__WEBPACK_IMPORTED_MODULE_5__.readInlineDom)(element, { marks, links });
   const selectionOffsets = () => {
     const selection = doc.getSelection();
     if (!selection?.rangeCount || !element.contains(selection.anchorNode)) return [(0,_inline_model_mjs__WEBPACK_IMPORTED_MODULE_4__.inlineLength)(read()), (0,_inline_model_mjs__WEBPACK_IMPORTED_MODULE_4__.inlineLength)(read())];
     const range = selection.getRangeAt(0);
-    return [textOffset(element, range.startContainer, range.startOffset), textOffset(element, range.endContainer, range.endOffset)];
+    return [(0,_inline_dom_mjs__WEBPACK_IMPORTED_MODULE_5__.textOffset)(element, range.startContainer, range.startOffset), (0,_inline_dom_mjs__WEBPACK_IMPORTED_MODULE_5__.textOffset)(element, range.endContainer, range.endOffset)];
   };
   const draw = (content, start, end) => {
-    element.replaceChildren(renderInlineDom(doc, content));
+    element.replaceChildren((0,_inline_dom_mjs__WEBPACK_IMPORTED_MODULE_5__.renderInlineDom)(doc, content));
     setSelection(element, start, end);
   };
   const snapshot = (merge = false) => {
@@ -2069,8 +2099,8 @@ function startInlineEdit(element, options = {}) {
   // caret, its line.
   function rangeBox(start, end) {
     const range = doc.createRange();
-    range.setStart(...locate(element, Math.min(start, end)));
-    range.setEnd(...locate(element, Math.max(start, end)));
+    range.setStart(...(0,_inline_dom_mjs__WEBPACK_IMPORTED_MODULE_5__.locate)(element, Math.min(start, end)));
+    range.setEnd(...(0,_inline_dom_mjs__WEBPACK_IMPORTED_MODULE_5__.locate)(element, Math.max(start, end)));
     const lines = [...range.getClientRects()].filter((rect) => rect.width > 0 || rect.height > 0);
     if (!lines.length) {
       if (start !== end) return null;
@@ -2360,13 +2390,13 @@ function startInlineEdit(element, options = {}) {
   }
 
   // Start ------------------------------------------------------------------
-  const initial = (0,_inline_model_mjs__WEBPACK_IMPORTED_MODULE_4__.normalizeInline)(options.content ?? readInlineDom(element, { marks, links }));
+  const initial = (0,_inline_model_mjs__WEBPACK_IMPORTED_MODULE_4__.normalizeInline)(options.content ?? (0,_inline_dom_mjs__WEBPACK_IMPORTED_MODULE_5__.readInlineDom)(element, { marks, links }));
   element.setAttribute('data-sf-inline-editing', '');
   element.setAttribute('contenteditable', 'true');
   element.setAttribute('role', 'textbox');
   element.setAttribute('aria-multiline', 'false');
   element.setAttribute('aria-label', format(enterMode === 'new-block' ? text['editing-block'] : text.editing, { label: options.label || '' }).replace(/^: /u, ''));
-  element.replaceChildren(renderInlineDom(doc, initial));
+  element.replaceChildren((0,_inline_dom_mjs__WEBPACK_IMPORTED_MODULE_5__.renderInlineDom)(doc, initial));
   element.focus();
   setSelection(element, (0,_inline_model_mjs__WEBPACK_IMPORTED_MODULE_4__.inlineLength)(initial));
   history.push({ content: initial, selection: selectionOffsets(), typing: false });
@@ -2412,7 +2442,7 @@ function startInlineEdit(element, options = {}) {
       if (body.querySelector(`[${COPY_ATTRIBUTE}]`)?.getAttribute(COPY_ATTRIBUTE) !== copyToken()) {
         for (const node of body.querySelectorAll('*')) for (const name of node.getAttributeNames()) if (name.startsWith('data-sf-inline-')) node.removeAttribute(name);
       }
-      parsed = readInlineDom(body, { marks, links, collapse: true });
+      parsed = (0,_inline_dom_mjs__WEBPACK_IMPORTED_MODULE_5__.readInlineDom)(body, { marks, links, collapse: true });
     }
     const inserted = (0,_inline_model_mjs__WEBPACK_IMPORTED_MODULE_4__.toSegments)(parsed);
     const [start, end] = selectionOffsets();
@@ -2430,7 +2460,7 @@ function startInlineEdit(element, options = {}) {
     const holder = doc.createElement('div');
     const wrapper = doc.createElement('span');
     wrapper.setAttribute(COPY_ATTRIBUTE, copyToken());
-    wrapper.append(renderInlineDom(doc, slice));
+    wrapper.append((0,_inline_dom_mjs__WEBPACK_IMPORTED_MODULE_5__.renderInlineDom)(doc, slice));
     holder.append(wrapper);
     event.clipboardData.setData('text/html', holder.innerHTML);
     event.clipboardData.setData('text/plain', (0,_inline_model_mjs__WEBPACK_IMPORTED_MODULE_4__.toSegments)(slice).map(({ text, node, break: isBreak }) => (node ? (typeof node.props?.text === 'string' ? node.props.text : '') : isBreak ? '\n' : text)).join(''));
@@ -2458,8 +2488,8 @@ function startInlineEdit(element, options = {}) {
     }
     const rtl = globalThis.getComputedStyle(element).direction === 'rtl';
     const forward = (event.key === 'ArrowRight') !== rtl;
-    const anchor = textOffset(element, selection.anchorNode, selection.anchorOffset);
-    const focus = textOffset(element, selection.focusNode, selection.focusOffset);
+    const anchor = (0,_inline_dom_mjs__WEBPACK_IMPORTED_MODULE_5__.textOffset)(element, selection.anchorNode, selection.anchorOffset);
+    const focus = (0,_inline_dom_mjs__WEBPACK_IMPORTED_MODULE_5__.textOffset)(element, selection.focusNode, selection.focusOffset);
     if (!event.shiftKey && anchor !== focus) return false;
     const next = forward ? focus + 1 : focus - 1;
     if (!(0,_inline_model_mjs__WEBPACK_IMPORTED_MODULE_4__.objectAt)(content, forward ? focus : focus - 1)) return false;
@@ -2603,7 +2633,7 @@ function defineInlineEditor(registry = globalThis.customElements, { base = null 
   return SfInlineEditor;
 }
 
-/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = ({ INLINE_ENTER_MODES, INLINE_EVENTS, INLINE_EVENTS_FORMER_TAG, INLINE_EVENTS_LEGACY, INLINE_TOOLBAR_MODES, defineInlineEditor, linkProblem, readInlineDom, renderInlineDom, startInlineEdit, textOffset, useInlineEditorWords, wordAround });
+/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = ({ INLINE_ENTER_MODES, INLINE_EVENTS, INLINE_EVENTS_FORMER_TAG, INLINE_EVENTS_LEGACY, INLINE_TOOLBAR_MODES, defineInlineEditor, linkProblem, readInlineDom: _inline_dom_mjs__WEBPACK_IMPORTED_MODULE_5__.readInlineDom, renderInlineDom: _inline_dom_mjs__WEBPACK_IMPORTED_MODULE_5__.renderInlineDom, startInlineEdit, textOffset: _inline_dom_mjs__WEBPACK_IMPORTED_MODULE_5__.textOffset, useInlineEditorWords, wordAround });
 
 __webpack_async_result__();
 } catch(e) { __webpack_async_result__(e); } });
@@ -3241,7 +3271,7 @@ module.exports = /*#__PURE__*/JSON.parse('{"$comment":"Dated aliases of sf-edito
 /***/ "243fec56a554"
 (module) {
 
-module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.editor-inline","tag":"sf-editor-inline","version":"1.13.4","kind":"leaf","settings":{},"values":{},"events":{"input":{"carries":{"id":{"type":"string","nullable":true},"content":{"type":"list","of":{"type":"string","value":"string","marks":"list","href":"string"}}},"x-native":false},"change":{"carries":{"id":{"type":"string","nullable":true},"content":{"type":"list","of":{"type":"string","value":"string","marks":"list","href":"string"}}},"x-native":false},"cancel":{"carries":{"id":{"type":"string","nullable":true}}}},"actions":{"edit":{"with":{"element":"object","options":"object"}}},"css-variables":{"--sf-inline-editor-outline-color":{"type":"color","state":"editing"},"--sf-inline-editor-toolbar-background-color":{"type":"color","state":"editing"},"--sf-inline-editor-toolbar-radius":{"type":"length","state":"editing"},"--sf-inline-editor-toolbar-gap":{"type":"length","state":"editing"},"--sf-inline-editor-toolbar-padding":{"type":"length","state":"editing"}}}');
+module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.editor-inline","tag":"sf-editor-inline","version":"1.13.5","kind":"leaf","settings":{},"values":{},"events":{"input":{"carries":{"id":{"type":"string","nullable":true},"content":{"type":"list","of":{"type":"string","value":"string","marks":"list","href":"string"}}},"x-native":false},"change":{"carries":{"id":{"type":"string","nullable":true},"content":{"type":"list","of":{"type":"string","value":"string","marks":"list","href":"string"}}},"x-native":false},"cancel":{"carries":{"id":{"type":"string","nullable":true}}}},"actions":{"edit":{"with":{"element":"object","options":"object"}}},"css-variables":{"--sf-inline-editor-outline-color":{"type":"color","state":"editing"},"--sf-inline-editor-toolbar-background-color":{"type":"color","state":"editing"},"--sf-inline-editor-toolbar-radius":{"type":"length","state":"editing"},"--sf-inline-editor-toolbar-gap":{"type":"length","state":"editing"},"--sf-inline-editor-toolbar-padding":{"type":"length","state":"editing"}}}');
 
 /***/ },
 

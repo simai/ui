@@ -83,6 +83,7 @@
     box-shadow: none;
     font: inherit;
     line-height: inherit;
+    direction: ltr;
     unicode-bidi: -webkit-isolate;
     unicode-bidi: -moz-isolate;
     unicode-bidi: isolate;

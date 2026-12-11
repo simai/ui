@@ -6017,11 +6017,12 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var _upgrade_properties_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__("695761d67e81");
 /* harmony import */ var _host_runtime_marks_js__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__("79daf88681f1");
 /* harmony import */ var _host_port_js__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__("f171c5ece4b4");
-/* harmony import */ var lit__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__("fef8077ac919");
-/* harmony import */ var lit_directives_ref_js__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__("7fcbcc00731e");
-/* harmony import */ var lit_directive_js__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__("69fcfee6f64b");
-/* harmony import */ var _page_language__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__("8489d1f5bab4");
-/* harmony import */ var _density_js__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__("1412c5875b4d");
+/* harmony import */ var _data_action_mjs__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__("2a7b18f69586");
+/* harmony import */ var lit__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__("fef8077ac919");
+/* harmony import */ var lit_directives_ref_js__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__("7fcbcc00731e");
+/* harmony import */ var lit_directive_js__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__("69fcfee6f64b");
+/* harmony import */ var _page_language__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__("8489d1f5bab4");
+/* harmony import */ var _density_js__WEBPACK_IMPORTED_MODULE_12__ = __webpack_require__("1412c5875b4d");
 
 
 
@@ -6030,6 +6031,7 @@ __webpack_require__.r(__webpack_exports__);
 // element that is not a Smart base element (a package's composite that calls
 // customElements.define itself, sf-view) defines its old tags beside its own
 // with defineTagAliases.
+
 
 
 
@@ -6324,11 +6326,11 @@ function applySmartProps(element, props = {}, previous = null) {
 // anything in the table changed -- fourteen nodes a row, changed row or not,
 // taking the control a person was interacting with with them.
 
-class SmartElementDirective extends lit_directive_js__WEBPACK_IMPORTED_MODULE_9__.Directive {
+class SmartElementDirective extends lit_directive_js__WEBPACK_IMPORTED_MODULE_10__.Directive {
   constructor(partInfo) {
     super(partInfo);
 
-    if (partInfo.type !== lit_directive_js__WEBPACK_IMPORTED_MODULE_9__.PartType.CHILD) {
+    if (partInfo.type !== lit_directive_js__WEBPACK_IMPORTED_MODULE_10__.PartType.CHILD) {
       throw new Error("renderSmartElement belongs in a child position of a template");
     }
 
@@ -6352,7 +6354,7 @@ class SmartElementDirective extends lit_directive_js__WEBPACK_IMPORTED_MODULE_9_
 
 }
 
-const smartElement = (0,lit_directive_js__WEBPACK_IMPORTED_MODULE_9__.directive)(SmartElementDirective); // The marks the runtime keeps on a Smart host: host-runtime-marks.js.
+const smartElement = (0,lit_directive_js__WEBPACK_IMPORTED_MODULE_10__.directive)(SmartElementDirective); // The marks the runtime keeps on a Smart host: host-runtime-marks.js.
 // The same element, outside a template. A caller that holds the element itself
 // -- a portal, a measurement, a test -- gets a fresh one, because there is no
 // position to keep it in.
@@ -6606,7 +6608,7 @@ class SfBaseElement extends HTMLElement {
     // C22): taken before anything moves them (a drawer takes its content to
     // its panel at the end of the body).
 
-    if (!this._sfSizedBefore) this._sfSizedBefore = (0,_density_js__WEBPACK_IMPORTED_MODULE_11__.sizedBefore)(this);
+    if (!this._sfSizedBefore) this._sfSizedBefore = (0,_density_js__WEBPACK_IMPORTED_MODULE_12__.sizedBefore)(this);
     this.captureSlotTemplates();
     this.markSizeScale();
     this.__sfSourceCaptured = true;
@@ -6637,12 +6639,12 @@ class SfBaseElement extends HTMLElement {
     // the shared rule itself -- sixteen subscriptions would be sixteen chances
     // to forget one (owner, 2026-10-11: «языков будет гораздо больше чем два»).
 
-    this.__sfLanguageOff = _page_language__WEBPACK_IMPORTED_MODULE_10__.language.onChange(() => {
+    this.__sfLanguageOff = _page_language__WEBPACK_IMPORTED_MODULE_11__.language.onChange(() => {
       if (this._isMounted) this.requestComponentUpdate("language");
     }); // A [lang] changed on the page redraws the elements under it (standard
     // 1.3.8 §11.1; simai/ui-source#45): one observer for the document.
 
-    this.__sfLanguageUnwatch = (0,_page_language__WEBPACK_IMPORTED_MODULE_10__.followLanguage)(this, () => {
+    this.__sfLanguageUnwatch = (0,_page_language__WEBPACK_IMPORTED_MODULE_11__.followLanguage)(this, () => {
       if (this._isMounted) this.requestComponentUpdate("language");
     });
     this.emitComponentEvent("connected");
@@ -6675,6 +6677,23 @@ class SfBaseElement extends HTMLElement {
 
   get sfPort() {
     return (0,_host_port_js__WEBPACK_IMPORTED_MODULE_6__.portOf)(this);
+  } // The base action connect-data {source, client | endpoint} (sf.data 1.0,
+  // migration plan steps C and D1), beside connect-port: the element takes a
+  // binding of the shared data client (SF.Data), kept for the instance's
+  // scope as a port is (§7.7), and the component's optional
+  // onDataConnected(binding, {signal}) runs. Answers a promise of the
+  // outcome. The client is the chunk core-data, loaded on the first call:
+  // nothing of it is in the Smart base (core/js/data/action.mjs).
+
+
+  connectData(params) {
+    return (0,_data_action_mjs__WEBPACK_IMPORTED_MODULE_7__.connectDataAction)(this, params);
+  }
+  /** The data binding the instance holds now, or null. */
+
+
+  get sfData() {
+    return (0,_data_action_mjs__WEBPACK_IMPORTED_MODULE_7__.dataOf)(this);
   }
 
   sfOpenScope() {
@@ -6825,7 +6844,7 @@ class SfBaseElement extends HTMLElement {
   }
 
   createRef() {
-    const ref = (0,lit_directives_ref_js__WEBPACK_IMPORTED_MODULE_8__.createRef)();
+    const ref = (0,lit_directives_ref_js__WEBPACK_IMPORTED_MODULE_9__.createRef)();
     ref.__sfOwner = this;
     return ref;
   }
@@ -7311,9 +7330,9 @@ class SfBaseElement extends HTMLElement {
     // drawing adds is relative to this element (density, C22).
 
     this.markSizeScale();
-    if (!this._sfSizedBefore) this._sfSizedBefore = (0,_density_js__WEBPACK_IMPORTED_MODULE_11__.sizedBefore)(this);
-    (0,_density_js__WEBPACK_IMPORTED_MODULE_11__.drawing)(() => this.renderTemplateResult(templateResult));
-    (0,_density_js__WEBPACK_IMPORTED_MODULE_11__.markRelativeSizes)(this, this._sfSizedBefore);
+    if (!this._sfSizedBefore) this._sfSizedBefore = (0,_density_js__WEBPACK_IMPORTED_MODULE_12__.sizedBefore)(this);
+    (0,_density_js__WEBPACK_IMPORTED_MODULE_12__.drawing)(() => this.renderTemplateResult(templateResult));
+    (0,_density_js__WEBPACK_IMPORTED_MODULE_12__.markRelativeSizes)(this, this._sfSizedBefore);
 
     if (printed.length) {
       this.handOverStaticMarkup(printed); // Page children the first paint held out of view are placed now.
@@ -8468,7 +8487,7 @@ class SfBaseElement extends HTMLElement {
 
         Array.from(child.content?.childNodes || []).forEach(node => {
           const copy = node.cloneNode(true);
-          (0,_density_js__WEBPACK_IMPORTED_MODULE_11__.noteAuthored)([copy]);
+          (0,_density_js__WEBPACK_IMPORTED_MODULE_12__.noteAuthored)([copy]);
 
           this._slotTemplates.get(slotName).push(copy);
         });
@@ -8497,7 +8516,7 @@ class SfBaseElement extends HTMLElement {
       // follows the region like any size since C79).
 
 
-      (0,_density_js__WEBPACK_IMPORTED_MODULE_11__.noteAuthored)(slotNodes);
+      (0,_density_js__WEBPACK_IMPORTED_MODULE_12__.noteAuthored)(slotNodes);
       this.holdSlotNode(child);
     });
   } // The nodes a slotted child gives its slot: a plain wrapper's children, or
@@ -8561,7 +8580,7 @@ class SfBaseElement extends HTMLElement {
     }
 
     const templates = nodes.map(node => node.cloneNode(true));
-    (0,_density_js__WEBPACK_IMPORTED_MODULE_11__.noteAuthored)(templates);
+    (0,_density_js__WEBPACK_IMPORTED_MODULE_12__.noteAuthored)(templates);
     templates.forEach(node => {
       this._slotTemplates.get(name).push(node);
     });
@@ -8591,7 +8610,7 @@ class SfBaseElement extends HTMLElement {
     const slotContent = this._slotTemplates.get(name) || [];
 
     if (!slotContent.length) {
-      return lit__WEBPACK_IMPORTED_MODULE_7__.nothing;
+      return lit__WEBPACK_IMPORTED_MODULE_8__.nothing;
     }
 
     if (slotContent.length === 1) {
@@ -8704,8 +8723,8 @@ class SfBaseElement extends HTMLElement {
 
   drawInto(result, container) {
     if (!container) return;
-    (0,_density_js__WEBPACK_IMPORTED_MODULE_11__.drawing)(() => (0,lit__WEBPACK_IMPORTED_MODULE_7__.render)(result, container));
-    (0,_density_js__WEBPACK_IMPORTED_MODULE_11__.markRelativeSizes)(container, this._sfSizedBefore ??= (0,_density_js__WEBPACK_IMPORTED_MODULE_11__.sizedBefore)(this));
+    (0,_density_js__WEBPACK_IMPORTED_MODULE_12__.drawing)(() => (0,lit__WEBPACK_IMPORTED_MODULE_8__.render)(result, container));
+    (0,_density_js__WEBPACK_IMPORTED_MODULE_12__.markRelativeSizes)(container, this._sfSizedBefore ??= (0,_density_js__WEBPACK_IMPORTED_MODULE_12__.sizedBefore)(this));
   } // A copy of captured page content is the page's as well (density, C22): a
   // size in it stays unmarked (it follows the region like any size, C79).
 
@@ -8738,7 +8757,7 @@ class SfBaseElement extends HTMLElement {
 
     this._liveSlotNodes.set(name, parsed);
 
-    (0,_density_js__WEBPACK_IMPORTED_MODULE_11__.noteAuthored)(parsed); // Запрашиваем перерендер
+    (0,_density_js__WEBPACK_IMPORTED_MODULE_12__.noteAuthored)(parsed); // Запрашиваем перерендер
 
     this.requestComponentUpdate("slot-change");
     return this;
@@ -8792,7 +8811,7 @@ class SfBaseElement extends HTMLElement {
     const externalModule = await this.resolveExternalTemplateModule(templateName);
 
     if (!this._isMounted || renderToken !== this._renderToken || templateName !== this.componentTemplateName) {
-      return lit__WEBPACK_IMPORTED_MODULE_7__.nothing;
+      return lit__WEBPACK_IMPORTED_MODULE_8__.nothing;
     }
 
     if (externalModule !== this._externalTemplateModule) {
@@ -8808,8 +8827,8 @@ class SfBaseElement extends HTMLElement {
 
       if (renderFn) {
         return renderFn({
-          html: lit__WEBPACK_IMPORTED_MODULE_7__.html,
-          nothing: lit__WEBPACK_IMPORTED_MODULE_7__.nothing,
+          html: lit__WEBPACK_IMPORTED_MODULE_8__.html,
+          nothing: lit__WEBPACK_IMPORTED_MODULE_8__.nothing,
           context,
           component: this,
           changedAttributes
@@ -8830,8 +8849,8 @@ class SfBaseElement extends HTMLElement {
       return externalModule.mapContext({
         context,
         component: this,
-        html: lit__WEBPACK_IMPORTED_MODULE_7__.html,
-        nothing: lit__WEBPACK_IMPORTED_MODULE_7__.nothing
+        html: lit__WEBPACK_IMPORTED_MODULE_8__.html,
+        nothing: lit__WEBPACK_IMPORTED_MODULE_8__.nothing
       }) || context;
     }
 
@@ -8982,8 +9001,8 @@ class SfBaseElement extends HTMLElement {
       externalModule[hookName]({
         component: this,
         root: this,
-        html: lit__WEBPACK_IMPORTED_MODULE_7__.html,
-        nothing: lit__WEBPACK_IMPORTED_MODULE_7__.nothing,
+        html: lit__WEBPACK_IMPORTED_MODULE_8__.html,
+        nothing: lit__WEBPACK_IMPORTED_MODULE_8__.nothing,
         context: this.templateContext(),
         ...detail
       });
@@ -9006,12 +9025,12 @@ class SfBaseElement extends HTMLElement {
 
   renderTemplateResult(templateResult) {
     try {
-      (0,lit__WEBPACK_IMPORTED_MODULE_7__.render)(templateResult, this);
+      (0,lit__WEBPACK_IMPORTED_MODULE_8__.render)(templateResult, this);
     } catch (error) {
       if (!this.shouldClearLightDomBeforeFirstRender() || this._$litPart$ === undefined) throw error;
       this.replaceChildren();
       this._$litPart$ = undefined;
-      (0,lit__WEBPACK_IMPORTED_MODULE_7__.render)(templateResult, this);
+      (0,lit__WEBPACK_IMPORTED_MODULE_8__.render)(templateResult, this);
     }
   }
 
@@ -9123,7 +9142,7 @@ class SfBaseElement extends HTMLElement {
   }
 
   template() {
-    return lit__WEBPACK_IMPORTED_MODULE_7__.nothing;
+    return lit__WEBPACK_IMPORTED_MODULE_8__.nothing;
   }
 
   beforeRender() {}
@@ -9150,23 +9169,23 @@ class SfBaseElement extends HTMLElement {
 
 if (typeof window !== "undefined") {
   window.SfBaseElement = SfBaseElement;
-  window.html = lit__WEBPACK_IMPORTED_MODULE_7__.html;
-  window.nothing = lit__WEBPACK_IMPORTED_MODULE_7__.nothing;
-  window.render = lit__WEBPACK_IMPORTED_MODULE_7__.render;
+  window.html = lit__WEBPACK_IMPORTED_MODULE_8__.html;
+  window.nothing = lit__WEBPACK_IMPORTED_MODULE_8__.nothing;
+  window.render = lit__WEBPACK_IMPORTED_MODULE_8__.render;
 
   if (!window.SF) {
     window.SF = {};
   }
 
   window.SF.SfBaseElement = SfBaseElement;
-  window.SF.html = lit__WEBPACK_IMPORTED_MODULE_7__.html;
-  window.SF.nothing = lit__WEBPACK_IMPORTED_MODULE_7__.nothing;
-  window.SF.render = lit__WEBPACK_IMPORTED_MODULE_7__.render;
+  window.SF.html = lit__WEBPACK_IMPORTED_MODULE_8__.html;
+  window.SF.nothing = lit__WEBPACK_IMPORTED_MODULE_8__.nothing;
+  window.SF.render = lit__WEBPACK_IMPORTED_MODULE_8__.render;
   window.SF.smart = { ...(window.SF.smart || {}),
     SfBaseElement,
-    html: lit__WEBPACK_IMPORTED_MODULE_7__.html,
-    nothing: lit__WEBPACK_IMPORTED_MODULE_7__.nothing,
-    render: lit__WEBPACK_IMPORTED_MODULE_7__.render,
+    html: lit__WEBPACK_IMPORTED_MODULE_8__.html,
+    nothing: lit__WEBPACK_IMPORTED_MODULE_8__.nothing,
+    render: lit__WEBPACK_IMPORTED_MODULE_8__.render,
     toBoolean,
     toAttributeName,
     toNumber,
@@ -12283,6 +12302,48 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var lit_html_is_server_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__("15e6f5e928bf");
 
 //# sourceMappingURL=index.js.map
+
+
+/***/ },
+
+/***/ "2a7b18f69586"
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   connectDataAction: () => (/* binding */ connectDataAction),
+/* harmony export */   dataOf: () => (/* binding */ dataOf)
+/* harmony export */ });
+// The base action connect-data as the Smart base carries it (smart-base.js,
+// beside connect-port): `element.connectData({source, client | endpoint})`,
+// the hook `onDataConnected(binding, {signal})` and the read-only `sfData`.
+//
+// This file is all the Smart base takes of the data client: it holds no
+// client code. The action goes through SF.Data, which Core installs at first
+// paint (install.mjs); SF.Data.connectData() loads the chunk core-data on
+// the first call and runs connect.mjs there, so a component that never calls
+// connectData costs no data client at all (migration plan step C, done-when 5).
+//
+// Answers a promise of the connect.mjs outcome: `{outcome: 'applied',
+// binding}`, or `refused` with `no-source`, `no-endpoint`, `data-unsupported`
+// (the hook threw), and, here, `data-unavailable` when the page has no
+// SF.Data (no Core) or the chunk could not be loaded.
+
+/** The binding an element holds now, or null. */
+function dataOf(element) {
+  return element?.__sfDataEntry?.binding ?? null;
+}
+
+/** connect-data {source, client | endpoint, …} on `element`, through the page's SF.Data. */
+async function connectDataAction(element, params, root = globalThis) {
+  const api = root?.SF?.Data;
+  if (!api || typeof api.connectData !== 'function') return {outcome: 'refused', reason: 'data-unavailable'};
+  try {
+    return await api.connectData(element, params);
+  } catch {
+    return {outcome: 'refused', reason: 'data-unavailable'};
+  }
+}
 
 
 /***/ },
