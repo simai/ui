@@ -8,6 +8,11 @@
 
 ### Добавлено
 
+- Pair GB32 (group build 32, ui-source integration/gb32 over GB31 a56fc2a18 (the pair ui-a5e1e66db743); built with ui-builder 3a4debeb5).
+- component.buttons 1.25.0, sf-button 1.20.0: a word wider than its button breaks with a hyphen where the browser has calc-size() and a dictionary for the label's language (owner decision 2026-12-10, option B); elsewhere as before.
+- core.runtime 1.86.0: core/contracts/component-tags.v1.json lists every sf-* tag the distribution ships (package, version, loaded_by, rule, id; former tags with alias_of), with its schema; the generator fails on a gap.
+- sf-tabs 1.7.3: keys keep the selected tab whole in a scrolling row; a smooth movement finishes on its place; navigation-manifest reads the named activation mode.
+
 - Pair GB31 (group build 31, ui-source integration/gb31 over GB30 75b982e70 (the pair ui-2a54106bd905); built with ui-builder integration/gb31 3a4debeb5 (1f088d87d + e7f6f51)).
 - core.runtime 1.81.0: block standard F5 - SF.Composition gives the nine helpers sf-editor bundled (isComposed, textFields, isBreakpointValue, isResponsive, inlineLength, sliceInline, readInlineDom, renderInlineDom, textOffset); sf-editor-inline 1.13.5.
 - core.runtime 1.81.0: block standard F1-F4 - fields edited in place, places, marks and their check.
