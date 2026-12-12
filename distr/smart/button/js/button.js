@@ -2,6 +2,140 @@
 /******/ 	"use strict";
 /******/ 	var __webpack_modules__ = ({
 
+/***/ "f6e25b6b6c5c"
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   HYPHENS_CLASS: () => (/* binding */ HYPHENS_CLASS),
+/* harmony export */   LABEL_ALONE: () => (/* binding */ LABEL_ALONE),
+/* harmony export */   canHyphenate: () => (/* binding */ canHyphenate),
+/* harmony export */   forcesWord: () => (/* binding */ forcesWord),
+/* harmony export */   labelRoom: () => (/* binding */ labelRoom),
+/* harmony export */   widestWord: () => (/* binding */ widestWord)
+/* harmony export */ });
+// A word wider than its button breaks with a hyphen (component.buttons
+// 1.25.0, owner decision 2026-12-10, option B: «hyphenate only labels whose
+// longest word is wider than the button»; ui-control board/decisions.md).
+//
+// D + B (1.24.0) wraps such a word inside itself without a sign. Hyphenation
+// cannot be on for every label: hyphens: auto lowers a label's least content
+// size, so a row of buttons that does not fit would narrow them and break
+// short words (measured in the D + B study: «Отмена» on three lines in a 200 px
+// row). So the button measures: only a label that stands alone in its button
+// (the D + B rule's own label) and whose widest word is wider than the room
+// the label has gets sf-button--hyphens; the sheet then turns hyphens: auto on
+// for that label alone. A label on one line is never forced and is not
+// measured further.
+//
+// The dictionary is the browser's for the label's language: the lang of the
+// button or of the page, as CSS hyphens: auto reads it. Where the browser has
+// no dictionary for that language, or the page says no lang, the word breaks
+// as before, without the sign.
+//
+// Shared by the bundles that draw buttons: every bundle carries its own copy
+// of this module, so the one ruler lives on the shared global.
+
+/** The button a label stands alone in (the selector of the D + B rule). */
+const LABEL_ALONE = '.sf-button:not(.sf-button--truncate):has(> .sf-button-text-container):not(:has(> :not(.sf-button-text-container, .sf-button-spinner--overlay)))';
+/** The class sf-button writes on the inner button while its label is forced. */
+
+const HYPHENS_CLASS = 'sf-button--hyphens'; // The gaps a line may break at: white space, except the no-break spaces.
+
+const SPACES = /[^\S   ]+/u; // A word may also break after a hyphen, a soft hyphen or a dash it holds.
+
+const AFTER_HYPHEN = /(?<=[-­‐‒–])/u; // The properties that make a word's width.
+
+const FONT = ['fontFamily', 'fontSize', 'fontStyle', 'fontWeight', 'fontStretch', 'fontVariant', 'fontFeatureSettings', 'fontVariationSettings', 'fontKerning', 'fontOpticalSizing', 'letterSpacing', 'textTransform', 'textRendering'];
+const GRAIN = 0.5;
+/**
+ * Whether this browser keeps the label's room while it hyphenates: the room
+ * rule is a calc-size() floor (D, 1.24.0). Without it (WebKit, Firefox today)
+ * hyphens: auto would let the label shrink to a sliver and its pieces spill
+ * out of the button, so there the word breaks as in 1.24.0, without the sign
+ * (option B: where B cannot be drawn it looks like A).
+ */
+
+function canHyphenate() {
+  try {
+    return Boolean(globalThis.CSS?.supports?.('min-inline-size', 'calc-size(min-content, size)'));
+  } catch {
+    return false;
+  }
+}
+
+function ruler(doc) {
+  const root = globalThis.SF = globalThis.SF || {};
+  let span = root.__sfButtonRuler;
+
+  if (!span || span.ownerDocument !== doc || !span.isConnected) {
+    span = doc.createElement('span');
+    span.setAttribute('aria-hidden', 'true'); // Fixed and hidden: it neither paints nor adds to any scroll area.
+
+    span.style.cssText = 'position:fixed;inset-block-start:0;inset-inline-start:0;visibility:hidden;white-space:pre;pointer-events:none;contain:layout style';
+    (doc.body || doc.documentElement).append(span);
+    Object.defineProperty(root, '__sfButtonRuler', {
+      value: span,
+      configurable: true,
+      writable: true
+    });
+  }
+
+  return span;
+}
+/** The widest unbreakable piece of a label's words, in CSS pixels. */
+
+
+function widestWord(label, style = getComputedStyle(label)) {
+  const words = String(label.textContent || '').split(SPACES).flatMap(word => word.split(AFTER_HYPHEN)).filter(Boolean);
+  if (!words.length) return 0;
+  const span = ruler(label.ownerDocument);
+
+  for (const name of FONT) span.style[name] = style[name];
+
+  span.lang = label.closest('[lang]')?.getAttribute('lang') || '';
+  let widest = 0;
+
+  for (const word of words) {
+    span.textContent = word;
+    widest = Math.max(widest, span.getBoundingClientRect().width);
+  }
+
+  span.textContent = '';
+  return widest;
+}
+
+const px = value => Number.parseFloat(value) || 0;
+/** The width the label's words have: its box less its own inset. */
+
+
+function labelRoom(label, style = getComputedStyle(label)) {
+  return label.getBoundingClientRect().width - px(style.paddingInlineStart) - px(style.paddingInlineEnd) - px(style.borderInlineStartWidth) - px(style.borderInlineEndWidth);
+}
+/**
+ * Whether a label's longest word is wider than the room it has, so the button
+ * breaks it: the case option B hyphenates. A label on one line is not.
+ */
+
+function forcesWord(label) {
+  if (!label?.isConnected || !canHyphenate()) return false;
+  const button = label.parentElement;
+
+  try {
+    if (!button?.matches(LABEL_ALONE)) return false;
+  } catch {
+    return false;
+  }
+
+  const style = getComputedStyle(label);
+  const line = px(style.lineHeight) || px(style.fontSize) * 1.2;
+  const height = label.getBoundingClientRect().height - px(style.paddingBlockStart) - px(style.paddingBlockEnd);
+  if (!line || height < line * 1.5) return false;
+  return widestWord(label, style) > labelRoom(label, style) + GRAIN;
+}
+
+/***/ },
+
 /***/ "2abe37330ca5"
 (__unused_webpack_module, __webpack_exports__, __webpack_require__) {
 
@@ -941,9 +1075,10 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var _component_kbd_js_shortcut__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__("151a293c8c90");
 /* harmony import */ var _helpers_cycle__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__("64feefebb417");
 /* harmony import */ var _component_icon_buttons_js_name_tooltip_js__WEBPACK_IMPORTED_MODULE_12__ = __webpack_require__("2abe37330ca5");
-/* harmony import */ var _component_json__WEBPACK_IMPORTED_MODULE_13__ = __webpack_require__("5bb33fb22db3");
-/* harmony import */ var _aliases_json__WEBPACK_IMPORTED_MODULE_14__ = __webpack_require__("902a6f38915d");
-/* harmony import */ var _lang_index_mjs__WEBPACK_IMPORTED_MODULE_15__ = __webpack_require__("16d3d315e23f");
+/* harmony import */ var _component_buttons_js_label_hyphens_js__WEBPACK_IMPORTED_MODULE_13__ = __webpack_require__("f6e25b6b6c5c");
+/* harmony import */ var _component_json__WEBPACK_IMPORTED_MODULE_14__ = __webpack_require__("5bb33fb22db3");
+/* harmony import */ var _aliases_json__WEBPACK_IMPORTED_MODULE_15__ = __webpack_require__("902a6f38915d");
+/* harmony import */ var _lang_index_mjs__WEBPACK_IMPORTED_MODULE_16__ = __webpack_require__("16d3d315e23f");
 var __webpack_async_dependencies__ = __webpack_handle_async_dependencies__([_core_js_smart_base__WEBPACK_IMPORTED_MODULE_0__, _core_js_element_manifest__WEBPACK_IMPORTED_MODULE_1__, _js_templates_default__WEBPACK_IMPORTED_MODULE_2__, lit__WEBPACK_IMPORTED_MODULE_3__, _core_js_control_spacing__WEBPACK_IMPORTED_MODULE_4__, _core_js_deprecations_js__WEBPACK_IMPORTED_MODULE_5__, _helpers_button_set__WEBPACK_IMPORTED_MODULE_7__, _core_js_tag_aliases_js__WEBPACK_IMPORTED_MODULE_8__, _core_js_instance_path_js__WEBPACK_IMPORTED_MODULE_9__]);
 ([_core_js_smart_base__WEBPACK_IMPORTED_MODULE_0__, _core_js_element_manifest__WEBPACK_IMPORTED_MODULE_1__, _js_templates_default__WEBPACK_IMPORTED_MODULE_2__, lit__WEBPACK_IMPORTED_MODULE_3__, _core_js_control_spacing__WEBPACK_IMPORTED_MODULE_4__, _core_js_deprecations_js__WEBPACK_IMPORTED_MODULE_5__, _helpers_button_set__WEBPACK_IMPORTED_MODULE_7__, _core_js_tag_aliases_js__WEBPACK_IMPORTED_MODULE_8__, _core_js_instance_path_js__WEBPACK_IMPORTED_MODULE_9__] = __webpack_async_dependencies__.then ? (await __webpack_async_dependencies__)() : __webpack_async_dependencies__);
 /* harmony import */ var _core_js_smart_base__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(_core_js_smart_base__WEBPACK_IMPORTED_MODULE_0__);
@@ -952,6 +1087,7 @@ var __webpack_async_dependencies__ = __webpack_handle_async_dependencies__([_cor
 /* harmony import */ var _core_js_control_spacing__WEBPACK_IMPORTED_MODULE_4___default = /*#__PURE__*/__webpack_require__.n(_core_js_control_spacing__WEBPACK_IMPORTED_MODULE_4__);
 /* harmony import */ var _core_js_deprecations_js__WEBPACK_IMPORTED_MODULE_5___default = /*#__PURE__*/__webpack_require__.n(_core_js_deprecations_js__WEBPACK_IMPORTED_MODULE_5__);
 /* harmony import */ var _core_js_instance_path_js__WEBPACK_IMPORTED_MODULE_9___default = /*#__PURE__*/__webpack_require__.n(_core_js_instance_path_js__WEBPACK_IMPORTED_MODULE_9__);
+
 
 
 
@@ -1178,11 +1314,11 @@ function applyButtonAttributes(host, button) {
 // notes the use, so a value outside a list reads as the default here.
 
 
-const ButtonElement = (0,_core_js_element_manifest__WEBPACK_IMPORTED_MODULE_1__.elementFromManifest)(_component_json__WEBPACK_IMPORTED_MODULE_13__, {
+const ButtonElement = (0,_core_js_element_manifest__WEBPACK_IMPORTED_MODULE_1__.elementFromManifest)(_component_json__WEBPACK_IMPORTED_MODULE_14__, {
   base: (_core_js_smart_base__WEBPACK_IMPORTED_MODULE_0___default()),
-  lang: _lang_index_mjs__WEBPACK_IMPORTED_MODULE_15__.files,
+  lang: _lang_index_mjs__WEBPACK_IMPORTED_MODULE_16__.files,
   source: "ru",
-  aliases: _aliases_json__WEBPACK_IMPORTED_MODULE_14__
+  aliases: _aliases_json__WEBPACK_IMPORTED_MODULE_15__
 });
 
 class SfButton extends ButtonElement {
@@ -1486,6 +1622,9 @@ class SfButton extends ButtonElement {
         kind: "sf-button"
       }), "tooltip") : "",
       cutText: this._sfCut ? this.cutText() : "",
+      // A word wider than the button breaks with a hyphen (1.20.0, owner
+      // option B; component.buttons 1.25.0): measured, see measureHyphens.
+      hyphens: Boolean(this._sfHyphens),
       component: this
     });
   } // ─── overflow="truncate" (1.17.0, FW-LH-1, owner decision C301 (2)) ───────
@@ -1545,6 +1684,83 @@ class SfButton extends ButtonElement {
     this._sfCutObserver = new ResizeObserver(() => this.measureCut());
 
     this._sfCutObserver.observe(label);
+  } // ─── a word wider than the button (1.20.0, owner decision 2026-12-10, option B) ───
+  // The label that stands alone in the inner button (the D + B rule's label of
+  // component.buttons 1.24.0), or null: a cut label is never hyphenated.
+
+
+  hyphenLabel() {
+    if (this.truncates()) return null;
+    return this.querySelector(":scope > .sf-button > .sf-button-text-container, :scope > .sf-button-split > .sf-button > .sf-button-text-container");
+  } // Hyphens only while the label's longest word is wider than the room the
+  // button gives it, read from the drawn label: the width the page or the row
+  // gives decides it, not the text. The browser's dictionary for the lang of
+  // the button or the page sets the hyphens; without one the word breaks as
+  // before. A label that fits, on one or more lines, is left as it is.
+  // At most one change a frame: a second one asked in the same frame (the
+  // label's box moved again after the first) waits for the next frame, so the
+  // observer is never fed a write in the frame it delivers.
+
+
+  measureHyphens() {
+    const on = (0,_component_buttons_js_label_hyphens_js__WEBPACK_IMPORTED_MODULE_13__.forcesWord)(this.hyphenLabel());
+    if (on === Boolean(this._sfHyphens)) return;
+
+    if (this._sfHyphenChanged) {
+      if (!this._sfHyphenFrame) {
+        this._sfHyphenFrame = requestAnimationFrame(() => {
+          this._sfHyphenFrame = 0;
+          this.measureHyphens();
+        });
+      }
+
+      return;
+    }
+
+    this._sfHyphenChanged = true;
+    requestAnimationFrame(() => {
+      this._sfHyphenChanged = false;
+    });
+    this._sfHyphens = on;
+    this.requestComponentUpdate("hyphens");
+  }
+
+  watchHyphens() {
+    const label = this.hyphenLabel();
+
+    if (this._sfHyphenLabel === label) {
+      // The same label with other words may keep its box: read it again in
+      // the next frame, as the observer would.
+      const words = label?.textContent ?? "";
+
+      if (label && words !== this._sfHyphenWords && !this._sfHyphenFrame) {
+        this._sfHyphenFrame = requestAnimationFrame(() => {
+          this._sfHyphenFrame = 0;
+          this.measureHyphens();
+        });
+      }
+
+      this._sfHyphenWords = words;
+      return;
+    }
+
+    this._sfHyphenWords = label?.textContent ?? "";
+
+    if (!label && this._sfHyphens) {
+      // No label to hyphenate any more (cut, or an icon came beside it).
+      this._sfHyphens = false;
+      this.requestComponentUpdate("hyphens");
+    }
+
+    this._sfHyphenObserver?.disconnect();
+    this._sfHyphenObserver = null;
+    this._sfHyphenLabel = label;
+    if (!label || typeof ResizeObserver === "undefined") return; // The label's box follows the width given, the font arriving and the
+    // words: each may make a word fit or not.
+
+    this._sfHyphenObserver = new ResizeObserver(() => this.measureHyphens());
+
+    this._sfHyphenObserver.observe(label);
   }
 
   template() {
@@ -1763,7 +1979,11 @@ class SfButton extends ButtonElement {
     this.syncTitle(); // A cut label (overflow="truncate"): its tooltip says the whole label.
 
     this.watchCut();
-    this.measureCut();
+    this.measureCut(); // A word wider than the button breaks with a hyphen (option B): read
+    // after layout, by the observer, so a page of buttons is not laid out once
+    // for each.
+
+    this.watchHyphens();
 
     if (!this._attributeObserver) {
       this._attributeObserver = this.observeForwardedHostAttributes(() => this.querySelector(".sf-button"), {
@@ -1906,6 +2126,11 @@ class SfButton extends ButtonElement {
     this._sfCutObserver?.disconnect();
     this._sfCutObserver = null;
     this._sfCutLabel = null;
+    this._sfHyphenObserver?.disconnect();
+    this._sfHyphenObserver = null;
+    this._sfHyphenLabel = null;
+    if (this._sfHyphenFrame) cancelAnimationFrame(this._sfHyphenFrame);
+    this._sfHyphenFrame = 0;
     this.disconnectForwardedHostAttributes();
     this._attributeObserver = null;
     super.onDisconnected?.();
@@ -2019,7 +2244,9 @@ function renderButtonTemplate(context) {
   context.height && context.height !== 'default' ? `sf-button--height-${context.height}` : '', radius ? `radius-${radius}` : '', // full-width (1.12.0, owner decision C36): sf-segmented's setting.
   context.fullWidth ? 'sf-button--full-width' : '', // overflow="truncate" (1.17.0, FW-LH-1, owner decision C301 (2)): one
   // line, cut with an ellipsis at max-width or the container's width.
-  context.overflow === 'truncate' ? 'sf-button--truncate' : '', rootClass, loading ? 'loading sf-button-state-loading' : '', // A loading button keeps its scheme colour (owner decision C36); one
+  context.overflow === 'truncate' ? 'sf-button--truncate' : '', // A word wider than the button breaks with a hyphen (1.20.0, owner
+  // option B): sf-button measured its label (component.buttons 1.25.0).
+  context.hyphens && context.overflow !== 'truncate' ? 'sf-button--hyphens' : '', rootClass, loading ? 'loading sf-button-state-loading' : '', // A loading button keeps its scheme colour (owner decision C36); one
   // that is disabled as well wears the disabled look, so it says so.
   loading && disabled ? 'disabled' : '', // A toggle that is on wears the pressed look (component.buttons 1.5.0,
   // rule C12): the class carries it whether or not aria-pressed is said.
@@ -3145,7 +3372,7 @@ module.exports = /*#__PURE__*/JSON.parse('{"$comment":"Dated aliases of sf-butto
 /***/ "5bb33fb22db3"
 (module) {
 
-module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.button","tag":"sf-button","version":"1.19.0","kind":"leaf","settings":{"size":{"type":"enum","values":["1/3","1/2","1","2","3"],"default":"1"},"height":{"type":"enum","values":["low","default","high","highest"],"default":"default"},"appearance":{"type":"enum","values":["default","tonal","outline","ghost","plain"],"default":"default"},"scheme":{"type":"enum","values":["primary","on-surface","on-surface-variant"],"default":"primary"},"status":{"type":"enum","values":["","danger"],"default":""},"text-position":{"type":"string","default":"center"},"text":{"type":"string","default":""},"segment":{"type":"string","default":""},"icon":{"type":"icon","default":""},"icon-start":{"type":"icon","default":""},"icon-end":{"type":"icon","default":""},"icon-position":{"type":"enum","values":["start","end"],"default":"start"},"spacing":{"type":"enum","values":["compact","normal","comfortable","spacious"],"default":"normal"},"radius":{"type":"enum","values":["","default","square","rounded"],"default":""},"full-width":{"type":"boolean","default":false},"overflow":{"type":"enum","values":["wrap","truncate"],"default":"wrap"},"max-width":{"type":"string","default":""},"loading":{"type":"boolean","default":false},"disabled":{"type":"boolean","default":false},"native-type":{"type":"enum","values":["button","submit","reset"],"default":"button"},"form":{"type":"string","default":""},"name":{"type":"string","default":""},"value":{"type":"string","default":""},"href":{"type":"string","default":""},"target":{"type":"string","default":""},"rel":{"type":"string","default":""},"shortcut":{"type":"string","default":""},"shortcut-listen":{"type":"boolean","default":false},"shrink":{"type":"enum","values":["none","icon"],"default":"none"},"expanded":{"type":"boolean","optional":true},"pressed":{"type":"boolean","optional":true},"text-pressed":{"type":"string","default":""},"cycle":{"type":"list","default":[],"of":{"value":"string","label":"string","icon":{"type":"icon","optional":true},"lang":{"type":"string","optional":true},"pressed":{"type":"boolean","optional":true}}},"theme-cycle":{"type":"string","optional":true},"menu":{"type":"list","default":[],"of":{"id":"string","text":"string","icon":{"type":"icon","optional":true},"caption":{"type":"string","optional":true},"shortcut":{"type":"string","optional":true},"disabled":{"type":"boolean","optional":true},"status":{"type":"string","optional":true},"kind":{"type":"string","optional":true}}},"split":{"type":"boolean","default":false}},"values":{},"events":{"press":{"carries":{}},"change":{"carries":{"previous":"string","value":"string","item":{"type":"object","nullable":true}}},"select":{"carries":{"id":{"type":"string","nullable":true},"entry":{"type":"object","nullable":true}}}},"actions":{},"host-states":{"data-shrunk":"boolean"},"css-variables":{"--sf-button-background-color":{"type":"color","state":"default"},"--sf-button-color":{"type":"color","state":"default"},"--sf-button-border-color":{"type":"color","state":"default"},"--sf-button-border-width":{"type":"length","state":"default"},"--sf-button-radius":{"type":"length","state":"default"},"--sf-button-padding-inline":{"type":"length","state":"default"},"--sf-button-padding-block":{"type":"length","state":"default"},"--sf-button-max-width":{"type":"length","state":"default"},"--sf-button-pressed-background-color":{"type":"color","state":"pressed"},"--sf-button-pressed-color":{"type":"color","state":"pressed"}}}');
+module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.button","tag":"sf-button","version":"1.20.0","kind":"leaf","settings":{"size":{"type":"enum","values":["1/3","1/2","1","2","3"],"default":"1"},"height":{"type":"enum","values":["low","default","high","highest"],"default":"default"},"appearance":{"type":"enum","values":["default","tonal","outline","ghost","plain"],"default":"default"},"scheme":{"type":"enum","values":["primary","on-surface","on-surface-variant"],"default":"primary"},"status":{"type":"enum","values":["","danger"],"default":""},"text-position":{"type":"string","default":"center"},"text":{"type":"string","default":""},"segment":{"type":"string","default":""},"icon":{"type":"icon","default":""},"icon-start":{"type":"icon","default":""},"icon-end":{"type":"icon","default":""},"icon-position":{"type":"enum","values":["start","end"],"default":"start"},"spacing":{"type":"enum","values":["compact","normal","comfortable","spacious"],"default":"normal"},"radius":{"type":"enum","values":["","default","square","rounded"],"default":""},"full-width":{"type":"boolean","default":false},"overflow":{"type":"enum","values":["wrap","truncate"],"default":"wrap"},"max-width":{"type":"string","default":""},"loading":{"type":"boolean","default":false},"disabled":{"type":"boolean","default":false},"native-type":{"type":"enum","values":["button","submit","reset"],"default":"button"},"form":{"type":"string","default":""},"name":{"type":"string","default":""},"value":{"type":"string","default":""},"href":{"type":"string","default":""},"target":{"type":"string","default":""},"rel":{"type":"string","default":""},"shortcut":{"type":"string","default":""},"shortcut-listen":{"type":"boolean","default":false},"shrink":{"type":"enum","values":["none","icon"],"default":"none"},"expanded":{"type":"boolean","optional":true},"pressed":{"type":"boolean","optional":true},"text-pressed":{"type":"string","default":""},"cycle":{"type":"list","default":[],"of":{"value":"string","label":"string","icon":{"type":"icon","optional":true},"lang":{"type":"string","optional":true},"pressed":{"type":"boolean","optional":true}}},"theme-cycle":{"type":"string","optional":true},"menu":{"type":"list","default":[],"of":{"id":"string","text":"string","icon":{"type":"icon","optional":true},"caption":{"type":"string","optional":true},"shortcut":{"type":"string","optional":true},"disabled":{"type":"boolean","optional":true},"status":{"type":"string","optional":true},"kind":{"type":"string","optional":true}}},"split":{"type":"boolean","default":false}},"values":{},"events":{"press":{"carries":{}},"change":{"carries":{"previous":"string","value":"string","item":{"type":"object","nullable":true}}},"select":{"carries":{"id":{"type":"string","nullable":true},"entry":{"type":"object","nullable":true}}}},"actions":{},"host-states":{"data-shrunk":"boolean"},"css-variables":{"--sf-button-background-color":{"type":"color","state":"default"},"--sf-button-color":{"type":"color","state":"default"},"--sf-button-border-color":{"type":"color","state":"default"},"--sf-button-border-width":{"type":"length","state":"default"},"--sf-button-radius":{"type":"length","state":"default"},"--sf-button-padding-inline":{"type":"length","state":"default"},"--sf-button-padding-block":{"type":"length","state":"default"},"--sf-button-max-width":{"type":"length","state":"default"},"--sf-button-pressed-background-color":{"type":"color","state":"pressed"},"--sf-button-pressed-color":{"type":"color","state":"pressed"}}}');
 
 /***/ },
 
