@@ -8,6 +8,13 @@
 
 ### Добавлено
 
+- Pair GB33 (group build 33, ui-source integration/gb33 over GB32 cc540c024; built with ui-builder 3a4debeb5).
+- core.runtime 1.88.0: SF.Data page-fed lists and search (SIMAI Framework Data Format sf.data 1.0, migration plan steps D3+D4): core/js/data/follow.mjs and items.mjs; the chunk core-data loads only for an element with data-sf-source.
+- sf-list 1.27.0, sf-list-feed 1.6.0, sf-pagination 1.11.0, sf-tree 2.7.0, sf-menu 1.18.0, sf-gallery 1.6.0: data-sf-source reads an sf.data source into the element's items; sf-pagination with data-sf-for follows another element's binding; while the first page is on its way each shows loading, a failed first read shows a failure with retry (no access without retry), and a ready empty answer stays the empty state (sf-list, sf-list-feed, sf-tree, sf-menu, sf-gallery; sf-pagination draws no default pages without data).
+- sf-search 1.14.0: with data-sf-source the panel answers its own port (simai.search-port) from the source: query.search, scopes by aggregate (data-sf-scope-field), recent queries in the personal settings layer.
+- core.runtime 1.88.0, the sf-editor 1.12.0 Framework order: two blocks of one catalogue no longer share a name; a content.file with no address and no label prints nothing, and grids give no cell to an empty child; the en Multiline field name; content.table offers align and widths per column (editor fields 1.6.0: each: column, property.format media), and a stored scalar align or widths reads as every column.
+- core.runtime 1.88.0: editor fields 1.6.0 (lock, README, manifest schema, docs) name core.runtime 1.88.0 for each: column and property.format.
+
 - Pair GB32 (group build 32, ui-source integration/gb32 over GB31 a56fc2a18 (the pair ui-a5e1e66db743); built with ui-builder 3a4debeb5).
 - component.buttons 1.25.0, sf-button 1.20.0: a word wider than its button breaks with a hyphen where the browser has calc-size() and a dictionary for the label's language (owner decision 2026-12-10, option B); elsewhere as before.
 - core.runtime 1.86.0: core/contracts/component-tags.v1.json lists every sf-* tag the distribution ships (package, version, loaded_by, rule, id; former tags with alias_of), with its schema; the generator fails on a gap.
