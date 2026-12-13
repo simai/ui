@@ -420,9 +420,11 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var _core_js_layer_stack__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__("18003344cff0");
 /* harmony import */ var _js_templates_default__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__("3298a6643d1e");
 /* harmony import */ var _js_host__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__("9e5c88241328");
-/* harmony import */ var _component_json__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__("e264eb73f918");
-/* harmony import */ var _lang_index_mjs__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__("42ad4537fcaf");
-/* harmony import */ var _scss_index_scss__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__("ce3ad881d0a0");
+/* harmony import */ var _core_js_data_follow_mjs__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__("5a83de239957");
+/* harmony import */ var _data_mjs__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__("ab08351f2e10");
+/* harmony import */ var _component_json__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__("e264eb73f918");
+/* harmony import */ var _lang_index_mjs__WEBPACK_IMPORTED_MODULE_12__ = __webpack_require__("42ad4537fcaf");
+/* harmony import */ var _scss_index_scss__WEBPACK_IMPORTED_MODULE_13__ = __webpack_require__("ce3ad881d0a0");
 var __webpack_async_dependencies__ = __webpack_handle_async_dependencies__([lit__WEBPACK_IMPORTED_MODULE_0__, _core_js_smart_base__WEBPACK_IMPORTED_MODULE_1__, _core_js_element_manifest__WEBPACK_IMPORTED_MODULE_3__, _core_js_layer_stack__WEBPACK_IMPORTED_MODULE_6__, _js_templates_default__WEBPACK_IMPORTED_MODULE_7__]);
 ([lit__WEBPACK_IMPORTED_MODULE_0__, _core_js_smart_base__WEBPACK_IMPORTED_MODULE_1__, _core_js_element_manifest__WEBPACK_IMPORTED_MODULE_3__, _core_js_layer_stack__WEBPACK_IMPORTED_MODULE_6__, _js_templates_default__WEBPACK_IMPORTED_MODULE_7__] = __webpack_async_dependencies__.then ? (await __webpack_async_dependencies__)() : __webpack_async_dependencies__);
 /* harmony import */ var lit__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(lit__WEBPACK_IMPORTED_MODULE_0__);
@@ -461,9 +463,15 @@ var __webpack_async_dependencies__ = __webpack_handle_async_dependencies__([lit_
 // the documentation site and Docara use, written as adapters of the same port.
 // Requests are debounced and a stale one is aborted through its signal.
 //
+// An sf.data source named by data-sf-source (migration plan step D4,
+// data.mjs) is a host of the same port, built over a binding: it answers
+// when the page handed no host of its own, before the built-in ones.
+//
 // From its component.json (§3, §4, §8): the settings are made by
 // core/js/element-manifest.js, open, close and toggle are the actions and
 // answer outcomes, the words are the language files'.
+
+
 
 
 
@@ -590,9 +598,9 @@ function highlight(title, query) {
 
   return [title, '', ''];
 }
-const SearchElement = (0,_core_js_element_manifest__WEBPACK_IMPORTED_MODULE_3__.elementFromManifest)(_component_json__WEBPACK_IMPORTED_MODULE_9__, {
+const SearchElement = (0,_core_js_element_manifest__WEBPACK_IMPORTED_MODULE_3__.elementFromManifest)(_component_json__WEBPACK_IMPORTED_MODULE_11__, {
   base: (_core_js_smart_base__WEBPACK_IMPORTED_MODULE_1___default()),
-  lang: _lang_index_mjs__WEBPACK_IMPORTED_MODULE_10__.files,
+  lang: _lang_index_mjs__WEBPACK_IMPORTED_MODULE_12__.files,
   source: 'ru',
   actions: {
     open() {
@@ -646,7 +654,9 @@ class SfSearch extends SearchElement {
     // one of them changes.
 
     this._builtin = null;
-    this._builtinFor = null;
+    this._builtinFor = null; // The host over an sf.data source (data.mjs), while one is connected.
+
+    this._dataHost = null;
     this._portRequested = false;
     this._querySequence = 0;
     this._previewSequence = 0; // The pages last opened (C162 (6)), kept beside the recent queries.
@@ -696,6 +706,55 @@ class SfSearch extends SearchElement {
     this.addEventListener('click', this._onHostClick);
     this._previewMedia?.addEventListener?.('change', this._onPreviewMedia);
     this.requestHostPort();
+    (0,_core_js_data_follow_mjs__WEBPACK_IMPORTED_MODULE_9__.connectDeclared)(this);
+  } // An sf.data source named by data-sf-source (migration plan step D4,
+  // core/js/data/follow.mjs, data.mjs): a host of the port over the binding.
+
+
+  onDataConnected(binding, context) {
+    (0,_core_js_data_follow_mjs__WEBPACK_IMPORTED_MODULE_9__.followData)(this, binding, context, _data_mjs__WEBPACK_IMPORTED_MODULE_10__.searchData);
+  }
+  /**
+   * The source's host taken (or dropped, `from` naming the one that leaves):
+   * a new host brings its own capabilities and recent queries, so nothing of
+   * the one before is drawn; `recentOnly` is the source's recent list read.
+   */
+
+
+  useDataHost(host, {
+    recentOnly = false,
+    from = null
+  } = {}) {
+    if (!host && from && this._dataHost !== from) return;
+
+    if (!recentOnly) {
+      this._dataHost = host;
+      this.answer = null;
+      this.emptyAnswer = null;
+      this.scope = '';
+    }
+
+    this.recentList = [];
+    this.recentPages = [];
+    const active = this.host();
+    if (active === host && host?.recentStore) this.takeRecent({
+      data: {
+        recent: host.recentStore.read()
+      }
+    });
+
+    if (this.isOpen) {
+      if (recentOnly) this.renderWindow();else this.askQuery(this.query.trim());
+    }
+  }
+  /** Where the built-in hosts keep the recent queries; a source without settings keeps them there too. */
+
+
+  localRecentStore() {
+    return (0,_js_host__WEBPACK_IMPORTED_MODULE_8__.recentStore)({
+      key: text(this.recentKey).trim(),
+      preferences
+    });
   }
 
   disconnectedCallback() {
@@ -1645,12 +1704,13 @@ class SfSearch extends SearchElement {
     this.draft = null;
     if (this.isOpen) this.askQuery(this.query.trim());
   }
-  /** The host in force: the page's, else the built-in one. */
+  /** The host in force: the page's, else the source's (data-sf-source), else the built-in one. */
 
 
   host() {
     const connected = this.sfPort;
     if (connected && typeof connected.raise === 'function') return connected;
+    if (this._dataHost) return this._dataHost;
     return this.builtinHost();
   }
   /**
@@ -3531,6 +3591,304 @@ __webpack_require__.r(__webpack_exports__);
 
 /***/ },
 
+/***/ "5a83de239957"
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   connectDeclared: () => (/* binding */ connectDeclared),
+/* harmony export */   followData: () => (/* binding */ followData),
+/* harmony export */   followFor: () => (/* binding */ followFor),
+/* harmony export */   nestByParent: () => (/* binding */ nestByParent)
+/* harmony export */ });
+// The component side of page-fed lists (migration plan step D3, design
+// control/standards/backend-data/migration/d3/DESIGN.md): how sf-list,
+// sf-list-feed, sf-pagination, sf-tree, sf-menu and sf-gallery draw an sf.data
+// source named by data-sf-source. Imported by those components' bundles; it
+// imports nothing, so a page without data-sf-source loads no data chunk:
+// connectDeclared() asks for the chunk (through the element's connectData,
+// SF.Data) only when the attribute is there.
+//
+//   onConnected():               connectDeclared(this)
+//   onDataConnected(binding, c): followData(this, binding, c, adapter)
+//
+// An adapter is the component's mapping (its data.mjs, pure): it draws
+// through the component's own properties path (setItems, items, setSlot, its
+// attributes), so a page that gives properties keeps working unchanged. The
+// rules every component shares:
+//   - status ready: the adapter draws the records (mapped by items.mjs);
+//   - status stale: the last items stay, nothing new is shown;
+//   - refused or unavailable with nothing shown: the adapter's failure state
+//     (empty(ctx, failure), failure = {kind, text} from ctx.failure()): an
+//     error with «Повторить» when the source is unavailable, no access when it
+//     is forbidden, the host's sentence for any other refusal; a ready answer
+//     with no records is the component's empty state, never a failure;
+//   - a request the component makes (Show more, an earlier page, a page
+//     change, a branch opened) drives the binding, unless a listener on the
+//     page cancelled the event; a continuation that is not applied tells the
+//     component it failed (its moreFailed / earlierFailed / error row).
+//
+// A component that draws no records of its own (sf-pagination) can follow
+// the binding of another element instead: data-sf-for="<id>" (design D3,
+// "After the build"): followFor() waits for that element's followData and
+// follows the same binding -- its state in, its requests out. An element
+// with its own data-sf-source keeps its own binding and ignores data-sf-for.
+// While a pager follows it, the followed element is paged
+// (element.__sfDataPager is the pager): its own continuation does not run
+// (ctx.more() does nothing and reports no failure, the adapter draws no more
+// of its own), and its first read is the pager's page (the pager adapter's
+// lead(): its page-size, its current page by number over an offset source).
+
+/** Connects the element to its data-sf-source once; null when it names none. */
+function connectDeclared(element) {
+  if (!element?.hasAttribute?.('data-sf-source') || typeof element.connectData !== 'function') return null;
+  if (element.__sfDataEntry) return null;
+  if (element.__sfDataPending) return element.__sfDataPending;
+  const pending = Promise.resolve()
+    .then(() => element.connectData())
+    .catch(() => ({outcome: 'refused', reason: 'data-unavailable'}))
+    .finally(() => {
+      if (element.__sfDataPending === pending) element.__sfDataPending = null;
+    });
+  element.__sfDataPending = pending;
+  return pending;
+}
+
+const applied = (result) => Boolean(result?.answer && result.answer.answer === 'applied');
+
+/**
+ * Follows `binding` for `element` with `adapter`; answers the controller
+ * {view, more, older, read, readAt, readAll, stop}. `items` is the helper set the hook
+ * receives (SF.Data.items).
+ */
+function followData(element, binding, {signal = null, items = null} = {}, adapter = {}) {
+  const kit = items ?? globalThis.SF?.Data?.items ?? null;
+  if (!kit || typeof kit.itemOf !== 'function') throw new Error('data-unsupported');
+  let shown = false;
+  let stopped = false;
+  // What a failed read with nothing shown is (SPEC §3.4): an unavailable
+  // source offers to try again, a forbidden one says there is no access, any
+  // other refusal is the host's sentence (its message) alone.
+  const failure = () => {
+    const reason = binding.reason ?? null;
+    const text = binding.message ?? null;
+    if (binding.status === 'refused') return {kind: reason === 'forbidden' ? 'no-access' : 'refused', reason, text};
+    return {kind: 'error', reason: reason ?? 'transport-failed', text};
+  };
+  const roles = () => kit.rolesOf(binding.schema, binding.view, element.getAttribute?.('data-sf-fields') ?? null);
+  const view = () => {
+    const map = roles();
+    return {
+      items: binding.records.map((record) => kit.itemOf(record, map, binding.schema)).filter(Boolean),
+      page: kit.pageOf(binding.page),
+      older: binding.olderPage ? kit.pageOf(binding.olderPage) : null,
+      roles: map,
+      status: binding.status,
+    };
+  };
+  const ctx = {element, binding, kit, signal, view, roles, failure, shown: () => shown, paged: () => Boolean(element.__sfDataPager)};
+  const draw = () => {
+    if (stopped) return;
+    if (binding.status === 'ready') {
+      shown = true;
+      adapter.draw?.(ctx, view());
+    } else if (binding.status === 'stale') {
+      adapter.stale?.(ctx, view());
+    } else if ((binding.status === 'refused' || binding.status === 'unavailable') && !shown) {
+      adapter.empty?.(ctx, failure());
+    }
+  };
+  const off = binding.onChange((_binding, reason) => {
+    if (reason === 'read') draw();
+  });
+  // A continuation: its failure is the component's to show.
+  const continued = (promise, kind) => Promise.resolve(promise).then((result) => {
+    if (stopped) return result;
+    if (result && !applied(result) && !result.late) adapter.failed?.(ctx, kind, result);
+    if (result === null) adapter.failed?.(ctx, kind, null);
+    return result;
+  }, (error) => {
+    if (!stopped) adapter.failed?.(ctx, kind, null);
+    throw error;
+  });
+  // A paged element's own continuation does not run: the pager reads its
+  // pages; nothing failed, so nothing is reported.
+  ctx.more = () => (ctx.paged() ? Promise.resolve(null) : continued(binding.more(), 'more'));
+  ctx.older = () => continued(binding.older(), 'older');
+  ctx.read = (query) => continued(binding.read(query), 'read');
+  ctx.readAt = (query) => continued(binding.readAt(query), 'read');
+  // «Повторить» of the failure state: the same query once more.
+  ctx.retry = () => {
+    const pager = element.__sfDataPager;
+    if (!pager) return continued(binding.retry(), 'read');
+    if (!shown) pager.loading = true;
+    return ctx.readAt(binding.query);
+  };
+  // Draws what is shown again (a pager came or went: the continuation the
+  // adapter draws changes); only a ready binding has anything to draw.
+  ctx.redraw = () => {
+    if (!stopped && binding.status === 'ready') draw();
+  };
+  // A whole small list (a menu, a tree level): the first page at the
+  // source's largest size, then Show more until has_more is false.
+  ctx.readAll = async (query = {}) => {
+    await binding.describe();
+    const size = binding.describeEntry?.max_page_size ?? 50;
+    const first = {...query, page: {...(query.page ?? {}), size}};
+    let result = await ctx.read(first);
+    for (let step = 0; step < 50 && applied(result) && binding.page?.has_more && !stopped; step += 1) {
+      result = await ctx.more();
+    }
+    return result;
+  };
+  const stop = () => {
+    stopped = true;
+    off();
+    adapter.stop?.(ctx);
+    if (element.__sfDataFollow === controller) element.__sfDataFollow = null;
+  };
+  const controller = {view, more: ctx.more, older: ctx.older, read: ctx.read, readAt: ctx.readAt, readAll: ctx.readAll, retry: ctx.retry, redraw: ctx.redraw, stop, ctx};
+  element.__sfDataFollow?.stop?.();
+  element.__sfDataFollow = controller;
+  // Elements following this one by data-sf-for take the new binding.
+  for (const follower of [...(element.__sfDataFollowers ?? [])]) {
+    try { follower(controller); } catch { /* a follower's failure is its own */ }
+  }
+  if (signal && typeof signal.addEventListener === 'function') {
+    if (signal.aborted) stop();
+    else signal.addEventListener('abort', stop, {once: true});
+  }
+  // The component's own requests: acted on once the event has reached the
+  // page's listeners and none cancelled it.
+  for (const [verb, handler] of Object.entries(adapter.events ?? {})) {
+    const name = typeof element.sfEventName === 'function' ? element.sfEventName(verb) : `${element.localName}-${verb}`;
+    element.addEventListener?.(name, (event) => {
+      globalThis.queueMicrotask(() => {
+        if (stopped || event.defaultPrevented) return;
+        handler(ctx, event.detail ?? {}, event);
+      });
+    }, signal ? {signal} : undefined);
+  }
+  adapter.start?.(ctx);
+  // The first read of a paged element is the pager's page.
+  const firstRead = () => {
+    if (stopped) return null;
+    if (!ctx.paged()) return adapter.first ? adapter.first(ctx) : ctx.read();
+    return Promise.resolve(leadOf(element.__sfDataPager, binding)).then((lead) => {
+      if (stopped) return null;
+      if (lead) return lead.at ? ctx.readAt(lead.query) : ctx.read(lead.query);
+      return adapter.first ? adapter.first(ctx) : ctx.read();
+    });
+  };
+  const waiting = binding.status === 'ready' ? null : pagerComing(element);
+  if (binding.status === 'ready') draw();
+  else if (waiting) waiting.then(firstRead).catch(() => {});
+  else Promise.resolve(firstRead()).catch(() => {});
+  return controller;
+}
+
+// A pager on the page that names this element (data-sf-for) and does not
+// follow it yet -- its element not defined or not connected: the first read
+// waits for it (at most PAGER_WAIT ms), so the list reads the pager's page
+// once instead of its own first page and then the pager's. Null when none.
+const PAGER_WAIT = 1500;
+function pagerComing(element) {
+  const id = element?.id || element?.getAttribute?.('id');
+  const root = element?.getRootNode?.() ?? element?.ownerDocument ?? null;
+  if (!id || element.__sfDataPager || typeof root?.querySelectorAll !== 'function') return null;
+  const pager = [...root.querySelectorAll('[data-sf-for]')].find((one) => one.getAttribute('data-sf-for') === id
+    && one !== element && !one.hasAttribute('data-sf-source') && !one.__sfDataFor);
+  if (!pager) return null;
+  const defined = globalThis.customElements?.whenDefined?.(pager.localName);
+  if (!defined) return null;
+  const later = (ms) => new Promise((done) => setTimeout(done, ms));
+  return Promise.race([defined.then(() => later(0)), later(PAGER_WAIT)]);
+}
+
+// The first query of an element a pager follows: the pager adapter's lead(),
+// null when it has none.
+function leadOf(pager, binding) {
+  const lead = pager?.__sfDataFor?.adapter?.lead;
+  return typeof lead === 'function' ? lead(pager, binding) : null;
+}
+
+/**
+ * Follows the binding of the element named by data-sf-for (an id in the same
+ * document or shadow root) with `adapter`, as soon as that element follows
+ * one, and again whenever it takes another. Null when the element names no
+ * target, or carries its own data-sf-source.
+ */
+function followFor(element, adapter = {}) {
+  const id = element?.getAttribute?.('data-sf-for');
+  if (!id || element.hasAttribute?.('data-sf-source')) return null;
+  if (element.__sfDataFor) return element.__sfDataFor;
+  const signal = element.sfScope ?? null;
+  const take = (target) => {
+    const ctx = target?.ctx;
+    if (!ctx?.binding || (signal && signal.aborted)) return;
+    followData(element, ctx.binding, {signal, items: ctx.kit}, adapter);
+  };
+  const entry = {target: null, stop: null, adapter};
+  const attach = () => {
+    const root = element.getRootNode?.() ?? element.ownerDocument ?? null;
+    const target = root?.getElementById?.(id) ?? element.ownerDocument?.getElementById?.(id) ?? null;
+    if (!target || target === element) return false;
+    entry.target = target;
+    const followers = target.__sfDataFollowers ?? (target.__sfDataFollowers = new Set());
+    followers.add(take);
+    // The target is paged while the pager follows it: its own continuation
+    // stops, and what it shows is drawn again without it.
+    target.__sfDataPager = element;
+    entry.stop = () => {
+      followers.delete(take);
+      if (target.__sfDataPager === element) {
+        target.__sfDataPager = null;
+        target.__sfDataFollow?.redraw?.();
+      }
+    };
+    target.__sfDataFollow?.redraw?.();
+    if (target.__sfDataFollow) take(target.__sfDataFollow);
+    return true;
+  };
+  element.__sfDataFor = entry;
+  const end = () => {
+    entry.stop?.();
+    element.__sfDataFollow?.stop?.();
+    if (element.__sfDataFor === entry) element.__sfDataFor = null;
+  };
+  if (signal && typeof signal.addEventListener === 'function') signal.addEventListener('abort', end, {once: true});
+  if (!attach()) {
+    // The target may stand later in the page: tried again once it is parsed.
+    const doc = element.ownerDocument;
+    if (doc?.readyState === 'loading') doc.addEventListener('DOMContentLoaded', () => { if (element.__sfDataFor === entry) attach(); }, {once: true});
+    else globalThis.queueMicrotask?.(() => { if (element.__sfDataFor === entry && !entry.target) attach(); });
+  }
+  return entry;
+}
+
+/** Items nested by parent: a record whose parent is not in the list is a root. */
+function nestByParent(items, of = (item) => ({...item})) {
+  const byId = new Map(items.map((item) => [item.id, {item, out: of(item), children: []}]));
+  const roots = [];
+  for (const node of byId.values()) {
+    const parent = node.item.parent;
+    const holder = parent != null && parent !== node.item.id ? byId.get(parent) : null;
+    if (holder) holder.children.push(node);
+    else roots.push(node);
+  }
+  const build = (node, seen) => {
+    if (seen.has(node.item.id)) return node.out;
+    seen.add(node.item.id);
+    if (node.children.length) node.out.children = node.children.map((child) => build(child, seen));
+    return node.out;
+  };
+  const seen = new Set();
+  return roots.map((node) => build(node, seen));
+}
+
+
+/***/ },
+
 /***/ "1277f1ac8cba"
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
@@ -3849,6 +4207,321 @@ function isEditableTarget(target) {
 
 /***/ },
 
+/***/ "ab08351f2e10"
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   RECENT_SETTING: () => (/* binding */ RECENT_SETTING),
+/* harmony export */   dataSearchHost: () => (/* binding */ dataSearchHost),
+/* harmony export */   kindFieldOf: () => (/* binding */ kindFieldOf),
+/* harmony export */   moreAddressOf: () => (/* binding */ moreAddressOf),
+/* harmony export */   resultOf: () => (/* binding */ resultOf),
+/* harmony export */   scopeIdOf: () => (/* binding */ scopeIdOf),
+/* harmony export */   scopesOf: () => (/* binding */ scopesOf),
+/* harmony export */   searchData: () => (/* binding */ searchData),
+/* harmony export */   searchQueryOf: () => (/* binding */ searchQueryOf),
+/* harmony export */   settingsRecent: () => (/* binding */ settingsRecent)
+/* harmony export */ });
+/* harmony import */ var _js_host_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("9e5c88241328");
+// sf-search over an sf.data source (migration plan step D4; core/js/data/
+// follow.mjs): a host of the panel's own port (simai.search-port, js/host.js)
+// whose reads go through a binding, so the panel keeps its one code path --
+// it raises intents, this host answers envelopes. SPEC §15, the search-port
+// row: results -> records (kind and url as fields), more -> page.has_more,
+// scopes -> aggregate by group.
+//
+//   query.change  the words go as query.search through the binding, which
+//                 drops a late answer (§5.9): a late read is answered
+//                 `unavailable`/`late` and the panel, which has asked again
+//                 since, drops it by its own sequence. Records become results
+//                 by the roles of core/js/data/items.mjs (title, link; image,
+//                 caption as the path, description as the snippet, icon,
+//                 badge); the kind is the field of the role `kind`
+//                 (data-sf-fields "kind:type" or view.columns[].role), else a
+//                 string or enum field named `kind`; `action` is a command,
+//                 anything else a page. page.total is the total;
+//                 page.has_more with the page's results address
+//                 (data-sf-more) is the «all results» row, the address
+//                 carrying q= (§14.1 address form).
+//   scopes        only when the source declares the extension `aggregate` and
+//                 the page names the scope field (data-sf-scope-field): the
+//                 aggregate grouped by that field with a count, for the same
+//                 search; a pressed scope filters by `eq` where describe
+//                 offers it, else the panel splits what it holds.
+//   recent        the queries and the pages opened, kept in the settings
+//                 layer `personal` (setting `search_recent`, §5.6) when the
+//                 source declares `settings`; otherwise where the built-in
+//                 hosts keep them (a view preference of the person, local).
+//   stale         an unavailable read keeps the last results (the binding
+//                 holds them, `status: 'stale'`) and answers them again.
+//
+// Not offered from a source, because sf.data 1.0 has no member for them:
+// popular queries, a spelling correction and the preview of a row. Commands
+// (kind `action`) and their next steps need an action the port runs: the
+// source's `actions` extension is not mapped here, so `actions` is not
+// announced and the panel does not draw command rows. Pure: Node tests run it.
+
+
+
+const RECENT_SETTING = 'search_recent';
+const KINDS = new Set(['string', 'enum']);
+const text = (value) => (value === undefined || value === null ? '' : String(value));
+const own = (object, key) => Boolean(object) && Object.prototype.hasOwnProperty.call(object, key);
+const fieldsOf = (schema) => (schema && typeof schema.fields === 'object' && schema.fields) || {};
+
+/** The field that says a record's kind: the role `kind` (override, then view), else a string or enum field named `kind`. */
+function kindFieldOf(schema, view = null, override = null) {
+  const fields = fieldsOf(schema);
+  const known = (key) => typeof key === 'string' && own(fields, key) && !fields[key]?.deprecated;
+  if (override && typeof override === 'object' && known(override.kind)) return override.kind;
+  if (typeof override === 'string') {
+    const match = override.match(/(?:^|[\s,;])kind:([^\s,;]+)/u);
+    if (match && known(match[1])) return match[1];
+  }
+  for (const column of Array.isArray(view?.columns) ? view.columns : []) {
+    if (column?.role === 'kind' && known(column.field)) return column.field;
+  }
+  return known('kind') && KINDS.has(fields.kind?.type) ? 'kind' : null;
+}
+
+/** The id of a scope from a value of the scope field: an enum or string value, a ref's id. */
+function scopeIdOf(value) {
+  if (value === null || value === undefined) return '';
+  if (typeof value === 'object') return text(value.id ?? '');
+  return text(value);
+}
+
+/** One record as the port's result; null when it has no title. */
+function resultOf(record, {roles = {}, schema = null, kit, kindField = null, scopeField = null} = {}) {
+  const item = kit.itemOf(record, roles, schema);
+  if (!item || !text(item.label)) return null;
+  const kind = kindField && own(record, kindField) && scopeIdOf(record[kindField]) === 'action' ? 'action' : 'page';
+  const result = {
+    id: item.id,
+    group: scopeField && own(record, scopeField) ? scopeIdOf(record[scopeField]) : '',
+    title: item.label,
+    path: text(item.caption) || null,
+    snippet: text(item.description) || null,
+    icon: text(item.icon) || null,
+    shortcut: null,
+    kind,
+    url: kind === 'action' ? null : (item.href ?? null),
+  };
+  if (text(item.badge)) result.badge = item.badge;
+  if (item.src) result.image = item.src;
+  return result;
+}
+
+/** Aggregate rows (group by the scope field, measure `count`) as the port's scopes, in the server's order. */
+function scopesOf(rows, scopeField, {schema = null, kit} = {}) {
+  const descriptor = fieldsOf(schema)[scopeField] ?? null;
+  const out = [];
+  for (const row of Array.isArray(rows) ? rows : []) {
+    if (!row || row.sys?.other || !own(row, scopeField)) continue;
+    const id = scopeIdOf(row[scopeField]);
+    if (!id || out.some((scope) => scope.id === id)) continue;
+    const scope = {id, label: kit.textOf(row[scopeField], descriptor) || id};
+    if (Number.isInteger(row.count)) scope.count = row.count;
+    out.push(scope);
+  }
+  return out;
+}
+
+/** The read a query asks: the search, a pressed scope as an `eq` filter where describe offers it, a page size. */
+function searchQueryOf({query, scope = '', scopeField = null, offers = null, size = _js_host_js__WEBPACK_IMPORTED_MODULE_0__.RESULT_LIMIT, maxSize = null}) {
+  const out = {};
+  if (text(query).trim()) out.search = text(query).trim();
+  if (scope && scopeField && (offers?.filter?.[scopeField] ?? []).includes('eq')) {
+    out.filter = [{field: scopeField, op: 'eq', value: scope}];
+  }
+  const limit = Number.isInteger(maxSize) && maxSize > 0 ? Math.min(size, maxSize) : size;
+  out.page = {size: limit};
+  return out;
+}
+
+/** The page's results address with the query as q= (SPEC §14.1); empty without an address. */
+function moreAddressOf(address, query) {
+  const base = text(address).trim();
+  if (!base || !text(query).trim()) return '';
+  const hash = base.indexOf('#');
+  const head = hash >= 0 ? base.slice(0, hash) : base;
+  const tail = hash >= 0 ? base.slice(hash) : '';
+  return `${head}${head.includes('?') ? '&' : '?'}q=${encodeURIComponent(text(query).trim())}${tail}`;
+}
+
+/**
+ * The recent queries and pages in the settings layer `personal`: read with
+ * settings-read, written by compare-and-set; a conflict reads the layer
+ * again and writes once more. Other settings of the layer are kept.
+ */
+function settingsRecent(binding, {name = RECENT_SETTING, limit = _js_host_js__WEBPACK_IMPORTED_MODULE_0__.RECENT_LIMIT, pagesLimit = _js_host_js__WEBPACK_IMPORTED_MODULE_0__.RECENT_PAGES_LIMIT} = {}) {
+  let queries = [];
+  let pages = [];
+  const both = () => [...queries, ...pages];
+  const pageOf = (page) => {
+    const id = page?.id;
+    if (id === undefined || id === null || !text(page?.title) || !text(page?.url)) return null;
+    return {id, title: text(page.title), url: text(page.url), path: text(page.path) || null, icon: text(page.icon) || null};
+  };
+  const take = () => {
+    const saved = binding.settings?.personal?.values?.[name];
+    queries = (Array.isArray(saved?.queries) ? saved.queries : []).filter((entry) => typeof entry === 'string' && entry).slice(0, limit);
+    pages = (Array.isArray(saved?.pages) ? saved.pages : []).map(pageOf).filter(Boolean).slice(0, pagesLimit);
+  };
+  const persist = async (nextQueries, nextPages) => {
+    queries = nextQueries.slice(0, limit);
+    pages = nextPages.slice(0, pagesLimit);
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const values = {...(binding.settings?.personal?.values ?? {})};
+      if (queries.length || pages.length) values[name] = {queries, pages};
+      else delete values[name];
+      const answer = await binding.writeSettings('personal', values);
+      if (answer?.answer !== 'conflict') break;
+      await binding.readSettings();
+    }
+    return both();
+  };
+  const store = {
+    async load() {
+      await binding.readSettings();
+      take();
+      return both();
+    },
+    read: () => both(),
+    record(query) {
+      const entry = text(query).trim();
+      if (!entry) return both();
+      return persist([entry, ...queries.filter((one) => one.toLowerCase() !== entry.toLowerCase())], pages);
+    },
+    recordPage(page) {
+      const entry = pageOf(page);
+      if (!entry) return both();
+      return persist(queries, [entry, ...pages.filter((one) => String(one.id) !== String(entry.id))]);
+    },
+    forget: (query) => persist(queries.filter((one) => one !== query), pages),
+    forgetPage: (id) => persist(queries, pages.filter((one) => String(one.id) !== String(id))),
+    clear: () => persist([], []),
+  };
+  return store;
+}
+
+const applied = (data, sequence) => (sequence === undefined ? {answer: 'applied', data} : {answer: 'applied', sequence, data});
+
+/**
+ * The port host over a binding (ctx of followData). `recent` is the store the
+ * element keeps locally; it is replaced by the settings store when the source
+ * declares `settings`.
+ */
+function dataSearchHost(ctx, {recent = null} = {}) {
+  const {binding, kit, element} = ctx;
+  const attribute = (name) => text(element.getAttribute?.(name)).trim();
+  const scopeField = () => {
+    const field = attribute('data-sf-scope-field');
+    return field && own(fieldsOf(binding.schema), field) ? field : null;
+  };
+  const extensions = () => binding.describeEntry?.extensions ?? [];
+  const scoped = () => extensions().includes('aggregate') && Boolean(scopeField());
+  const seen = new Map();
+  let store = recent;
+  const host = {
+    id: _js_host_js__WEBPACK_IMPORTED_MODULE_0__.PORT_ID,
+    port: _js_host_js__WEBPACK_IMPORTED_MODULE_0__.PORT_ID,
+    version: _js_host_js__WEBPACK_IMPORTED_MODULE_0__.PORT_VERSION,
+    source: binding.source,
+    data: true,
+    get capabilities() {
+      return ['recent', ...(scoped() ? ['scopes'] : [])];
+    },
+    get recentStore() { return store; },
+    useRecent(next) { store = next; },
+
+    async raise(intent, payload = {}, _options = {}) {
+      const sequence = payload.sequence;
+      if (intent === 'query.change') {
+        const query = text(payload.query).trim();
+        const echo = {query, scope: text(payload.scope) || null};
+        // A step and an operator have no sf.data member: nothing to read.
+        if (!query || (payload.step !== null && payload.step !== undefined && payload.step !== '')) {
+          return applied({results: [], echo, recent: store?.read() ?? []}, sequence);
+        }
+        await binding.describe();
+        const field = scopeField();
+        const read = searchQueryOf({query, scope: echo.scope ?? '', scopeField: field, offers: binding.offers(),
+          size: Number.isInteger(payload.limit) ? payload.limit : _js_host_js__WEBPACK_IMPORTED_MODULE_0__.RESULT_LIMIT, maxSize: binding.describeEntry?.max_page_size ?? null});
+        const counted = scoped()
+          ? binding.aggregate({query: {search: query, group_by: [field]}, measures: [{fn: 'count', as: 'count'}]})
+          : null;
+        const result = await ctx.read(read);
+        const counts = counted ? await counted : null;
+        if (!result || result.late) return {answer: 'unavailable', reason: 'late', late: true, sequence: -1};
+        const answer = result.answer ?? {};
+        if (answer.answer !== 'applied' && binding.status !== 'stale') {
+          return {answer: answer.answer ?? 'unavailable', reason: answer.reason ?? null, message: answer.message ?? undefined, sequence};
+        }
+        // Applied, or stale: the records the binding holds (the last confirmed ones when stale).
+        const roles = ctx.roles();
+        const kindField = kindFieldOf(binding.schema, binding.view, element.getAttribute?.('data-sf-fields') ?? null);
+        const results = binding.records
+          .map((record) => resultOf(record, {roles, schema: binding.schema, kit, kindField, scopeField: field}))
+          .filter(Boolean).slice(0, _js_host_js__WEBPACK_IMPORTED_MODULE_0__.RESULT_LIMIT);
+        for (const one of results) seen.set(String(one.id), one);
+        const data = {results, echo: {query: binding.status === 'stale' ? text(binding.echo?.search ?? query) : query, scope: echo.scope}, recent: store?.read() ?? []};
+        if (binding.status === 'stale') data.stale = true;
+        if (counts && counts.answer === 'applied' && !counts.late) data.scopes = scopesOf(counts.records, field, {schema: binding.schema, kit});
+        const page = kit.pageOf(binding.page);
+        if (page.total !== null && page.total > results.length) data.total = page.total;
+        const more = page.hasMore ? moreAddressOf(attribute('data-sf-more'), query) : '';
+        if (more) data.more = more;
+        return applied(data, sequence);
+      }
+      if (intent === 'result.open') {
+        const page = seen.get(String(payload.id));
+        if (page && store) await store.recordPage({...page, url: page.url ?? payload.url});
+        return applied({recent: store ? await store.record(payload.query) : []});
+      }
+      if (intent === 'recent.forget') {
+        if (!store) return applied({recent: []});
+        if (payload.id !== undefined && payload.id !== null) return applied({recent: await store.forgetPage(payload.id)});
+        return applied({recent: await store.forget(text(payload.query))});
+      }
+      if (intent === 'recent.clear') return applied({recent: store ? await store.clear() : []});
+      // Popular, correction and preview have no sf.data member; commands are
+      // not mapped (above): never announced, so never asked.
+      if (intent === 'result.preview' || intent === 'action.run') return {answer: 'unavailable', reason: 'capability-not-provided', sequence};
+      return {answer: 'unavailable', reason: 'intent-unknown'};
+    },
+  };
+  return host;
+}
+
+/** The followData adapter: makes the host, reads describe (and the personal settings where declared). */
+const searchData = Object.freeze({
+  start(ctx) {
+    const local = typeof ctx.element.localRecentStore === 'function' ? ctx.element.localRecentStore() : null;
+    ctx.host = dataSearchHost(ctx, {recent: local});
+    ctx.element.useDataHost?.(ctx.host);
+  },
+  // Nothing is read until the person searches: describe only, and the
+  // recent list where the source keeps settings.
+  async first(ctx) {
+    await ctx.binding.describe();
+    if ((ctx.binding.describeEntry?.extensions ?? []).includes('settings')) {
+      const store = settingsRecent(ctx.binding);
+      ctx.host.useRecent(store);
+      await store.load();
+      ctx.element.useDataHost?.(ctx.host, {recentOnly: true});
+    }
+  },
+  draw() {},
+  stop(ctx) {
+    ctx.element.useDataHost?.(null, {from: ctx.host});
+  },
+});
+
+
+/***/ },
+
 /***/ "42ad4537fcaf"
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
@@ -3874,7 +4547,7 @@ const files = { en: { runtime: _en_json__WEBPACK_IMPORTED_MODULE_0__.runtime } }
 /***/ "e264eb73f918"
 (module) {
 
-module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.search","tag":"sf-search","version":"1.13.1","kind":"leaf","settings":{"index":{"type":"string","default":""},"provider":{"type":"object","default":null},"for":{"type":"string","default":""},"shortcut":{"type":"string","default":"mod+k /"},"label":{"type":"string","default-from":"runtime.label"},"placeholder":{"type":"string","default-from":"runtime.placeholder"},"scopes":{"type":"boolean","default":true},"recent":{"type":"boolean","default":true},"recent-key":{"type":"string","default":"site"},"popular":{"type":"boolean","default":true},"actions":{"type":"boolean","default":true},"path":{"type":"boolean","default":true},"keys":{"type":"boolean","default":true}},"values":{},"events":{"open":{"carries":{},"cancelable":true},"opened":{"carries":{}},"close":{"carries":{"reason":{"type":"enum","values":["close","escape","outside","cancelled","api"]}},"cancelable":true},"closed":{"carries":{"reason":{"type":"enum","values":["close","escape","outside","cancelled","api"]}}},"navigate":{"carries":{"id":{"type":"string"},"href":{"type":"string"},"action":{"type":"string"},"query":{"type":"string"},"group":{"type":"string"}},"cancelable":true},"intent":{"carries":{"intent":{"type":"enum","values":["query.change","result.open","result.preview","action.run","recent.forget","recent.clear"]},"payload":{"type":"object"},"answer":{"type":"object"}}}},"actions":{"open":{},"close":{"with":{"reason":{"type":"enum","values":["close","escape","outside","cancelled","api"]}}},"toggle":{}},"layer":{"kind":"modal","locks-page":true,"traps-focus":true},"port":{"id":"simai.search-port","version":"1.2.0","contract":"src/core/contracts/ports/simai.search-port/1.2.0/port.json"},"presentation":{"skeleton":{"late":[]}},"host-states":{"data-open":"boolean"},"css-variables":{"--sf-search-inline-size":{"type":"length","state":"open"},"--sf-search-inset-block-start":{"type":"length","state":"open"},"--sf-search-background-color":{"type":"color","state":"open"},"--sf-search-scrim-color":{"type":"color","state":"open"},"--sf-search-mark-color":{"type":"color","state":"open"},"--sf-search-radius":{"type":"length","state":"open"},"--sf-search-list-max-block-size":{"type":"length","state":"open"}}}');
+module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.search","tag":"sf-search","version":"1.14.0","kind":"leaf","settings":{"index":{"type":"string","default":""},"provider":{"type":"object","default":null},"for":{"type":"string","default":""},"shortcut":{"type":"string","default":"mod+k /"},"label":{"type":"string","default-from":"runtime.label"},"placeholder":{"type":"string","default-from":"runtime.placeholder"},"scopes":{"type":"boolean","default":true},"recent":{"type":"boolean","default":true},"recent-key":{"type":"string","default":"site"},"popular":{"type":"boolean","default":true},"actions":{"type":"boolean","default":true},"path":{"type":"boolean","default":true},"keys":{"type":"boolean","default":true}},"values":{},"events":{"open":{"carries":{},"cancelable":true},"opened":{"carries":{}},"close":{"carries":{"reason":{"type":"enum","values":["close","escape","outside","cancelled","api"]}},"cancelable":true},"closed":{"carries":{"reason":{"type":"enum","values":["close","escape","outside","cancelled","api"]}}},"navigate":{"carries":{"id":{"type":"string"},"href":{"type":"string"},"action":{"type":"string"},"query":{"type":"string"},"group":{"type":"string"}},"cancelable":true},"intent":{"carries":{"intent":{"type":"enum","values":["query.change","result.open","result.preview","action.run","recent.forget","recent.clear"]},"payload":{"type":"object"},"answer":{"type":"object"}}}},"actions":{"open":{},"close":{"with":{"reason":{"type":"enum","values":["close","escape","outside","cancelled","api"]}}},"toggle":{}},"layer":{"kind":"modal","locks-page":true,"traps-focus":true},"port":{"id":"simai.search-port","version":"1.2.0","contract":"src/core/contracts/ports/simai.search-port/1.2.0/port.json"},"presentation":{"skeleton":{"late":[]}},"host-states":{"data-open":"boolean"},"css-variables":{"--sf-search-inline-size":{"type":"length","state":"open"},"--sf-search-inset-block-start":{"type":"length","state":"open"},"--sf-search-background-color":{"type":"color","state":"open"},"--sf-search-scrim-color":{"type":"color","state":"open"},"--sf-search-mark-color":{"type":"color","state":"open"},"--sf-search-radius":{"type":"length","state":"open"},"--sf-search-list-max-block-size":{"type":"length","state":"open"}}}');
 
 /***/ },
 

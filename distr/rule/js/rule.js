@@ -4565,6 +4565,11 @@ SF.RuleLoader['cl-gallery'] = {
     name: 'figure'
   }, {
     name: 'checkbox'
+  }, // The loading sign and the failure of the first read (1.6.0, owner decision C120 (3), (5)):
+  // sf-empty-state processing, and its error with «Повторить», no access or the host's sentence.
+  {
+    name: 'cl-empty-state',
+    lazy: true
   }]
 };
 
@@ -5380,6 +5385,11 @@ SF.RuleLoader['cl-menu'] = {
   }, // The search field over a column (search, C30 amended R071 a) is sf-input; the page that loads the menu on demand fetches it.
   {
     name: 'cl-input'
+  }, // The loading sign and the failure of the first read (1.18.0, owner decision C120 (3), (5)):
+  // sf-empty-state processing, and its error with «Повторить», no access or the host's sentence.
+  {
+    name: 'cl-empty-state',
+    lazy: true
   }]
 };
 
@@ -5458,6 +5468,11 @@ SF.RuleLoader['cl-pagination'] = {
     name: 'cl-list-item'
   }, {
     name: 'cl-spinner'
+  }, // The loading sign and the failure of the first read of the pagination's own source (1.11.0, owner decision C120 (3), (5)),
+  // drawn only then: lazy, so a page with a pagination does not load the empty state's sheets for it.
+  {
+    name: 'cl-empty-state',
+    lazy: true
   }, {
     name: 'cl-icon'
   }, {
@@ -6201,6 +6216,11 @@ SF.RuleLoader['cl-tree'] = {
     name: 'checkbox'
   }, {
     name: 'spinner',
+    lazy: true
+  }, // The loading line and the failure of the first read (2.7.0, owner decision C120 (3), (5)):
+  // sf-empty-state processing inline, and its error with «Повторить», no access or the host's sentence.
+  {
+    name: 'cl-empty-state',
     lazy: true
   }]
 };

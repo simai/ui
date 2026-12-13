@@ -393,9 +393,11 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var _core_js_reading_position_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__("6978f1cc153b");
 /* harmony import */ var _js_templates_default__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__("a57d260bd333");
 /* harmony import */ var _js_actions_js__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__("0b6c983d0722");
-/* harmony import */ var _component_json__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__("344edfee8242");
-/* harmony import */ var _aliases_json__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__("90fab10c70dd");
-/* harmony import */ var _lang_index_mjs__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__("97c2f8ebc346");
+/* harmony import */ var _core_js_data_follow_mjs__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__("5a83de239957");
+/* harmony import */ var _data_mjs__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__("9ed0ab58ac97");
+/* harmony import */ var _component_json__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__("344edfee8242");
+/* harmony import */ var _aliases_json__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__("90fab10c70dd");
+/* harmony import */ var _lang_index_mjs__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__("97c2f8ebc346");
 var __webpack_async_dependencies__ = __webpack_handle_async_dependencies__([_core_js_smart_base__WEBPACK_IMPORTED_MODULE_0__, _core_js_element_manifest__WEBPACK_IMPORTED_MODULE_1__, _core_js_deprecations__WEBPACK_IMPORTED_MODULE_2__, _js_templates_default__WEBPACK_IMPORTED_MODULE_5__]);
 ([_core_js_smart_base__WEBPACK_IMPORTED_MODULE_0__, _core_js_element_manifest__WEBPACK_IMPORTED_MODULE_1__, _core_js_deprecations__WEBPACK_IMPORTED_MODULE_2__, _js_templates_default__WEBPACK_IMPORTED_MODULE_5__] = __webpack_async_dependencies__.then ? (await __webpack_async_dependencies__)() : __webpack_async_dependencies__);
 /* harmony import */ var _core_js_smart_base__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(_core_js_smart_base__WEBPACK_IMPORTED_MODULE_0__);
@@ -410,12 +412,14 @@ var __webpack_async_dependencies__ = __webpack_handle_async_dependencies__([_cor
 
 
 
+
+
  // Only the words on screen ship in the bundle, English only (owner decision
 // C282): Russian and every other language come from a language file. The
 // title, settings and events stay in the language files for the Studio and the
 // docs (localization study LC-2).
 
-const en = _lang_index_mjs__WEBPACK_IMPORTED_MODULE_9__.files.en; // sf-pagination from its component.json (standard simai.smart-component 1.3.8
+const en = _lang_index_mjs__WEBPACK_IMPORTED_MODULE_11__.files.en; // sf-pagination from its component.json (standard simai.smart-component 1.3.8
 // §3, §4, §8, §11): its settings are attributes and properties made by
 // core/js/element-manifest.js, every word it says is lang/<locale>.json (an
 // English page used to read «Всего:» under a list that had switched, owner
@@ -495,11 +499,11 @@ function pageWindow(current, count, slots) {
   places.push(count);
   return places;
 }
-const PaginationElement = (0,_core_js_element_manifest__WEBPACK_IMPORTED_MODULE_1__.elementFromManifest)(_component_json__WEBPACK_IMPORTED_MODULE_7__, {
+const PaginationElement = (0,_core_js_element_manifest__WEBPACK_IMPORTED_MODULE_1__.elementFromManifest)(_component_json__WEBPACK_IMPORTED_MODULE_9__, {
   base: (_core_js_smart_base__WEBPACK_IMPORTED_MODULE_0___default()),
-  lang: _lang_index_mjs__WEBPACK_IMPORTED_MODULE_9__.files,
+  lang: _lang_index_mjs__WEBPACK_IMPORTED_MODULE_11__.files,
   source: "ru",
-  aliases: _aliases_json__WEBPACK_IMPORTED_MODULE_8__,
+  aliases: _aliases_json__WEBPACK_IMPORTED_MODULE_10__,
   formerWords: {
     since: "2026-10-27",
     remove_after: "2026-12-01",
@@ -554,7 +558,7 @@ function parseActions(value, fallback = []) {
 } // The boolean settings that are on by default (component.json).
 
 
-const DEFAULT_ON = new Set(Object.entries(_component_json__WEBPACK_IMPORTED_MODULE_7__.settings).filter(([, spec]) => spec.type === "boolean" && spec.default === true).map(([name]) => name)); // «[3] из 12»: the field stands where the word says {page} («{page} из
+const DEFAULT_ON = new Set(Object.entries(_component_json__WEBPACK_IMPORTED_MODULE_9__.settings).filter(([, spec]) => spec.type === "boolean" && spec.default === true).map(([name]) => name)); // «[3] из 12»: the field stands where the word says {page} («{page} из
 // {count}»), so a language may put the count first. The text around the
 // field, trimmed: {before, after}. A word without {page} (a product's word
 // from before 1.7.x) is all after the field, as it was.
@@ -570,7 +574,10 @@ function ofPagesParts(word) {
     before: text.slice(0, at).trim(),
     after: text.slice(at + "{page}".length).trim()
   };
-}
+} // The attributes a page of records writes (an sf.data source among them):
+// one changing ends a failure of the first read.
+
+const PAGE_ATTRIBUTES = new Set(["total", "has-next", "count-known", "current", "page-size"]);
 
 class SfPagination extends PaginationElement {
   static get props() {
@@ -902,6 +909,59 @@ class SfPagination extends PaginationElement {
   get total() {
     const parsed = Math.trunc(this.getNumberAttr("total", 10));
     return Number.isFinite(parsed) && parsed >= 0 ? parsed : 10;
+  } // The first page on its way (1.11.0): the pagination draws no pages -- a
+  // guess from its defaults («1 2» of total 10) would be pages that are not
+  // there -- and its nav says aria-busy. Setting it either way ends a failure
+  // (load-failed): the host is reading again, or has answered.
+
+
+  get loading() {
+    return this.getBooleanAttr("loading", false);
+  }
+
+  set loading(value) {
+    this._failure = null;
+    const on = Boolean(value);
+    if (on !== this.hasAttribute("loading")) this.toggleAttribute("loading", on);
+    this.requestComponentUpdate?.("loading");
+  }
+  /**
+   * The first read failed and nothing is shown (1.11.0): the pagination draws
+   * no pages, not busy. When following another component, that component
+   * shows the failure and its retry action. kind error | no-access | refused, as sf-list takes it. A
+   * page the host writes (total, has-next, count-known, current or
+   * page-size changing), or the setting loading, takes it away.
+   */
+
+
+  loadFailed(first = {}, second = undefined) {
+    const params = typeof first === "string" ? {
+      kind: first,
+      text: second
+    } : first ?? {};
+    const kind = ["error", "no-access", "refused"].includes(params.kind) ? params.kind : "error";
+    const said = typeof params.text === "string" && params.text.trim() ? params.text.trim() : "";
+    if (this.hasAttribute("loading")) this.toggleAttribute("loading", false);
+    this._failure = {
+      kind,
+      text: said
+    };
+    this.requestComponentUpdate?.("failure");
+    return {
+      outcome: "applied"
+    };
+  }
+
+  onStateAction(event) {
+    event.stopPropagation();
+    if (event.detail?.id !== "retry" || this._failure?.kind !== "error") return;
+    if (this.sfEmit("retry", {})) this.loading = true;
+  } // Whether the pagination knows no page yet: its first page on its way, or
+  // its first read failed.
+
+
+  get pending() {
+    return this.loading || Boolean(this._failure);
   } // Whether the number of records is known at all. A host that does not count
   // every answer says so, and then the view shows a link in place of the number
   // and asks what is behind it only when someone wants it.
@@ -1424,6 +1484,13 @@ class SfPagination extends PaginationElement {
       // Everything fits one page (C97, C167 (1), Larena LF-11): no page to
       // go to either way, so the page navigation is not drawn.
       singlePage: this.current <= 1 && !this.hasNext,
+      // No page known yet (1.11.0): the first page on its way, or its read
+      // failed. Drawn as a single page is -- the nav hidden -- busy while
+      // loading.
+      pending: this.pending,
+      busy: this.loading,
+      ownState: !this.getAttribute("data-sf-for") || this.hasAttribute("data-sf-source"),
+      failure: this._failure,
       countKnown: this.countKnown,
       totalExact: this.totalExact,
       shownTotal: this.shownTotal,
@@ -1599,10 +1666,26 @@ class SfPagination extends PaginationElement {
     if (document.title === this._sfTitleShown) document.title = this._sfTitle;
     this._sfTitle = undefined;
     this._sfTitleShown = undefined;
+  } // An sf.data source named by data-sf-source (migration plan step D3,
+  // core/js/data/follow.mjs): the records reach the pagination through
+  // its own attributes (total, current, has-next), a page change reads that page; the properties path stays as it was.
+
+
+  onDataConnected(binding, context) {
+    (0,_core_js_data_follow_mjs__WEBPACK_IMPORTED_MODULE_7__.followData)(this, binding, context, _data_mjs__WEBPACK_IMPORTED_MODULE_8__.paginationData);
   }
 
   onConnected() {
     super.onConnected?.();
+
+    if (!this.__sfDataFollow && (this.hasAttribute("data-sf-source") || this.getAttribute("data-sf-for"))) {
+      this.loading = true;
+    }
+
+    (0,_core_js_data_follow_mjs__WEBPACK_IMPORTED_MODULE_7__.connectDeclared)(this); // Without its own data-sf-source, the binding of the element data-sf-for
+    // names (design D3, "After the build"); followFor ignores it otherwise.
+
+    (0,_core_js_data_follow_mjs__WEBPACK_IMPORTED_MODULE_7__.followFor)(this, _data_mjs__WEBPACK_IMPORTED_MODULE_8__.paginationFollower);
     this._sfNarrow = (0,_core_js_breakpoints_js__WEBPACK_IMPORTED_MODULE_3__.breakpointMedia)("sm", {
       below: true
     });
@@ -2027,7 +2110,12 @@ class SfPagination extends PaginationElement {
 
 
   attributeChangedCallback(name, oldValue, newValue) {
-    super.attributeChangedCallback?.(name, oldValue, newValue);
+    super.attributeChangedCallback?.(name, oldValue, newValue); // A page the host writes answers the first read: its failure goes.
+
+    if (this._failure && oldValue !== newValue && PAGE_ATTRIBUTES.has(name)) {
+      this._failure = null;
+      this.requestComponentUpdate?.("failure");
+    }
 
     if (name === "selected-count" && this.isConnected && oldValue !== null && oldValue !== newValue && this.actionForAll) {
       this.setActionForAll(false);
@@ -2704,14 +2792,28 @@ function renderPaginationTemplate(context) {
   const appearance = context.footer ? "footer" : VIEWS[context.appearance] ? context.appearance : "field"; // Everything on one page: no page navigation (Larena LF-11). The more
   // appearance keeps its «Показано 12 из 12» line; the others draw nothing
   // and the nav is hidden, so it takes no room and is not announced.
+  // No page known yet (1.11.0: the first page on its way, or its read
+  // failed): nothing to page either, in any appearance -- drawn as above,
+  // busy while loading; the records' element shows the sign and the failure.
 
-  const empty = !context.footer && appearance !== "more" && context.singlePage;
+  if (context.pending && context.ownState) {
+    const failure = context.failure;
+    return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<div aria-busy=${context.busy ? "true" : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}>
+      ${context.busy ? (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<sf-empty-state kind="processing" layout="inline" size="1/2"></sf-empty-state>` : (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<sf-empty-state kind=${failure.kind === "no-access" ? "no-access" : "error"}
+            layout="inline" size="1/2" text=${failure.text || lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
+            .actions=${failure.kind === "error" ? undefined : []}
+            @sf-empty-state-action=${event => component.onStateAction(event)}></sf-empty-state>`}
+    </div>`;
+  }
+
+  const empty = context.pending || !context.footer && appearance !== "more" && context.singlePage;
   const rootClasses = joinClasses("sf-pagination", `sf-pagination--size-${stepOf(context)}`, `sf-pagination--${appearance}`, "flex", context.footer ? "flex-col" : "items-cross-center", context.rootClass);
   return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`
     <nav
       class=${rootClasses}
       style=${context.rootStyle || lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
       aria-label=${context.ariaLabel}
+      aria-busy=${context.busy ? "true" : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
       ?hidden=${empty}
     >
       ${empty ? lit__WEBPACK_IMPORTED_MODULE_0__.nothing : context.footer ? renderFooter(context, component) : VIEWS[appearance](context, component)}
@@ -2751,6 +2853,528 @@ module.exports = (globalThis.SF && globalThis.SF.runtimeModule ? globalThis.SF.r
 
 /***/ },
 
+/***/ "5a83de239957"
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   connectDeclared: () => (/* binding */ connectDeclared),
+/* harmony export */   followData: () => (/* binding */ followData),
+/* harmony export */   followFor: () => (/* binding */ followFor),
+/* harmony export */   nestByParent: () => (/* binding */ nestByParent)
+/* harmony export */ });
+// The component side of page-fed lists (migration plan step D3, design
+// control/standards/backend-data/migration/d3/DESIGN.md): how sf-list,
+// sf-list-feed, sf-pagination, sf-tree, sf-menu and sf-gallery draw an sf.data
+// source named by data-sf-source. Imported by those components' bundles; it
+// imports nothing, so a page without data-sf-source loads no data chunk:
+// connectDeclared() asks for the chunk (through the element's connectData,
+// SF.Data) only when the attribute is there.
+//
+//   onConnected():               connectDeclared(this)
+//   onDataConnected(binding, c): followData(this, binding, c, adapter)
+//
+// An adapter is the component's mapping (its data.mjs, pure): it draws
+// through the component's own properties path (setItems, items, setSlot, its
+// attributes), so a page that gives properties keeps working unchanged. The
+// rules every component shares:
+//   - status ready: the adapter draws the records (mapped by items.mjs);
+//   - status stale: the last items stay, nothing new is shown;
+//   - refused or unavailable with nothing shown: the adapter's failure state
+//     (empty(ctx, failure), failure = {kind, text} from ctx.failure()): an
+//     error with «Повторить» when the source is unavailable, no access when it
+//     is forbidden, the host's sentence for any other refusal; a ready answer
+//     with no records is the component's empty state, never a failure;
+//   - a request the component makes (Show more, an earlier page, a page
+//     change, a branch opened) drives the binding, unless a listener on the
+//     page cancelled the event; a continuation that is not applied tells the
+//     component it failed (its moreFailed / earlierFailed / error row).
+//
+// A component that draws no records of its own (sf-pagination) can follow
+// the binding of another element instead: data-sf-for="<id>" (design D3,
+// "After the build"): followFor() waits for that element's followData and
+// follows the same binding -- its state in, its requests out. An element
+// with its own data-sf-source keeps its own binding and ignores data-sf-for.
+// While a pager follows it, the followed element is paged
+// (element.__sfDataPager is the pager): its own continuation does not run
+// (ctx.more() does nothing and reports no failure, the adapter draws no more
+// of its own), and its first read is the pager's page (the pager adapter's
+// lead(): its page-size, its current page by number over an offset source).
+
+/** Connects the element to its data-sf-source once; null when it names none. */
+function connectDeclared(element) {
+  if (!element?.hasAttribute?.('data-sf-source') || typeof element.connectData !== 'function') return null;
+  if (element.__sfDataEntry) return null;
+  if (element.__sfDataPending) return element.__sfDataPending;
+  const pending = Promise.resolve()
+    .then(() => element.connectData())
+    .catch(() => ({outcome: 'refused', reason: 'data-unavailable'}))
+    .finally(() => {
+      if (element.__sfDataPending === pending) element.__sfDataPending = null;
+    });
+  element.__sfDataPending = pending;
+  return pending;
+}
+
+const applied = (result) => Boolean(result?.answer && result.answer.answer === 'applied');
+
+/**
+ * Follows `binding` for `element` with `adapter`; answers the controller
+ * {view, more, older, read, readAt, readAll, stop}. `items` is the helper set the hook
+ * receives (SF.Data.items).
+ */
+function followData(element, binding, {signal = null, items = null} = {}, adapter = {}) {
+  const kit = items ?? globalThis.SF?.Data?.items ?? null;
+  if (!kit || typeof kit.itemOf !== 'function') throw new Error('data-unsupported');
+  let shown = false;
+  let stopped = false;
+  // What a failed read with nothing shown is (SPEC §3.4): an unavailable
+  // source offers to try again, a forbidden one says there is no access, any
+  // other refusal is the host's sentence (its message) alone.
+  const failure = () => {
+    const reason = binding.reason ?? null;
+    const text = binding.message ?? null;
+    if (binding.status === 'refused') return {kind: reason === 'forbidden' ? 'no-access' : 'refused', reason, text};
+    return {kind: 'error', reason: reason ?? 'transport-failed', text};
+  };
+  const roles = () => kit.rolesOf(binding.schema, binding.view, element.getAttribute?.('data-sf-fields') ?? null);
+  const view = () => {
+    const map = roles();
+    return {
+      items: binding.records.map((record) => kit.itemOf(record, map, binding.schema)).filter(Boolean),
+      page: kit.pageOf(binding.page),
+      older: binding.olderPage ? kit.pageOf(binding.olderPage) : null,
+      roles: map,
+      status: binding.status,
+    };
+  };
+  const ctx = {element, binding, kit, signal, view, roles, failure, shown: () => shown, paged: () => Boolean(element.__sfDataPager)};
+  const draw = () => {
+    if (stopped) return;
+    if (binding.status === 'ready') {
+      shown = true;
+      adapter.draw?.(ctx, view());
+    } else if (binding.status === 'stale') {
+      adapter.stale?.(ctx, view());
+    } else if ((binding.status === 'refused' || binding.status === 'unavailable') && !shown) {
+      adapter.empty?.(ctx, failure());
+    }
+  };
+  const off = binding.onChange((_binding, reason) => {
+    if (reason === 'read') draw();
+  });
+  // A continuation: its failure is the component's to show.
+  const continued = (promise, kind) => Promise.resolve(promise).then((result) => {
+    if (stopped) return result;
+    if (result && !applied(result) && !result.late) adapter.failed?.(ctx, kind, result);
+    if (result === null) adapter.failed?.(ctx, kind, null);
+    return result;
+  }, (error) => {
+    if (!stopped) adapter.failed?.(ctx, kind, null);
+    throw error;
+  });
+  // A paged element's own continuation does not run: the pager reads its
+  // pages; nothing failed, so nothing is reported.
+  ctx.more = () => (ctx.paged() ? Promise.resolve(null) : continued(binding.more(), 'more'));
+  ctx.older = () => continued(binding.older(), 'older');
+  ctx.read = (query) => continued(binding.read(query), 'read');
+  ctx.readAt = (query) => continued(binding.readAt(query), 'read');
+  // «Повторить» of the failure state: the same query once more.
+  ctx.retry = () => {
+    const pager = element.__sfDataPager;
+    if (!pager) return continued(binding.retry(), 'read');
+    if (!shown) pager.loading = true;
+    return ctx.readAt(binding.query);
+  };
+  // Draws what is shown again (a pager came or went: the continuation the
+  // adapter draws changes); only a ready binding has anything to draw.
+  ctx.redraw = () => {
+    if (!stopped && binding.status === 'ready') draw();
+  };
+  // A whole small list (a menu, a tree level): the first page at the
+  // source's largest size, then Show more until has_more is false.
+  ctx.readAll = async (query = {}) => {
+    await binding.describe();
+    const size = binding.describeEntry?.max_page_size ?? 50;
+    const first = {...query, page: {...(query.page ?? {}), size}};
+    let result = await ctx.read(first);
+    for (let step = 0; step < 50 && applied(result) && binding.page?.has_more && !stopped; step += 1) {
+      result = await ctx.more();
+    }
+    return result;
+  };
+  const stop = () => {
+    stopped = true;
+    off();
+    adapter.stop?.(ctx);
+    if (element.__sfDataFollow === controller) element.__sfDataFollow = null;
+  };
+  const controller = {view, more: ctx.more, older: ctx.older, read: ctx.read, readAt: ctx.readAt, readAll: ctx.readAll, retry: ctx.retry, redraw: ctx.redraw, stop, ctx};
+  element.__sfDataFollow?.stop?.();
+  element.__sfDataFollow = controller;
+  // Elements following this one by data-sf-for take the new binding.
+  for (const follower of [...(element.__sfDataFollowers ?? [])]) {
+    try { follower(controller); } catch { /* a follower's failure is its own */ }
+  }
+  if (signal && typeof signal.addEventListener === 'function') {
+    if (signal.aborted) stop();
+    else signal.addEventListener('abort', stop, {once: true});
+  }
+  // The component's own requests: acted on once the event has reached the
+  // page's listeners and none cancelled it.
+  for (const [verb, handler] of Object.entries(adapter.events ?? {})) {
+    const name = typeof element.sfEventName === 'function' ? element.sfEventName(verb) : `${element.localName}-${verb}`;
+    element.addEventListener?.(name, (event) => {
+      globalThis.queueMicrotask(() => {
+        if (stopped || event.defaultPrevented) return;
+        handler(ctx, event.detail ?? {}, event);
+      });
+    }, signal ? {signal} : undefined);
+  }
+  adapter.start?.(ctx);
+  // The first read of a paged element is the pager's page.
+  const firstRead = () => {
+    if (stopped) return null;
+    if (!ctx.paged()) return adapter.first ? adapter.first(ctx) : ctx.read();
+    return Promise.resolve(leadOf(element.__sfDataPager, binding)).then((lead) => {
+      if (stopped) return null;
+      if (lead) return lead.at ? ctx.readAt(lead.query) : ctx.read(lead.query);
+      return adapter.first ? adapter.first(ctx) : ctx.read();
+    });
+  };
+  const waiting = binding.status === 'ready' ? null : pagerComing(element);
+  if (binding.status === 'ready') draw();
+  else if (waiting) waiting.then(firstRead).catch(() => {});
+  else Promise.resolve(firstRead()).catch(() => {});
+  return controller;
+}
+
+// A pager on the page that names this element (data-sf-for) and does not
+// follow it yet -- its element not defined or not connected: the first read
+// waits for it (at most PAGER_WAIT ms), so the list reads the pager's page
+// once instead of its own first page and then the pager's. Null when none.
+const PAGER_WAIT = 1500;
+function pagerComing(element) {
+  const id = element?.id || element?.getAttribute?.('id');
+  const root = element?.getRootNode?.() ?? element?.ownerDocument ?? null;
+  if (!id || element.__sfDataPager || typeof root?.querySelectorAll !== 'function') return null;
+  const pager = [...root.querySelectorAll('[data-sf-for]')].find((one) => one.getAttribute('data-sf-for') === id
+    && one !== element && !one.hasAttribute('data-sf-source') && !one.__sfDataFor);
+  if (!pager) return null;
+  const defined = globalThis.customElements?.whenDefined?.(pager.localName);
+  if (!defined) return null;
+  const later = (ms) => new Promise((done) => setTimeout(done, ms));
+  return Promise.race([defined.then(() => later(0)), later(PAGER_WAIT)]);
+}
+
+// The first query of an element a pager follows: the pager adapter's lead(),
+// null when it has none.
+function leadOf(pager, binding) {
+  const lead = pager?.__sfDataFor?.adapter?.lead;
+  return typeof lead === 'function' ? lead(pager, binding) : null;
+}
+
+/**
+ * Follows the binding of the element named by data-sf-for (an id in the same
+ * document or shadow root) with `adapter`, as soon as that element follows
+ * one, and again whenever it takes another. Null when the element names no
+ * target, or carries its own data-sf-source.
+ */
+function followFor(element, adapter = {}) {
+  const id = element?.getAttribute?.('data-sf-for');
+  if (!id || element.hasAttribute?.('data-sf-source')) return null;
+  if (element.__sfDataFor) return element.__sfDataFor;
+  const signal = element.sfScope ?? null;
+  const take = (target) => {
+    const ctx = target?.ctx;
+    if (!ctx?.binding || (signal && signal.aborted)) return;
+    followData(element, ctx.binding, {signal, items: ctx.kit}, adapter);
+  };
+  const entry = {target: null, stop: null, adapter};
+  const attach = () => {
+    const root = element.getRootNode?.() ?? element.ownerDocument ?? null;
+    const target = root?.getElementById?.(id) ?? element.ownerDocument?.getElementById?.(id) ?? null;
+    if (!target || target === element) return false;
+    entry.target = target;
+    const followers = target.__sfDataFollowers ?? (target.__sfDataFollowers = new Set());
+    followers.add(take);
+    // The target is paged while the pager follows it: its own continuation
+    // stops, and what it shows is drawn again without it.
+    target.__sfDataPager = element;
+    entry.stop = () => {
+      followers.delete(take);
+      if (target.__sfDataPager === element) {
+        target.__sfDataPager = null;
+        target.__sfDataFollow?.redraw?.();
+      }
+    };
+    target.__sfDataFollow?.redraw?.();
+    if (target.__sfDataFollow) take(target.__sfDataFollow);
+    return true;
+  };
+  element.__sfDataFor = entry;
+  const end = () => {
+    entry.stop?.();
+    element.__sfDataFollow?.stop?.();
+    if (element.__sfDataFor === entry) element.__sfDataFor = null;
+  };
+  if (signal && typeof signal.addEventListener === 'function') signal.addEventListener('abort', end, {once: true});
+  if (!attach()) {
+    // The target may stand later in the page: tried again once it is parsed.
+    const doc = element.ownerDocument;
+    if (doc?.readyState === 'loading') doc.addEventListener('DOMContentLoaded', () => { if (element.__sfDataFor === entry) attach(); }, {once: true});
+    else globalThis.queueMicrotask?.(() => { if (element.__sfDataFor === entry && !entry.target) attach(); });
+  }
+  return entry;
+}
+
+/** Items nested by parent: a record whose parent is not in the list is a root. */
+function nestByParent(items, of = (item) => ({...item})) {
+  const byId = new Map(items.map((item) => [item.id, {item, out: of(item), children: []}]));
+  const roots = [];
+  for (const node of byId.values()) {
+    const parent = node.item.parent;
+    const holder = parent != null && parent !== node.item.id ? byId.get(parent) : null;
+    if (holder) holder.children.push(node);
+    else roots.push(node);
+  }
+  const build = (node, seen) => {
+    if (seen.has(node.item.id)) return node.out;
+    seen.add(node.item.id);
+    if (node.children.length) node.out.children = node.children.map((child) => build(child, seen));
+    return node.out;
+  };
+  const seen = new Set();
+  return roots.map((node) => build(node, seen));
+}
+
+
+/***/ },
+
+/***/ "9ed0ab58ac97"
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   paginationData: () => (/* binding */ paginationData),
+/* harmony export */   paginationFollower: () => (/* binding */ paginationFollower),
+/* harmony export */   paginationStateOf: () => (/* binding */ paginationStateOf)
+/* harmony export */ });
+// sf-pagination over an sf.data source (migration plan step D3; core/js/
+// data/follow.mjs): the page stream (SPEC §5.3) becomes the pagination's own
+// attributes -- total, total-exact, count-known, has-next, page-size,
+// current -- and its requests drive the binding:
+//   - a page change in a numbered look (field, numbers, arrows) reads that
+//     page with page.number when the source pages by offset;
+//   - the cursor look reads the page after (page.after = next), «В начало»
+//     the first page;
+//   - Show more (appearance more) reads the next page of the same query,
+//     appended, and current is the number of portions shown.
+// The pagination draws no records: a page that shows them puts the records'
+// element and the pagination on one binding with data-sf-for="<id>" on the
+// pagination (paginationFollower below; follow.mjs followFor). Until its
+// first page is drawn the pagination is loading and draws no pages (never
+// «1 2» from its defaults); a first read that fails with nothing drawn is its
+// load-failed, still no pages. A pager with its own source offers Retry on failure;
+// a follower leaves the failure and Retry to the records' element. Pure: Node tests run it.
+
+const NUMBERED = new Set(['field', 'numbers', 'arrows']);
+
+/** The attributes the pagination takes from the page stream: name -> value, null to remove. */
+function paginationStateOf(page, {appearance = 'field', shown = 0, current = null} = {}) {
+  const out = {};
+  if (page.size) out['page-size'] = String(page.size);
+  if (page.total !== null) {
+    out.total = String(page.total);
+    out['count-known'] = null;
+    out['total-exact'] = page.totalExact ? null : 'false';
+  } else {
+    out.total = null;
+    out['count-known'] = 'false';
+    out['total-exact'] = null;
+  }
+  out['has-next'] = page.hasMore ? '' : null;
+  if (appearance === 'more') {
+    out.current = String(Math.max(1, Math.ceil(shown / (page.size || shown || 1))));
+  } else if (page.number) {
+    out.current = String(page.number);
+  } else if (current) {
+    out.current = String(current);
+  }
+  out['show-more-busy'] = null;
+  return out;
+}
+
+const appearanceOf = (element) => element.appearance ?? element.getAttribute?.('appearance') ?? 'field';
+const sizeOf = (element) => {
+  const size = Number.parseInt(element.getAttribute?.('page-size') ?? '', 10);
+  return Number.isFinite(size) && size > 0 ? size : null;
+};
+const offsetFor = (ctx) => NUMBERED.has(appearanceOf(ctx.element)) && (ctx.binding.describeEntry?.paging ?? []).includes('offset');
+
+function pageQuery(ctx, page) {
+  const query = ctx.binding.query ?? {};
+  const out = {...query, page: {...(query.page ?? {})}};
+  delete out.page.after;
+  delete out.page.before;
+  delete out.page.number;
+  const size = ctx.pageSize ?? sizeOf(ctx.element) ?? ctx.binding.page?.size;
+  if (size) out.page.size = size;
+  Object.assign(out.page, page);
+  if (!Object.keys(out.page).length) delete out.page;
+  return out;
+}
+
+function apply(element, state) {
+  for (const [name, value] of Object.entries(state)) {
+    if (value === null) {
+      if (element.hasAttribute(name)) element.removeAttribute(name);
+    } else if (element.getAttribute(name) !== value) {
+      element.setAttribute(name, value);
+    }
+  }
+}
+
+// No page drawn yet and the read failed: no pages, not busy; an element
+// without load-failed (an older one) only ends its loading.
+function failedFirst(element, failure) {
+  if (typeof element.loadFailed === 'function') element.loadFailed(failure);
+  else if (element.loading) element.loading = false;
+}
+
+// The binding has failed with nothing drawn (a follower that came after the
+// failure): the failure, else the loading state until the first page.
+function startState(ctx) {
+  const {binding, element} = ctx;
+  if (binding.status === 'refused' || binding.status === 'unavailable') failedFirst(element, ctx.failure());
+  else if (binding.status !== 'ready') element.loading = true;
+}
+
+const paginationData = Object.freeze({
+  start(ctx) {
+    ctx.cursorPage = 1;
+    startState(ctx);
+  },
+  async first(ctx) {
+    await ctx.binding.describe();
+    if (offsetFor(ctx)) return ctx.readAt(pageQuery(ctx, {number: Math.max(1, Number(ctx.element.current) || 1)}));
+    return ctx.read(pageQuery(ctx, {}));
+  },
+  draw(ctx, view) {
+    if (ctx.pendingCursor) ctx.cursorPage = ctx.pendingCursor;
+    ctx.pendingCursor = null;
+    const appearance = appearanceOf(ctx.element);
+    apply(ctx.element, paginationStateOf(view.page, {appearance, shown: view.items.length, current: ctx.cursorPage}));
+    ctx.drawnPage = true;
+    // The first page is drawn: its pages show (setting loading ends a
+    // failure too).
+    ctx.element.loading = false;
+  },
+  // Nothing drawn and the read failed: no pages, not busy.
+  empty(ctx, failure) {
+    if (!ctx.drawnPage) failedFirst(ctx.element, failure);
+  },
+  failed(ctx) {
+    if (!ctx.drawnPage) {
+      failedFirst(ctx.element, ctx.failure());
+      return;
+    }
+    ctx.pendingCursor = null;
+    // What is shown stays; the page the person asked for goes back to it.
+    const shown = ctx.binding.page?.number ?? ctx.cursorPage;
+    apply(ctx.element, {'show-more-busy': null, ...(appearanceOf(ctx.element) === 'more' ? {} : {current: String(shown || 1)})});
+  },
+  events: {
+    retry(ctx) {
+      ctx.readAt(ctx.binding.query);
+    },
+    change(ctx, detail) {
+      const target = Number(detail.current);
+      if (!Number.isFinite(target) || target < 1) return;
+      if (offsetFor(ctx)) {
+        ctx.readAt(pageQuery(ctx, {number: target}));
+        return;
+      }
+      if (target === 1) {
+        ctx.pendingCursor = 1;
+        ctx.read(pageQuery(ctx, {}));
+        return;
+      }
+      const next = ctx.binding.page?.next;
+      if (target === ctx.cursorPage + 1 && next) {
+        ctx.pendingCursor = target;
+        ctx.readAt(pageQuery(ctx, {after: next}));
+      } else {
+        // A page a cursor cannot reach: the shown one stays.
+        paginationData.failed(ctx);
+      }
+    },
+    'load-more'(ctx) {
+      ctx.element.setAttribute('show-more-busy', '');
+      ctx.more();
+    },
+  },
+});
+
+/**
+ * sf-pagination following another element's binding (data-sf-for): that
+ * element reads the first page, the pagination does not; its page changes
+ * read through the same binding. While it follows, the element is paged
+ * (follow.mjs): its own continuation (Show more, the end of a list) does not
+ * run, and its first read is lead(): the page-size the page wrote on the
+ * pagination and, in a numbered look over a source that pages by offset,
+ * the pagination's current page by number.
+ *
+ * The page's page-size always wins over the answer's. A page that came at
+ * another size (the element read before the pagination followed it, or a new
+ * query without a size), or without a number over an offset source, is read
+ * again at the page's size -- by number over offset, the first page over a
+ * cursor -- and the pagination draws nothing from it meanwhile, so the wrong
+ * size is never written into page-size. A query that already asked for the
+ * page's size and number is not read again (a source that caps the size
+ * answers it once, not in a loop). Before the first page is drawn that read
+ * is the pagination's current page (a page that opens on page 3); after it,
+ * a page without a number is a new query (a search narrowed the list), read
+ * from page 1 -- its number and total come with it.
+ */
+const paginationFollower = Object.freeze({
+  ...paginationData,
+  start(ctx) {
+    paginationData.start(ctx);
+    ctx.pageSize = sizeOf(ctx.element);
+  },
+  first(ctx) {
+    return ctx.binding.describe();
+  },
+  async lead(element, binding) {
+    await binding.describe();
+    const ctx = {element, binding, pageSize: sizeOf(element)};
+    if (offsetFor(ctx)) return {at: true, query: pageQuery(ctx, {number: Math.max(1, Number(element.current) || 1)})};
+    return {at: false, query: pageQuery(ctx, {})};
+  },
+  draw(ctx, view) {
+    const asked = ctx.binding.query?.page ?? {};
+    const want = ctx.pageSize;
+    const sizeWrong = Boolean(want && view.page.size && view.page.size !== want && asked.size !== want);
+    const offset = offsetFor(ctx);
+    const numberMissing = offset && view.page.number === null && asked.number == null;
+    if (sizeWrong || numberMissing) {
+      if (offset) {
+        ctx.readAt(pageQuery(ctx, {number: ctx.followed ? 1 : Math.max(1, Number(ctx.element.current) || 1)}));
+      } else {
+        ctx.pendingCursor = 1;
+        ctx.read(pageQuery(ctx, {}));
+      }
+      return;
+    }
+    ctx.followed = true;
+    paginationData.draw(ctx, want ? {...view, page: {...view.page, size: want}} : view);
+  },
+});
+
+
+/***/ },
+
 /***/ "97c2f8ebc346"
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
@@ -2783,7 +3407,7 @@ module.exports = /*#__PURE__*/JSON.parse('{"$comment":"Dated aliases of sf-pagin
 /***/ "344edfee8242"
 (module) {
 
-module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.pagination","tag":"sf-pagination","version":"1.10.3","kind":"leaf","settings":{"appearance":{"type":"enum","values":["field","numbers","arrows","cursor","more"],"default":"field"},"top":{"type":"boolean","default":false},"middle":{"type":"boolean","default":true},"bottom":{"type":"boolean","default":true},"top-class":{"type":"string","default":""},"main-class":{"type":"string","default":""},"bottom-class":{"type":"string","default":""},"pages-label":{"type":"string","default-from":"runtime.pages-label"},"page-label":{"type":"string","default-from":"runtime.page-label"},"previous-label":{"type":"string","default-from":"runtime.previous-label"},"next-label":{"type":"string","default-from":"runtime.next-label"},"last-label":{"type":"string","default-from":"runtime.last-label"},"total-label":{"type":"string","default-from":"runtime.total-label"},"selected-label":{"type":"string","default-from":"runtime.selected-label"},"selected-count":{"type":"number","integer":true,"min":0,"default":0},"show-more-text":{"type":"string","default-from":"runtime.show-more-text"},"total":{"type":"number","integer":true,"min":0,"default":10},"page-size":{"type":"number","integer":true,"min":1,"default":10},"page-sizes":{"type":"string","default":"10,20,30,40"},"show-page-size":{"type":"boolean","default":true},"page-size-label":{"type":"string","default-from":"runtime.page-size-label"},"show-actions":{"type":"boolean","default":true},"actions":{"type":"string","default":""},"action":{"type":"string","default":""},"action-apply-text":{"type":"string","default-from":"runtime.action-apply-text"},"show-action-for-all":{"type":"boolean","default":false},"action-for-all":{"type":"boolean","default":false},"action-for-all-label":{"type":"string","default-from":"runtime.action-for-all-label"},"actions-label":{"type":"string","default-from":"runtime.actions-label"},"action-choose-label":{"type":"string","default-from":"runtime.action-choose-label"},"actions-region-label":{"type":"string","default-from":"runtime.actions-region-label"},"clear-selection-label":{"type":"string","default-from":"runtime.clear-selection-label"},"count-known":{"type":"boolean","default":true},"total-exact":{"type":"boolean","default":true},"can-count":{"type":"boolean","default":false},"counting":{"type":"boolean","default":false},"has-next":{"type":"boolean","default":false},"show-count-label":{"type":"string","default-from":"runtime.show-count-label"},"counting-label":{"type":"string","default-from":"runtime.counting-label"},"first-label":{"type":"string","default-from":"runtime.first-label"},"page-field-label":{"type":"string","default-from":"runtime.page-field-label"},"show-more-busy":{"type":"boolean","default":false},"shown-label":{"type":"string","default-from":"runtime.shown"},"load":{"type":"enum","values":["button","auto"],"default":"button"},"size":{"type":"enum","values":["1/2","1"],"default":"1"},"href":{"type":"string","default":""},"page-param":{"type":"string","default":""},"page-in-title":{"type":"boolean","default":false}},"values":{"current":{"type":"number","integer":true,"min":1,"default":1}},"events":{"change":{"x-native":false,"carries":{"previous":"number","current":"number","total":"number","page-count":{"type":"number","nullable":true},"page-size":"number"}},"size-change":{"carries":{"previous":"number","page-size":"number","current":"number","total":"number","page-count":{"type":"number","nullable":true}}},"count":{"carries":{"reason":{"type":"enum","values":["total","last-page","action-for-all"]},"current":"number","page-size":"number"}},"load-more":{"carries":{"direction":{"type":"enum","values":["after"]},"current":"number","total":"number","page-size":"number","page-count":{"type":"number","nullable":true},"has-next":"boolean"}},"selection-clear":{"carries":{"selected-count":"number","total":"number"},"own-verb":true},"action-change":{"carries":{"previous":"string","action":"string"}},"action-for-all-change":{"carries":{"previous":"boolean","action-for-all":"boolean"}},"apply":{"carries":{"action":"string","scope":{"type":"enum","values":["selection","filter"]},"current":"number","total":"number","page-size":"number","page-count":{"type":"number","nullable":true}}}},"actions":{"go-to-page":{"with":{"page":"number"}},"show-more":{}},"css-variables":{"--sf-pagination-background-color":{"type":"color","state":"default"},"--sf-pagination-color":{"type":"color","state":"default"},"--sf-pagination-gap":{"type":"length","state":"default"},"--sf-pagination-divider-color":{"type":"color","state":"default"},"--sf-pagination-page-background-color":{"type":"color","state":"default"},"--sf-pagination-page-color":{"type":"color","state":"default"},"--sf-pagination-page-radius":{"type":"length","state":"default"},"--sf-pagination-current-background-color":{"type":"color","state":"current"},"--sf-pagination-current-color":{"type":"color","state":"current"},"--sf-pagination-block-size-1/2":{"type":"length","state":"default","x-published":"root"},"--sf-pagination-block-size-1":{"type":"length","state":"default","x-published":"root"}}}');
+module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.pagination","tag":"sf-pagination","version":"1.11.0","kind":"leaf","settings":{"appearance":{"type":"enum","values":["field","numbers","arrows","cursor","more"],"default":"field"},"top":{"type":"boolean","default":false},"middle":{"type":"boolean","default":true},"bottom":{"type":"boolean","default":true},"top-class":{"type":"string","default":""},"main-class":{"type":"string","default":""},"bottom-class":{"type":"string","default":""},"pages-label":{"type":"string","default-from":"runtime.pages-label"},"page-label":{"type":"string","default-from":"runtime.page-label"},"previous-label":{"type":"string","default-from":"runtime.previous-label"},"next-label":{"type":"string","default-from":"runtime.next-label"},"last-label":{"type":"string","default-from":"runtime.last-label"},"total-label":{"type":"string","default-from":"runtime.total-label"},"selected-label":{"type":"string","default-from":"runtime.selected-label"},"selected-count":{"type":"number","integer":true,"min":0,"default":0},"show-more-text":{"type":"string","default-from":"runtime.show-more-text"},"total":{"type":"number","integer":true,"min":0,"default":10},"page-size":{"type":"number","integer":true,"min":1,"default":10},"page-sizes":{"type":"string","default":"10,20,30,40"},"show-page-size":{"type":"boolean","default":true},"page-size-label":{"type":"string","default-from":"runtime.page-size-label"},"show-actions":{"type":"boolean","default":true},"actions":{"type":"string","default":""},"action":{"type":"string","default":""},"action-apply-text":{"type":"string","default-from":"runtime.action-apply-text"},"show-action-for-all":{"type":"boolean","default":false},"action-for-all":{"type":"boolean","default":false},"action-for-all-label":{"type":"string","default-from":"runtime.action-for-all-label"},"actions-label":{"type":"string","default-from":"runtime.actions-label"},"action-choose-label":{"type":"string","default-from":"runtime.action-choose-label"},"actions-region-label":{"type":"string","default-from":"runtime.actions-region-label"},"clear-selection-label":{"type":"string","default-from":"runtime.clear-selection-label"},"count-known":{"type":"boolean","default":true},"total-exact":{"type":"boolean","default":true},"can-count":{"type":"boolean","default":false},"counting":{"type":"boolean","default":false},"has-next":{"type":"boolean","default":false},"loading":{"type":"boolean","default":false},"show-count-label":{"type":"string","default-from":"runtime.show-count-label"},"counting-label":{"type":"string","default-from":"runtime.counting-label"},"first-label":{"type":"string","default-from":"runtime.first-label"},"page-field-label":{"type":"string","default-from":"runtime.page-field-label"},"show-more-busy":{"type":"boolean","default":false},"shown-label":{"type":"string","default-from":"runtime.shown"},"load":{"type":"enum","values":["button","auto"],"default":"button"},"size":{"type":"enum","values":["1/2","1"],"default":"1"},"href":{"type":"string","default":""},"page-param":{"type":"string","default":""},"page-in-title":{"type":"boolean","default":false}},"values":{"current":{"type":"number","integer":true,"min":1,"default":1}},"events":{"retry":{"carries":{},"cancelable":true},"change":{"x-native":false,"carries":{"previous":"number","current":"number","total":"number","page-count":{"type":"number","nullable":true},"page-size":"number"}},"size-change":{"carries":{"previous":"number","page-size":"number","current":"number","total":"number","page-count":{"type":"number","nullable":true}}},"count":{"carries":{"reason":{"type":"enum","values":["total","last-page","action-for-all"]},"current":"number","page-size":"number"}},"load-more":{"carries":{"direction":{"type":"enum","values":["after"]},"current":"number","total":"number","page-size":"number","page-count":{"type":"number","nullable":true},"has-next":"boolean"}},"selection-clear":{"carries":{"selected-count":"number","total":"number"},"own-verb":true},"action-change":{"carries":{"previous":"string","action":"string"}},"action-for-all-change":{"carries":{"previous":"boolean","action-for-all":"boolean"}},"apply":{"carries":{"action":"string","scope":{"type":"enum","values":["selection","filter"]},"current":"number","total":"number","page-size":"number","page-count":{"type":"number","nullable":true}}}},"actions":{"go-to-page":{"with":{"page":"number"}},"show-more":{},"load-failed":{"with":{"kind":{"type":"enum","values":["error","no-access","refused"]},"text":{"type":"string","nullable":true}}}},"css-variables":{"--sf-pagination-background-color":{"type":"color","state":"default"},"--sf-pagination-color":{"type":"color","state":"default"},"--sf-pagination-gap":{"type":"length","state":"default"},"--sf-pagination-divider-color":{"type":"color","state":"default"},"--sf-pagination-page-background-color":{"type":"color","state":"default"},"--sf-pagination-page-color":{"type":"color","state":"default"},"--sf-pagination-page-radius":{"type":"length","state":"default"},"--sf-pagination-current-background-color":{"type":"color","state":"current"},"--sf-pagination-current-color":{"type":"color","state":"current"},"--sf-pagination-block-size-1/2":{"type":"length","state":"default","x-published":"root"},"--sf-pagination-block-size-1":{"type":"length","state":"default","x-published":"root"}}}');
 
 /***/ },
 

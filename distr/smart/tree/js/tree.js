@@ -1674,9 +1674,11 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var _core_js_files_drop_js__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__("3180ca98c567");
 /* harmony import */ var _core_js_rows_window_js__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__("d3f52a822348");
 /* harmony import */ var _js_templates_default__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__("d9bd94b9a408");
-/* harmony import */ var _component_json__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__("fb5cbd0ee7de");
-/* harmony import */ var _aliases_json__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__("d31d60a77b96");
-/* harmony import */ var _lang_index_mjs__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__("9bfaaf7443b9");
+/* harmony import */ var _core_js_data_follow_mjs__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__("5a83de239957");
+/* harmony import */ var _data_mjs__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__("259dc1e4a4a1");
+/* harmony import */ var _component_json__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__("fb5cbd0ee7de");
+/* harmony import */ var _aliases_json__WEBPACK_IMPORTED_MODULE_12__ = __webpack_require__("d31d60a77b96");
+/* harmony import */ var _lang_index_mjs__WEBPACK_IMPORTED_MODULE_13__ = __webpack_require__("9bfaaf7443b9");
 var __webpack_async_dependencies__ = __webpack_handle_async_dependencies__([_core_js_smart_base__WEBPACK_IMPORTED_MODULE_0__, _core_js_element_manifest__WEBPACK_IMPORTED_MODULE_1__, _core_js_instance_path_js__WEBPACK_IMPORTED_MODULE_3__, _js_templates_default__WEBPACK_IMPORTED_MODULE_8__]);
 ([_core_js_smart_base__WEBPACK_IMPORTED_MODULE_0__, _core_js_element_manifest__WEBPACK_IMPORTED_MODULE_1__, _core_js_instance_path_js__WEBPACK_IMPORTED_MODULE_3__, _js_templates_default__WEBPACK_IMPORTED_MODULE_8__] = __webpack_async_dependencies__.then ? (await __webpack_async_dependencies__)() : __webpack_async_dependencies__);
 /* harmony import */ var _core_js_smart_base__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(_core_js_smart_base__WEBPACK_IMPORTED_MODULE_0__);
@@ -1699,6 +1701,8 @@ var __webpack_async_dependencies__ = __webpack_handle_async_dependencies__([_cor
 // From its component.json (§3, §4, §8): the settings are made by
 // core/js/element-manifest.js; the events are open, select, toggle, move,
 // attach and window, the old names their dated aliases (aliases.json).
+
+
 
 
 
@@ -1793,14 +1797,14 @@ function normalizeEntry(item, place) {
   };
 }
 
-const TreeElement = (0,_core_js_element_manifest__WEBPACK_IMPORTED_MODULE_1__.elementFromManifest)(_component_json__WEBPACK_IMPORTED_MODULE_9__, {
+const TreeElement = (0,_core_js_element_manifest__WEBPACK_IMPORTED_MODULE_1__.elementFromManifest)(_component_json__WEBPACK_IMPORTED_MODULE_11__, {
   base: (_core_js_smart_base__WEBPACK_IMPORTED_MODULE_0___default()),
   // The chevron's names (open-label, close-label) are the tree's own words
   // too, as sf-tree-item says them: a language file registers words under
   // one component's name (C282).
-  lang: _lang_index_mjs__WEBPACK_IMPORTED_MODULE_11__.files,
+  lang: _lang_index_mjs__WEBPACK_IMPORTED_MODULE_13__.files,
   source: 'ru',
-  aliases: _aliases_json__WEBPACK_IMPORTED_MODULE_10__,
+  aliases: _aliases_json__WEBPACK_IMPORTED_MODULE_12__,
   actions: {
     expand({
       id
@@ -1876,7 +1880,9 @@ class SfTree extends TreeElement {
     // until the host answers with a new items (C102 item 6).
 
     this._retrying = new Set();
-    this._spinners = new Map();
+    this._spinners = new Map(); // The first read failed with nothing shown (loadFailed): {kind, text}.
+
+    this._failure = null;
   } // ---- the entries -------------------------------------------------------
   // Entries may arrive as data or as sf-tree-item children. The children are
   // read once and removed, and the tree watches only for children appearing.
@@ -1887,7 +1893,11 @@ class SfTree extends TreeElement {
   }
 
   set items(value) {
-    this._source = Array.isArray(value) ? value : [];
+    this._source = Array.isArray(value) ? value : []; // Entries given (an empty list too) answer the first read: its loading
+    // sign or its failure goes.
+
+    this._failure = null;
+    if (this.loading) this.loading = false;
     this.takeEntries(true);
     this.requestComponentUpdate('items');
   }
@@ -2208,22 +2218,87 @@ class SfTree extends TreeElement {
       outcome: 'applied'
     };
   } // The error row's retry (C102 item 6): the branch shows «Загрузка…» again
-  // and the host is asked to load it once more, retry {id, value}.
+  // and the host is asked to load it once more, retry {id, value}. A page
+  // that cancels it (2.7.0) keeps the error row.
 
 
   retryEntry(id) {
     const entry = this._entries.get(text(id));
 
     if (!entry || !entry.error || this._retrying.has(entry.id)) return;
+    if (!this.sfEmit('retry', {
+      id: entry.id,
+      value: entry.value
+    })) return;
 
     this._retrying.add(entry.id);
 
     this._rowsDirty = true;
     this.requestComponentUpdate('retry');
-    this.sfEmit('retry', {
-      id: entry.id,
-      value: entry.value
-    });
+  }
+  /**
+   * The tree could not be loaded and shows nothing (2.7.0): in place of the
+   * rows, a failure, as sf-list shows it (C120 (3), (5)). kind error: the
+   * source is unavailable, «Повторить» asks again (retry without an id);
+   * no-access: forbidden; any other refusal: the host's sentence (text),
+   * nothing to press. The next items takes it away.
+   */
+
+
+  loadFailed(first = {}, second = undefined) {
+    const params = typeof first === 'string' ? {
+      kind: first,
+      text: second
+    } : first ?? {};
+    const kind = ['error', 'no-access', 'refused'].includes(params.kind) ? params.kind : 'error';
+    const said = typeof params.text === 'string' && params.text.trim() ? params.text.trim() : '';
+    this._failure = {
+      kind,
+      text: said
+    };
+    if (this.loading) this.loading = false;
+    this.requestComponentUpdate('failure');
+    return {
+      outcome: 'applied'
+    };
+  } // «Повторить» of the failure state: retry {id: null, value: null} (the
+  // whole tree), cancellable; the tree shows its loading line until the host
+  // answers with items or load-failed.
+
+
+  onStateAction(event) {
+    event.stopPropagation();
+    if (event.detail?.id !== 'retry' || !this._failure) return;
+    if (!this.sfEmit('retry', {
+      id: null,
+      value: null
+    })) return;
+    this._failure = null;
+    this.loading = true;
+    this.requestComponentUpdate('failure');
+  } // A tree with no entries is its first read on its way (loading: the
+  // «Загрузка…» line, sf-empty-state processing inline), that read failed
+  // (loadFailed) or simply empty (drawn as before: an empty tree). Null
+  // while it has entries or is none of the first two.
+
+
+  blankState() {
+    if (this._entries.size > 0) return null;
+    if (this.loading === true) return {
+      loading: true,
+      loadingText: this.sfWord('loading')
+    };
+    const failure = this._failure;
+    if (!failure) return null;
+    return {
+      loading: false,
+      failure: {
+        kind: failure.kind === 'no-access' ? 'no-access' : 'error',
+        heading: failure.kind === 'no-access' ? '' : this.sfWord('error-text'),
+        text: failure.text,
+        actions: failure.kind === 'error' ? undefined : []
+      }
+    };
   } // ---- the old details (aliases.json) ------------------------------------
 
 
@@ -2473,6 +2548,18 @@ class SfTree extends TreeElement {
     this.observeItemChildren();
     this.captureInitialItems();
     super.connectedCallback();
+  } // An sf.data source named by data-sf-source (migration plan step D3,
+  // core/js/data/follow.mjs): the records reach the tree through
+  // its items, an opened branch reads its level (query.parent); the properties path stays as it was.
+
+
+  onDataConnected(binding, context) {
+    (0,_core_js_data_follow_mjs__WEBPACK_IMPORTED_MODULE_9__.followData)(this, binding, context, _data_mjs__WEBPACK_IMPORTED_MODULE_10__.treeData);
+  }
+
+  onConnected() {
+    super.onConnected?.();
+    (0,_core_js_data_follow_mjs__WEBPACK_IMPORTED_MODULE_9__.connectDeclared)(this);
   }
 
   disconnectedCallback() {
@@ -2955,6 +3042,19 @@ class SfTree extends TreeElement {
   }
 
   template() {
+    const state = this.blankState();
+
+    if (state) {
+      this._rows = [];
+      this._rowsDirty = true;
+      return (0,_js_templates_default__WEBPACK_IMPORTED_MODULE_8__.renderTreeStateTemplate)(this.createTemplateContext({ ...this.getPropsContext(),
+        component: this,
+        state,
+        rootClass: this.getRootClass(),
+        rootStyle: this.getRootStyle()
+      }));
+    }
+
     const context = this.templateContext();
     return this.static ? (0,_js_templates_default__WEBPACK_IMPORTED_MODULE_8__.renderStaticTreeTemplate)(context) : (0,_js_templates_default__WEBPACK_IMPORTED_MODULE_8__.renderTreeTemplate)(context);
   } // A row is measured after every drawing: the first one may be drawn before
@@ -3043,6 +3143,7 @@ __webpack_require__.a(module, async (__webpack_handle_async_dependencies__, __we
 __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   renderStaticTreeTemplate: () => (/* binding */ renderStaticTreeTemplate),
+/* harmony export */   renderTreeStateTemplate: () => (/* binding */ renderTreeStateTemplate),
 /* harmony export */   renderTreeTemplate: () => (/* binding */ renderTreeTemplate)
 /* harmony export */ });
 /* harmony import */ var lit__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("2a080a730149");
@@ -3105,6 +3206,20 @@ function renderStaticTreeTemplate(context) {
   const rootClasses = joinClasses('sf-tree sf-tree--static flex flex-col', sizeClass(context.size), context.rootClass);
   return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<div class=${rootClasses} style=${context.rootStyle || lit__WEBPACK_IMPORTED_MODULE_0__.nothing}><ul
       class="sf-tree-group" role="list" aria-label=${context.ariaLabel || lit__WEBPACK_IMPORTED_MODULE_0__.nothing}>${context.nodes.map(renderStaticNode)}</ul></div>`;
+} // A tree with no entries yet (2.7.0): its first read on its way -- the
+// «Загрузка…» line (sf-empty-state processing, inline, as sf-list-feed's) --
+// or the failure of that read: sf-empty-state's error with «Повторить», no
+// access, or the host's sentence (as sf-list draws it, C120 (3), (5)).
+
+function renderTreeStateTemplate(context) {
+  const rootClasses = joinClasses('sf-tree sf-tree--state flex flex-col', sizeClass(context.size), context.rootClass);
+  const {
+    state
+  } = context;
+  return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<div class=${rootClasses} style=${context.rootStyle || lit__WEBPACK_IMPORTED_MODULE_0__.nothing} aria-busy=${state.loading ? 'true' : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}>${state.loading ? (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<sf-empty-state kind="processing" layout="inline" size="1/2" text=${state.loadingText}></sf-empty-state>` : (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<sf-empty-state kind=${state.failure.kind} size="1/2"
+            heading=${state.failure.heading || lit__WEBPACK_IMPORTED_MODULE_0__.nothing} text=${state.failure.text || lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
+            .actions=${state.failure.actions}
+            @sf-empty-state-action=${event => context.component.onStateAction(event)}></sf-empty-state>`}</div>`;
 }
 __webpack_async_result__();
 } catch(e) { __webpack_async_result__(e); } });
@@ -3155,6 +3270,472 @@ module.exports = (globalThis.SF && globalThis.SF.runtimeModule ? globalThis.SF.r
 
 /***/ },
 
+/***/ "5a83de239957"
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   connectDeclared: () => (/* binding */ connectDeclared),
+/* harmony export */   followData: () => (/* binding */ followData),
+/* harmony export */   followFor: () => (/* binding */ followFor),
+/* harmony export */   nestByParent: () => (/* binding */ nestByParent)
+/* harmony export */ });
+// The component side of page-fed lists (migration plan step D3, design
+// control/standards/backend-data/migration/d3/DESIGN.md): how sf-list,
+// sf-list-feed, sf-pagination, sf-tree, sf-menu and sf-gallery draw an sf.data
+// source named by data-sf-source. Imported by those components' bundles; it
+// imports nothing, so a page without data-sf-source loads no data chunk:
+// connectDeclared() asks for the chunk (through the element's connectData,
+// SF.Data) only when the attribute is there.
+//
+//   onConnected():               connectDeclared(this)
+//   onDataConnected(binding, c): followData(this, binding, c, adapter)
+//
+// An adapter is the component's mapping (its data.mjs, pure): it draws
+// through the component's own properties path (setItems, items, setSlot, its
+// attributes), so a page that gives properties keeps working unchanged. The
+// rules every component shares:
+//   - status ready: the adapter draws the records (mapped by items.mjs);
+//   - status stale: the last items stay, nothing new is shown;
+//   - refused or unavailable with nothing shown: the adapter's failure state
+//     (empty(ctx, failure), failure = {kind, text} from ctx.failure()): an
+//     error with «Повторить» when the source is unavailable, no access when it
+//     is forbidden, the host's sentence for any other refusal; a ready answer
+//     with no records is the component's empty state, never a failure;
+//   - a request the component makes (Show more, an earlier page, a page
+//     change, a branch opened) drives the binding, unless a listener on the
+//     page cancelled the event; a continuation that is not applied tells the
+//     component it failed (its moreFailed / earlierFailed / error row).
+//
+// A component that draws no records of its own (sf-pagination) can follow
+// the binding of another element instead: data-sf-for="<id>" (design D3,
+// "After the build"): followFor() waits for that element's followData and
+// follows the same binding -- its state in, its requests out. An element
+// with its own data-sf-source keeps its own binding and ignores data-sf-for.
+// While a pager follows it, the followed element is paged
+// (element.__sfDataPager is the pager): its own continuation does not run
+// (ctx.more() does nothing and reports no failure, the adapter draws no more
+// of its own), and its first read is the pager's page (the pager adapter's
+// lead(): its page-size, its current page by number over an offset source).
+
+/** Connects the element to its data-sf-source once; null when it names none. */
+function connectDeclared(element) {
+  if (!element?.hasAttribute?.('data-sf-source') || typeof element.connectData !== 'function') return null;
+  if (element.__sfDataEntry) return null;
+  if (element.__sfDataPending) return element.__sfDataPending;
+  const pending = Promise.resolve()
+    .then(() => element.connectData())
+    .catch(() => ({outcome: 'refused', reason: 'data-unavailable'}))
+    .finally(() => {
+      if (element.__sfDataPending === pending) element.__sfDataPending = null;
+    });
+  element.__sfDataPending = pending;
+  return pending;
+}
+
+const applied = (result) => Boolean(result?.answer && result.answer.answer === 'applied');
+
+/**
+ * Follows `binding` for `element` with `adapter`; answers the controller
+ * {view, more, older, read, readAt, readAll, stop}. `items` is the helper set the hook
+ * receives (SF.Data.items).
+ */
+function followData(element, binding, {signal = null, items = null} = {}, adapter = {}) {
+  const kit = items ?? globalThis.SF?.Data?.items ?? null;
+  if (!kit || typeof kit.itemOf !== 'function') throw new Error('data-unsupported');
+  let shown = false;
+  let stopped = false;
+  // What a failed read with nothing shown is (SPEC §3.4): an unavailable
+  // source offers to try again, a forbidden one says there is no access, any
+  // other refusal is the host's sentence (its message) alone.
+  const failure = () => {
+    const reason = binding.reason ?? null;
+    const text = binding.message ?? null;
+    if (binding.status === 'refused') return {kind: reason === 'forbidden' ? 'no-access' : 'refused', reason, text};
+    return {kind: 'error', reason: reason ?? 'transport-failed', text};
+  };
+  const roles = () => kit.rolesOf(binding.schema, binding.view, element.getAttribute?.('data-sf-fields') ?? null);
+  const view = () => {
+    const map = roles();
+    return {
+      items: binding.records.map((record) => kit.itemOf(record, map, binding.schema)).filter(Boolean),
+      page: kit.pageOf(binding.page),
+      older: binding.olderPage ? kit.pageOf(binding.olderPage) : null,
+      roles: map,
+      status: binding.status,
+    };
+  };
+  const ctx = {element, binding, kit, signal, view, roles, failure, shown: () => shown, paged: () => Boolean(element.__sfDataPager)};
+  const draw = () => {
+    if (stopped) return;
+    if (binding.status === 'ready') {
+      shown = true;
+      adapter.draw?.(ctx, view());
+    } else if (binding.status === 'stale') {
+      adapter.stale?.(ctx, view());
+    } else if ((binding.status === 'refused' || binding.status === 'unavailable') && !shown) {
+      adapter.empty?.(ctx, failure());
+    }
+  };
+  const off = binding.onChange((_binding, reason) => {
+    if (reason === 'read') draw();
+  });
+  // A continuation: its failure is the component's to show.
+  const continued = (promise, kind) => Promise.resolve(promise).then((result) => {
+    if (stopped) return result;
+    if (result && !applied(result) && !result.late) adapter.failed?.(ctx, kind, result);
+    if (result === null) adapter.failed?.(ctx, kind, null);
+    return result;
+  }, (error) => {
+    if (!stopped) adapter.failed?.(ctx, kind, null);
+    throw error;
+  });
+  // A paged element's own continuation does not run: the pager reads its
+  // pages; nothing failed, so nothing is reported.
+  ctx.more = () => (ctx.paged() ? Promise.resolve(null) : continued(binding.more(), 'more'));
+  ctx.older = () => continued(binding.older(), 'older');
+  ctx.read = (query) => continued(binding.read(query), 'read');
+  ctx.readAt = (query) => continued(binding.readAt(query), 'read');
+  // «Повторить» of the failure state: the same query once more.
+  ctx.retry = () => {
+    const pager = element.__sfDataPager;
+    if (!pager) return continued(binding.retry(), 'read');
+    if (!shown) pager.loading = true;
+    return ctx.readAt(binding.query);
+  };
+  // Draws what is shown again (a pager came or went: the continuation the
+  // adapter draws changes); only a ready binding has anything to draw.
+  ctx.redraw = () => {
+    if (!stopped && binding.status === 'ready') draw();
+  };
+  // A whole small list (a menu, a tree level): the first page at the
+  // source's largest size, then Show more until has_more is false.
+  ctx.readAll = async (query = {}) => {
+    await binding.describe();
+    const size = binding.describeEntry?.max_page_size ?? 50;
+    const first = {...query, page: {...(query.page ?? {}), size}};
+    let result = await ctx.read(first);
+    for (let step = 0; step < 50 && applied(result) && binding.page?.has_more && !stopped; step += 1) {
+      result = await ctx.more();
+    }
+    return result;
+  };
+  const stop = () => {
+    stopped = true;
+    off();
+    adapter.stop?.(ctx);
+    if (element.__sfDataFollow === controller) element.__sfDataFollow = null;
+  };
+  const controller = {view, more: ctx.more, older: ctx.older, read: ctx.read, readAt: ctx.readAt, readAll: ctx.readAll, retry: ctx.retry, redraw: ctx.redraw, stop, ctx};
+  element.__sfDataFollow?.stop?.();
+  element.__sfDataFollow = controller;
+  // Elements following this one by data-sf-for take the new binding.
+  for (const follower of [...(element.__sfDataFollowers ?? [])]) {
+    try { follower(controller); } catch { /* a follower's failure is its own */ }
+  }
+  if (signal && typeof signal.addEventListener === 'function') {
+    if (signal.aborted) stop();
+    else signal.addEventListener('abort', stop, {once: true});
+  }
+  // The component's own requests: acted on once the event has reached the
+  // page's listeners and none cancelled it.
+  for (const [verb, handler] of Object.entries(adapter.events ?? {})) {
+    const name = typeof element.sfEventName === 'function' ? element.sfEventName(verb) : `${element.localName}-${verb}`;
+    element.addEventListener?.(name, (event) => {
+      globalThis.queueMicrotask(() => {
+        if (stopped || event.defaultPrevented) return;
+        handler(ctx, event.detail ?? {}, event);
+      });
+    }, signal ? {signal} : undefined);
+  }
+  adapter.start?.(ctx);
+  // The first read of a paged element is the pager's page.
+  const firstRead = () => {
+    if (stopped) return null;
+    if (!ctx.paged()) return adapter.first ? adapter.first(ctx) : ctx.read();
+    return Promise.resolve(leadOf(element.__sfDataPager, binding)).then((lead) => {
+      if (stopped) return null;
+      if (lead) return lead.at ? ctx.readAt(lead.query) : ctx.read(lead.query);
+      return adapter.first ? adapter.first(ctx) : ctx.read();
+    });
+  };
+  const waiting = binding.status === 'ready' ? null : pagerComing(element);
+  if (binding.status === 'ready') draw();
+  else if (waiting) waiting.then(firstRead).catch(() => {});
+  else Promise.resolve(firstRead()).catch(() => {});
+  return controller;
+}
+
+// A pager on the page that names this element (data-sf-for) and does not
+// follow it yet -- its element not defined or not connected: the first read
+// waits for it (at most PAGER_WAIT ms), so the list reads the pager's page
+// once instead of its own first page and then the pager's. Null when none.
+const PAGER_WAIT = 1500;
+function pagerComing(element) {
+  const id = element?.id || element?.getAttribute?.('id');
+  const root = element?.getRootNode?.() ?? element?.ownerDocument ?? null;
+  if (!id || element.__sfDataPager || typeof root?.querySelectorAll !== 'function') return null;
+  const pager = [...root.querySelectorAll('[data-sf-for]')].find((one) => one.getAttribute('data-sf-for') === id
+    && one !== element && !one.hasAttribute('data-sf-source') && !one.__sfDataFor);
+  if (!pager) return null;
+  const defined = globalThis.customElements?.whenDefined?.(pager.localName);
+  if (!defined) return null;
+  const later = (ms) => new Promise((done) => setTimeout(done, ms));
+  return Promise.race([defined.then(() => later(0)), later(PAGER_WAIT)]);
+}
+
+// The first query of an element a pager follows: the pager adapter's lead(),
+// null when it has none.
+function leadOf(pager, binding) {
+  const lead = pager?.__sfDataFor?.adapter?.lead;
+  return typeof lead === 'function' ? lead(pager, binding) : null;
+}
+
+/**
+ * Follows the binding of the element named by data-sf-for (an id in the same
+ * document or shadow root) with `adapter`, as soon as that element follows
+ * one, and again whenever it takes another. Null when the element names no
+ * target, or carries its own data-sf-source.
+ */
+function followFor(element, adapter = {}) {
+  const id = element?.getAttribute?.('data-sf-for');
+  if (!id || element.hasAttribute?.('data-sf-source')) return null;
+  if (element.__sfDataFor) return element.__sfDataFor;
+  const signal = element.sfScope ?? null;
+  const take = (target) => {
+    const ctx = target?.ctx;
+    if (!ctx?.binding || (signal && signal.aborted)) return;
+    followData(element, ctx.binding, {signal, items: ctx.kit}, adapter);
+  };
+  const entry = {target: null, stop: null, adapter};
+  const attach = () => {
+    const root = element.getRootNode?.() ?? element.ownerDocument ?? null;
+    const target = root?.getElementById?.(id) ?? element.ownerDocument?.getElementById?.(id) ?? null;
+    if (!target || target === element) return false;
+    entry.target = target;
+    const followers = target.__sfDataFollowers ?? (target.__sfDataFollowers = new Set());
+    followers.add(take);
+    // The target is paged while the pager follows it: its own continuation
+    // stops, and what it shows is drawn again without it.
+    target.__sfDataPager = element;
+    entry.stop = () => {
+      followers.delete(take);
+      if (target.__sfDataPager === element) {
+        target.__sfDataPager = null;
+        target.__sfDataFollow?.redraw?.();
+      }
+    };
+    target.__sfDataFollow?.redraw?.();
+    if (target.__sfDataFollow) take(target.__sfDataFollow);
+    return true;
+  };
+  element.__sfDataFor = entry;
+  const end = () => {
+    entry.stop?.();
+    element.__sfDataFollow?.stop?.();
+    if (element.__sfDataFor === entry) element.__sfDataFor = null;
+  };
+  if (signal && typeof signal.addEventListener === 'function') signal.addEventListener('abort', end, {once: true});
+  if (!attach()) {
+    // The target may stand later in the page: tried again once it is parsed.
+    const doc = element.ownerDocument;
+    if (doc?.readyState === 'loading') doc.addEventListener('DOMContentLoaded', () => { if (element.__sfDataFor === entry) attach(); }, {once: true});
+    else globalThis.queueMicrotask?.(() => { if (element.__sfDataFor === entry && !entry.target) attach(); });
+  }
+  return entry;
+}
+
+/** Items nested by parent: a record whose parent is not in the list is a root. */
+function nestByParent(items, of = (item) => ({...item})) {
+  const byId = new Map(items.map((item) => [item.id, {item, out: of(item), children: []}]));
+  const roots = [];
+  for (const node of byId.values()) {
+    const parent = node.item.parent;
+    const holder = parent != null && parent !== node.item.id ? byId.get(parent) : null;
+    if (holder) holder.children.push(node);
+    else roots.push(node);
+  }
+  const build = (node, seen) => {
+    if (seen.has(node.item.id)) return node.out;
+    seen.add(node.item.id);
+    if (node.children.length) node.out.children = node.children.map((child) => build(child, seen));
+    return node.out;
+  };
+  const seen = new Set();
+  return roots.map((node) => build(node, seen));
+}
+
+
+/***/ },
+
+/***/ "259dc1e4a4a1"
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   loadLevel: () => (/* binding */ loadLevel),
+/* harmony export */   treeData: () => (/* binding */ treeData),
+/* harmony export */   treeItemOf: () => (/* binding */ treeItemOf),
+/* harmony export */   treeItemsOf: () => (/* binding */ treeItemsOf)
+/* harmony export */ });
+/* harmony import */ var _core_js_data_follow_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("5a83de239957");
+// sf-tree over an sf.data source (migration plan step D3; core/js/data/
+// follow.mjs; SPEC §9 tree): the roots are read with query.parent null; a
+// node whose record says has_children is a lazy branch, and opening it reads
+// its level with query.parent = its id through a binding of its own (the
+// tree's level, read whole). A level that does not come shows the tree's
+// error row; its retry reads it again. A source without the tree extension
+// is read flat, nested by `parent` where records carry it. While the roots
+// are on their way the tree shows its loading line; a first read that fails
+// with nothing shown is the tree's failure (load-failed: «Повторить» when the
+// source is unavailable, no access when forbidden, the host's sentence for
+// any other refusal), never an empty tree; retry without an id reads the
+// whole tree again. Pure: Node tests run it.
+
+
+
+/** A tree entry from items.mjs's item (no children yet). */
+function treeItemOf(item) {
+  const entry = {id: item.id, label: item.label ?? ''};
+  if (item.href) entry.href = item.href;
+  if (item.icon) entry.icon = item.icon;
+  if (item.badge !== undefined && item.badge !== '') entry.note = item.badge;
+  if (item.hasChildren) entry['has-children'] = true;
+  if (item.revision !== undefined) entry.revision = item.revision;
+  return entry;
+}
+
+const isTree = (binding) => (binding.describeEntry?.extensions ?? []).includes('tree');
+
+/** The tree's items: the roots with every loaded level under its parent. */
+function treeItemsOf(roots, levels, errors) {
+  const walk = (items, seen) => items.map((item) => {
+    const entry = treeItemOf(item);
+    if (seen.has(item.id)) return entry;
+    const next = new Set(seen).add(item.id);
+    const level = levels.get(item.id);
+    if (level) entry.children = walk(level, next);
+    else if (errors.has(item.id)) entry.error = true;
+    return entry;
+  });
+  return walk(roots, new Set());
+}
+
+// The level under `id`: read whole through its own binding.
+async function loadLevel(ctx, id) {
+  const {binding, kit} = ctx;
+  if (ctx.loading.has(id)) return;
+  ctx.loading.add(id);
+  ctx.errors.delete(id);
+  let level = ctx.bindings.get(id);
+  if (!level) {
+    level = binding.client.bind({source: binding.source, query: {parent: id}});
+    ctx.bindings.set(id, level);
+  }
+  try {
+    await level.describe();
+    const size = level.describeEntry?.max_page_size ?? binding.describeEntry?.max_page_size ?? 50;
+    let result = await level.read({parent: id, page: {size}});
+    for (let step = 0; step < 50 && result?.answer?.answer === 'applied' && level.page?.has_more; step += 1) result = await level.more();
+    if (level.status === 'ready' || level.status === 'stale') {
+      const roles = kit.rolesOf(level.schema ?? binding.schema, binding.view, ctx.element.getAttribute?.('data-sf-fields') ?? null);
+      ctx.levels.set(id, level.records.map((record) => kit.itemOf(record, roles, level.schema ?? binding.schema)).filter(Boolean));
+      if (result?.answer?.answer !== 'applied' && !level.records.length) ctx.errors.add(id);
+    } else {
+      ctx.errors.add(id);
+    }
+  } catch {
+    ctx.errors.add(id);
+  } finally {
+    ctx.loading.delete(id);
+  }
+  treeData.redraw(ctx);
+}
+
+// The failure state of a first read; an element without load-failed (an
+// older one) only ends its loading.
+function failedFirst(element, failure) {
+  if (typeof element.loadFailed === 'function') element.loadFailed(failure);
+  else if (element.loading) element.loading = false;
+}
+
+// The roots (or the flat list) as the view has them: drawn whole.
+function drawTree(ctx, view) {
+  ctx.roots = isTree(ctx.binding) ? view.items : null;
+  if (!ctx.roots) {
+    // Flat: nested by parent where records carry it.
+    ctx.element.items = (0,_core_js_data_follow_mjs__WEBPACK_IMPORTED_MODULE_0__.nestByParent)(view.items, treeItemOf);
+    return;
+  }
+  treeData.redraw(ctx);
+}
+
+const treeData = Object.freeze({
+  start(ctx) {
+    ctx.levels = new Map();
+    ctx.errors = new Set();
+    ctx.loading = new Set();
+    ctx.bindings = new Map();
+    ctx.roots = null;
+    // The roots are on their way: the loading line, not an empty tree.
+    if (!(ctx.element.items?.length)) ctx.element.loading = true;
+  },
+  async first(ctx) {
+    await ctx.binding.describe();
+    if (isTree(ctx.binding)) return ctx.readAll({parent: null});
+    return ctx.readAll({});
+  },
+  draw(ctx, view) {
+    if (ctx.binding.page?.has_more) return;
+    drawTree(ctx, view);
+  },
+  // Nothing shown and the read failed: the failure state.
+  empty({element}, failure) {
+    failedFirst(element, failure);
+  },
+  // A later page of the whole tree that did not come: what came is drawn;
+  // a first read that failed with nothing shown is the failure state.
+  failed(ctx, kind) {
+    if (ctx.roots || ctx.element.items?.length) return;
+    const {items} = ctx.view();
+    if (kind === 'more' && items.length) drawTree(ctx, ctx.view());
+    else if (kind !== 'more' || !items.length) failedFirst(ctx.element, ctx.failure());
+  },
+  redraw(ctx) {
+    if (!ctx.roots) return;
+    ctx.element.items = treeItemsOf(ctx.roots, ctx.levels, ctx.errors);
+  },
+  stop(ctx) {
+    for (const level of ctx.bindings?.values() ?? []) level.close();
+    ctx.bindings?.clear();
+  },
+  events: {
+    toggle(ctx, detail) {
+      if (!detail.open || !ctx.roots) return;
+      const id = String(detail.id);
+      if (ctx.levels.has(id) || ctx.loading.has(id)) return;
+      const known = (items) => items.some((item) => item.id === id && item.hasChildren);
+      if (known(ctx.roots) || [...ctx.levels.values()].some(known)) loadLevel(ctx, id);
+    },
+    retry(ctx, detail) {
+      // Without an id: «Повторить» of the tree's failure -- the whole tree
+      // is read again, as at first.
+      if (detail.id === null || detail.id === undefined) {
+        treeData.first(ctx).catch(() => failedFirst(ctx.element, ctx.failure()));
+        return;
+      }
+      const id = String(detail.id);
+      ctx.levels.delete(id);
+      loadLevel(ctx, id);
+    },
+  },
+});
+
+
+
+
+/***/ },
+
 /***/ "9bfaaf7443b9"
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
@@ -3194,14 +3775,14 @@ module.exports = /*#__PURE__*/JSON.parse('{"$comment":"Dated aliases of sf-tree 
 /***/ "fb5cbd0ee7de"
 (module) {
 
-module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.tree","tag":"sf-tree","version":"2.6.0","kind":"leaf","settings":{"selection":{"type":"enum","values":["none","one","many","check"],"default":"none"},"icons":{"type":"enum","values":["all","branches","none"],"default":"all"},"file-types":{"type":"enum","values":["name","none"],"default":"name"},"size":{"type":"enum","values":["1/2","1","2"],"default":"1"},"static":{"type":"boolean","default":false},"reorder":{"type":"boolean","default":false},"items":{"type":"list","default":[],"of":{"id":"id","label":"string","href":"string","target":"string","rel":"string","kind":{"type":"enum","values":["folder","file","page","document","image","code","data","table","archive","video","audio","link"]},"value":"string","open":"boolean","selected":"boolean","active":"boolean","disabled":"boolean","has-children":"boolean","icon":{"anyOf":[{"type":"icon"},{"type":"boolean"}]},"open-icon":"icon","closed-icon":"icon","chevron-open-icon":"icon","chevron-closed-icon":"icon","open-label":"string","close-label":"string","note":{"type":"string"},"hint":{"type":"string"},"mark":{"type":"boolean"},"more":{"type":"boolean"},"hidden":{"type":"boolean"},"error":{"type":"boolean"},"revision":"string","children":"list"},"entries":{"key":"id","changes":"content"}},"accept-records":{"type":"boolean","default":false},"accept-files":{"type":"boolean","default":false}},"values":{"selected":{"type":"id","default":""},"selected-ids":{"type":"list","default":[],"of":{"id":"id"}}},"events":{"open":{"carries":{"id":"id","value":"string"}},"select":{"carries":{"ids":"list","id":"id","selected":"boolean"}},"toggle":{"carries":{"id":"id","open":"boolean","value":"string"}},"retry":{"carries":{"id":"id","value":"string"}},"move":{"carries":{"ids":"list","parent":{"type":"id","nullable":true},"before":{"type":"id","nullable":true},"source":"string"}},"attach":{"carries":{"files":"list","parent":"id"}},"window":{"carries":{"first":"number","last":"number"}}},"actions":{"expand":{"with":{"id":"id"}},"collapse":{"with":{"id":"id"}},"focus-entry":{"with":{"id":"id"}},"expand-all":{"with":{}},"collapse-all":{"with":{}}},"presentation":{"skeleton":{"late":["items"]}},"css-variables":{"--sf-tree-gap":{"type":"length","state":"default"},"--sf-tree-padding-inline":{"type":"length","state":"default"},"--sf-tree-indent":{"type":"length","state":"default"},"--sf-tree-radius":{"type":"length","state":"default"},"--sf-tree-color":{"type":"color","state":"default"},"--sf-tree-selected-background-color":{"type":"color","state":"selected"}}}');
+module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.tree","tag":"sf-tree","version":"2.7.0","kind":"leaf","settings":{"selection":{"type":"enum","values":["none","one","many","check"],"default":"none"},"icons":{"type":"enum","values":["all","branches","none"],"default":"all"},"file-types":{"type":"enum","values":["name","none"],"default":"name"},"size":{"type":"enum","values":["1/2","1","2"],"default":"1"},"static":{"type":"boolean","default":false},"reorder":{"type":"boolean","default":false},"items":{"type":"list","default":[],"of":{"id":"id","label":"string","href":"string","target":"string","rel":"string","kind":{"type":"enum","values":["folder","file","page","document","image","code","data","table","archive","video","audio","link"]},"value":"string","open":"boolean","selected":"boolean","active":"boolean","disabled":"boolean","has-children":"boolean","icon":{"anyOf":[{"type":"icon"},{"type":"boolean"}]},"open-icon":"icon","closed-icon":"icon","chevron-open-icon":"icon","chevron-closed-icon":"icon","open-label":"string","close-label":"string","note":{"type":"string"},"hint":{"type":"string"},"mark":{"type":"boolean"},"more":{"type":"boolean"},"hidden":{"type":"boolean"},"error":{"type":"boolean"},"revision":"string","children":"list"},"entries":{"key":"id","changes":"content"}},"loading":{"type":"boolean","default":false},"accept-records":{"type":"boolean","default":false},"accept-files":{"type":"boolean","default":false}},"values":{"selected":{"type":"id","default":""},"selected-ids":{"type":"list","default":[],"of":{"id":"id"}}},"events":{"open":{"carries":{"id":"id","value":"string"}},"select":{"carries":{"ids":"list","id":"id","selected":"boolean"}},"toggle":{"carries":{"id":"id","open":"boolean","value":"string"}},"retry":{"carries":{"id":"id","value":"string"},"cancelable":true},"move":{"carries":{"ids":"list","parent":{"type":"id","nullable":true},"before":{"type":"id","nullable":true},"source":"string"}},"attach":{"carries":{"files":"list","parent":"id"}},"window":{"carries":{"first":"number","last":"number"}}},"actions":{"expand":{"with":{"id":"id"}},"collapse":{"with":{"id":"id"}},"focus-entry":{"with":{"id":"id"}},"expand-all":{"with":{}},"collapse-all":{"with":{}},"load-failed":{"with":{"kind":{"type":"enum","values":["error","no-access","refused"]},"text":{"type":"string","nullable":true}}}},"presentation":{"skeleton":{"late":["items"]}},"css-variables":{"--sf-tree-gap":{"type":"length","state":"default"},"--sf-tree-padding-inline":{"type":"length","state":"default"},"--sf-tree-indent":{"type":"length","state":"default"},"--sf-tree-radius":{"type":"length","state":"default"},"--sf-tree-color":{"type":"color","state":"default"},"--sf-tree-selected-background-color":{"type":"color","state":"selected"}}}');
 
 /***/ },
 
 /***/ "11ff8dfc051b"
 (module) {
 
-module.exports = /*#__PURE__*/JSON.parse('{"title":"Tree","runtime":{"loading":"Loading…","load-error":"Could not load","retry":"Retry","hidden":"hidden","open-label":"Open item","close-label":"Close item"}}');
+module.exports = /*#__PURE__*/JSON.parse('{"title":"Tree","runtime":{"loading":"Loading…","load-error":"Could not load","error-text":"The tree could not be loaded","retry":"Retry","hidden":"hidden","open-label":"Open item","close-label":"Close item"}}');
 
 /***/ }
 
