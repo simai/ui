@@ -7462,16 +7462,20 @@ function writeHistory(address, how) {
       sfFragment: true
     }, '', address);
   } else {
-    // The entry left keeps the scroll, so region navigation can bring it back.
+    // The entry left keeps the scroll, so region navigation can bring it back:
+    // the scroll of the box that scrolls the region, which region navigation
+    // knows (an admin shell's work area; the document when no box scrolls).
+    const scroll = globalThis.SF?.RegionNavigation?.scrollPosition?.() ?? globalThis.scrollY;
+
     if (isObject(current) && (current.sfRegion || current.sfFragment)) {
       globalThis.history.replaceState({ ...current,
-        scroll: globalThis.scrollY
+        scroll
       }, '');
     }
 
     const region = isObject(current) && current.sfRegion ? {
       sfRegion: true,
-      scroll: globalThis.scrollY
+      scroll
     } : {};
     globalThis.history.pushState({ ...region,
       sfFragment: true
@@ -16048,10 +16052,12 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   navigate: () => (/* binding */ navigate),
 /* harmony export */   placeRegionSlots: () => (/* binding */ placeRegionSlots),
 /* harmony export */   regionSlotNodes: () => (/* binding */ regionSlotNodes),
+/* harmony export */   scrollPosition: () => (/* binding */ scrollPosition),
 /* harmony export */   undrawnParts: () => (/* binding */ undrawnParts)
 /* harmony export */ });
 /* harmony import */ var _motion_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("2ee7a47e9b10");
 /* harmony import */ var _page_assets_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__("f4cefa2a00b9");
+/* harmony import */ var _reading_position_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__("6978f1cc153b");
 // Region navigation (simai.interface-fragment 1.0.0, region-navigation and
 // full-load-fallback; Larena handoff 2026-10-15). A link inside the shell
 // changes one region of the page instead of the page: the shell (a menu, a
@@ -16074,7 +16080,10 @@ __webpack_require__.r(__webpack_exports__);
 // not the page's own, a failure -- and the page is loaded in full instead. A
 // half-swapped page is never left on screen.
 //
-// What is kept true: Back and Forward work and bring the scroll back; focus
+// What is kept true: Back and Forward work and bring the scroll back -- the
+// scroll of the box that scrolls the region (the root's own, or its nearest
+// scrolling ancestor, as an admin shell's work area), the document's only when
+// no box does (foundation-sticky-and-scroll.md, rule 4); focus
 // goes to the new heading; an asset already on the page is not asked for
 // again, whether it came in `assets` or as a <link>/<script src> in the html;
 // the elements that leave are disconnected, so their routes and listeners go
@@ -16107,6 +16116,8 @@ __webpack_require__.r(__webpack_exports__);
 // The device's reduced motion or the site's «остановить движение» (C196).
  // One asset registry and one skeleton delay with block refresh (assets-once).
 
+ // The box that scrolls a node (null for the document).
+
 
 const TIMEOUT_MS = 15000; // The mark of a part of the page that stands in the slot host, not the root.
 
@@ -16126,6 +16137,28 @@ const absolute = href => {
 function rootElement() {
   if (!config) return null;
   return typeof config.root === 'string' ? globalThis.document.querySelector(config.root) : config.root;
+} // The box that scrolls the region: the root itself when it scrolls, else its
+// nearest scrolling ancestor; null when the document scrolls it.
+
+
+function regionScroller() {
+  const root = rootElement();
+  if (!root) return null;
+  const view = root.ownerDocument?.defaultView;
+  if (view && /^(auto|scroll|overlay)$/u.test(view.getComputedStyle(root).overflowY)) return root;
+  return (0,_reading_position_js__WEBPACK_IMPORTED_MODULE_2__.scrollerOf)(root);
+} // The region's scroll now: what an entry keeps for Back (block refresh asks
+// it too, through SF.RegionNavigation.scrollPosition()).
+
+
+function scrollPosition() {
+  const box = regionScroller();
+  return box ? box.scrollTop : globalThis.scrollY ?? 0;
+}
+
+function scrollRegionTo(top) {
+  const box = regionScroller();
+  if (box) box.scrollTop = top;else globalThis.scrollTo(0, top);
 }
 
 function slotHostElement() {
@@ -16225,7 +16258,7 @@ function rememberScroll() {
   const state = globalThis.history.state ?? {};
   globalThis.history.replaceState({ ...state,
     sfRegion: true,
-    scroll: globalThis.scrollY
+    scroll: scrollPosition()
   }, '');
 }
 
@@ -16363,7 +16396,7 @@ async function navigate(url, {
 
   for (const asset of assets.filter(entry => entry.kind === 'javascript')) await (0,_page_assets_js__WEBPACK_IMPORTED_MODULE_1__.loadAsset)(asset);
 
-  globalThis.scrollTo(0, history === 'none' ? scroll : 0); // The heading of the new page: in a part moved to the slot host (a page
+  scrollRegionTo(history === 'none' ? scroll : 0); // The heading of the new page: in a part moved to the slot host (a page
   // head) before the root. A moved part that has not drawn its heading yet is
   // waited for (drawnPart above), never with a timer: without a view
   // transition the swap is synchronous and a Smart component draws a
@@ -16426,7 +16459,7 @@ function enable(options = {}) {
   const state = globalThis.history.state ?? {};
   globalThis.history.replaceState({ ...state,
     sfRegion: true,
-    scroll: state.scroll ?? globalThis.scrollY
+    scroll: state.scroll ?? scrollPosition()
   }, '');
   return true;
 }
@@ -16444,6 +16477,7 @@ if (typeof window !== 'undefined') {
     enable,
     disable,
     navigate,
+    scrollPosition,
 
     get enabled() {
       return Boolean(config);
@@ -17459,7 +17493,7 @@ __webpack_require__.r(__webpack_exports__);
 // core.runtime.json). A set's release says the lowest version it needs, and
 // the index lookup keeps the releases this Core satisfies. Moved by hand with
 // the passport; tests/component-set-loader.contract.test.mjs holds them equal.
-const CORE_RUNTIME = '1.88.0';
+const CORE_RUNTIME = '1.91.0';
 const SET_NAME = /^[a-z][a-z0-9-]*$/u;
 const SET_INDEX_FORMAT = 'simai.framework.set-index';
 const SET_INDEX_URL = 'https://cdn.jsdelivr.net/npm/@simai-studio/sets@1/index.json';
@@ -24543,6 +24577,28 @@ const rowsOf = (table) => {
   return rows;
 };
 
+// The drawn table as its grid (content.table 1.4.0, merged cells): each row
+// as many places as the stored row, a cell in its anchor's place and null in
+// each place a cell drawn above or before it covers (rowspan, colspan).
+const gridOf = (table) => {
+  const grid = [];
+  rowsOf(table).forEach((cells, row) => {
+    grid[row] ||= [];
+    let column = 0;
+    for (const cell of cells) {
+      while (grid[row][column] !== undefined) column += 1;
+      const columns = Math.max(1, Number.parseInt(cell.attributes.colspan ?? '1', 10) || 1);
+      const rows = Math.max(1, Number.parseInt(cell.attributes.rowspan ?? '1', 10) || 1);
+      for (let down = 0; down < rows; down += 1) {
+        grid[row + down] ||= [];
+        for (let across = 0; across < columns; across += 1) grid[row + down][column + across] = down || across ? null : cell;
+      }
+      column += columns;
+    }
+  });
+  return grid;
+};
+
 /**
  * Reads a drawing made for editing (render with options.editing) against the
  * Document and the fields its types declare. Each mark belongs to the node
@@ -24650,16 +24706,20 @@ function checkMarks(html, { document, fieldsFor, manifestFor, inlineText = () =>
         if (!entry) diagnostics.push(diagnostic('mark_undeclared', at, `${MARK_ATTRIBUTES.table}="${tablePath}" names no table field`));
         else if (element.tag !== 'table') diagnostics.push(diagnostic('mark_undeclared', at, `${MARK_ATTRIBUTES.table} stands on a table element`));
         else {
-          const drawn = rowsOf(element);
+          // Merged cells: a stored cell a merged one covers is empty and not
+          // drawn; every other stored cell is drawn in its place.
+          const drawn = gridOf(element);
           const stored = Array.isArray(entry.value) ? entry.value : [];
+          const rich = constraintsOf({ constraints: constraintsOf(entry.field).cell }).inline === 'rich';
+          const textOfValue = (value) => (rich ? inlineText(Array.isArray(value) ? value : []) : (typeof value === 'string' ? value : ''));
           if (drawn.length !== stored.length || drawn.some((cells, index) => !Array.isArray(stored[index]) || cells.length !== stored[index].length)) {
             diagnostics.push(diagnostic('field_transformed', at, `${tablePath} draws ${drawn.length} rows where ${stored.length} are stored, or other cells`));
           } else {
-            const rich = constraintsOf({ constraints: constraintsOf(entry.field).cell }).inline === 'rich';
             drawn.forEach((cells, row) => cells.forEach((cell, column) => {
-              const value = stored[row][column];
-              const expected = rich ? inlineText(Array.isArray(value) ? value : []) : (typeof value === 'string' ? value : '');
-              if (expected !== null && textOf(cell) !== expected) diagnostics.push(diagnostic('field_transformed', at, `${tablePath} cell ${row + 1}:${column + 1} draws text other than its value`));
+              const expected = textOfValue(stored[row][column]);
+              if (cell === null) {
+                if (expected) diagnostics.push(diagnostic('field_transformed', at, `${tablePath} cell ${row + 1}:${column + 1} is covered by a merged cell but holds text`));
+              } else if (expected !== null && textOf(cell) !== expected) diagnostics.push(diagnostic('field_transformed', at, `${tablePath} cell ${row + 1}:${column + 1} draws text other than its value`));
             }));
           }
         }
@@ -24709,7 +24769,9 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   CONTENT_PAGE_SIZES: () => (/* binding */ CONTENT_PAGE_SIZES),
 /* harmony export */   CONTENT_RATIOS: () => (/* binding */ CONTENT_RATIOS),
 /* harmony export */   CONTENT_TABLE_HEADERS: () => (/* binding */ CONTENT_TABLE_HEADERS),
+/* harmony export */   CONTENT_TABLE_LOOKS: () => (/* binding */ CONTENT_TABLE_LOOKS),
 /* harmony export */   PORT_MANIFEST_SF_TABLE_1_0_0: () => (/* binding */ PORT_MANIFEST_SF_TABLE_1_0_0),
+/* harmony export */   contentTableSpans: () => (/* binding */ contentTableSpans),
 /* harmony export */   "default": () => (__WEBPACK_DEFAULT_EXPORT__)
 /* harmony export */ });
 /* harmony import */ var _inline_model_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("e66d878fb4f8");
@@ -24898,6 +24960,46 @@ const CONTENT_ALERT_APPEARANCES = Object.freeze(['default', 'outlined', 'flat'])
 // A media type in its lowercase form: type/subtype, no parameters.
 const CONTENT_FILE_MIME = '^[a-z0-9][a-z0-9!#$&^_.+-]{0,126}/[a-z0-9][a-z0-9!#$&^_.+-]{0,126}$';
 const CONTENT_TABLE_HEADERS = Object.freeze(['row', 'column', 'both', 'none']);
+// A table's look (content.table 1.4.0, owner 2026-12-12): in a frame (the
+// default), or without one and with stripes, as Docara draws its tables
+// (.table.table-stripe; Larena msg-30c0accb).
+const CONTENT_TABLE_LOOKS = Object.freeze(['frame', 'stripe']);
+
+const TABLE_START = Object.freeze(Array.from({ length: 3 }, () => Object.freeze(Array.from({ length: 3 }, () => Object.freeze([])))));
+const emptyCell = (cell) => cell === undefined || (Array.isArray(cell) && cell.length === 0);
+
+/**
+ * The merged cells of a table that stand (content.table 1.4.0), and the
+ * problems of those that do not. A span stands when it covers more than one
+ * cell, lies inside the table (its rows, and the longest row's columns), does
+ * not cross from a head row into the body, overlaps no other span and every
+ * cell it covers besides its anchor is empty. A renderer draws only the spans
+ * that stand; validate reports the rest. Pure: rows are inline content.
+ * @returns {{spans: Array<{row:number,column:number,rows:number,columns:number}>, problems: Array<{code:string,index:number,message:string}>}}
+ */
+function contentTableSpans(rows, spans, { headRow = false } = {}) {
+  const grid = Array.isArray(rows) ? rows : [];
+  const width = Math.max(0, ...grid.map((row) => (Array.isArray(row) ? row.length : 0)));
+  const taken = new Map();
+  const standing = [];
+  const problems = [];
+  (Array.isArray(spans) ? spans : []).forEach((span, index) => {
+    const { row, column, rows: height, columns: breadth } = span || {};
+    if (![row, column, height, breadth].every(Number.isInteger) || row < 0 || column < 0 || height < 1 || breadth < 1) return problems.push({ code: 'table_span_invalid', index, message: 'A span is {row, column, rows, columns}, whole numbers' });
+    if (height === 1 && breadth === 1) return problems.push({ code: 'table_span_invalid', index, message: 'A span covers more than one cell' });
+    if (row + height > grid.length || column + breadth > width) return problems.push({ code: 'table_span_outside', index, message: `A span reaches past the table of ${grid.length} rows and ${width} columns` });
+    if (headRow && row === 0 && height > 1) return problems.push({ code: 'table_span_crosses_head', index, message: 'A span does not cross from the head row into the body' });
+    const cells = [];
+    for (let r = row; r < row + height; r += 1) for (let c = column; c < column + breadth; c += 1) cells.push([r, c]);
+    if (cells.some(([r, c]) => taken.has(`${r}:${c}`))) return problems.push({ code: 'table_span_overlap', index, message: 'Two spans cover one cell' });
+    if (cells.some(([r, c]) => (r !== row || c !== column) && !emptyCell(grid[r]?.[c]))) return problems.push({ code: 'table_span_covers_content', index, message: 'A span covers a cell that is not empty' });
+    for (const [r, c] of cells) taken.set(`${r}:${c}`, index);
+    standing.push({ row, column, rows: height, columns: breadth });
+    return undefined;
+  });
+  standing.sort((left, right) => left.row - right.row || left.column - right.column);
+  return { spans: standing, problems };
+}
 // Which parent an item type stands in; validate reports any other place.
 const CONTENT_ITEM_PARENTS = Object.freeze({
   'content.list-item': 'content.list',
@@ -25500,7 +25602,11 @@ const BUILTIN_TYPE_MANIFESTS = Object.freeze([
     // field), and widths: one relative weight per column (1-100), read by the
     // paged outputs (DOCX, print); the screen table stays automatic, since a
     // renderer writes no style attribute.
-    version: '1.3.0',
+    // 1.4.0 (2026-12-13, owner 2026-12-12, table look round): merged cells,
+    // data.spans, each {row, column, rows, columns} from 0, the covered cells
+    // kept empty in rows so the grid stays rectangular; and props.look, the
+    // frame (default) or no frame with stripes (Docara's look).
+    version: '1.4.0',
     mode: 'leaf',
     data_schema: closed({
       caption: inlineContentSchema,
@@ -25510,14 +25616,34 @@ const BUILTIN_TYPE_MANIFESTS = Object.freeze([
         maxItems: 1000,
         items: { type: 'array', minItems: 1, maxItems: 50, items: inlineContentSchema },
       },
+      spans: {
+        type: 'array',
+        minItems: 1,
+        maxItems: 1000,
+        items: closed({
+          row: { type: 'integer', minimum: 0, maximum: 999 },
+          column: { type: 'integer', minimum: 0, maximum: 49 },
+          rows: { type: 'integer', minimum: 1, maximum: 1000 },
+          columns: { type: 'integer', minimum: 1, maximum: 50 },
+        }, ['row', 'column', 'rows', 'columns']),
+      },
     }, ['rows']),
     props_schema: closed({
       header: { enum: [...CONTENT_TABLE_HEADERS] },
       align: { type: 'array', maxItems: 50, items: { enum: ['start', 'center', 'end'] } },
       widths: { type: 'array', minItems: 1, maxItems: 50, items: { type: 'integer', minimum: 1, maximum: 100 } },
+      look: { enum: [...CONTENT_TABLE_LOOKS] },
     }),
     assets: ['utility/table-frame'],
     capabilities: ['html', 'rich-text'],
+    // The catalogue offers the look without a frame as a starting state of
+    // its own (Larena msg-30c0accb: the author picks it, and changes it in
+    // the block's settings).
+    // Each starts as a head row and two body rows of three empty cells.
+    variants: [
+      { id: 'frame', label_key: variantWord('content.table', 'frame'), data: { rows: TABLE_START } },
+      { id: 'stripe', label_key: variantWord('content.table', 'stripe'), props: { look: 'stripe' }, data: { rows: TABLE_START } },
+    ],
   }),
   // 1.1.0 (2026-11-10): inline model 1.2.0, the break and the mark strike.
   // 1.2.0 (2026-11-16, owner decision C230): ratio takes 3/4.
@@ -26117,7 +26243,8 @@ const DECLARED_EDITOR_MANIFESTS = [
     // editor offers alignment in the table bar and widths in the settings.
     contentField('content.table', 'align', 'props', 'choice', { choices: ['start', 'center', 'end'], each: 'column', quick: false }),
     contentField('content.table', 'widths', 'props', 'integer', { constraints: { min: 1, max: 100 }, each: 'column' }),
-  ]), type_version: '1.3.0' },
+    contentField('content.table', 'look', 'props', 'choice', { choices: [...CONTENT_TABLE_LOOKS], default: 'frame' }),
+  ]), type_version: '1.4.0' },
   // src is the one field the type requires besides alt: a host draws a
   // complete form from the manifest alone (simai/ui-source#64). The address
   // is a text field; validate applies the Document's URL rule on top.
@@ -26203,7 +26330,7 @@ const QUICK_FIELDS = {
   'form.button-submit': ['text', 'appearance', 'size'],
   'content.list': ['ordered', 'start'],
   'content.code': ['lang', 'title', 'numbers'],
-  'content.table': ['header'],
+  'content.table': ['header', 'look'],
   'content.figure': ['src', 'alt', 'ratio'],
   'content.alert': ['status', 'appearance'],
   'content.details': ['open', 'layout'],
@@ -30372,7 +30499,11 @@ __webpack_require__.r(__webpack_exports__);
 //                                  breaks and indentation (-> content.code)
 //   {type: 'table', caption, rows} a simple table: rows of {head, cells},
 //                                  each cell {header, leaves} with the
-//                                  subset's inline leaves (-> content.table)
+//                                  subset's inline leaves (-> content.table);
+//                                  with merged cells also spans
+//                                  [{row, column, rows, columns}] over a
+//                                  rectangular grid whose covered cells are
+//                                  empty (-> data.spans)
 //
 // Everything inside them is cleaned by the same rule: the same marks, the
 // same href check, DROPPED goes with its content. A pre or a table inside a
@@ -30487,7 +30618,8 @@ function decodeEntities(text) {
 // ---------------------------------------------------------------- readers
 
 // The raw tree both readers give: {type: 'element', name, attrs, children}
-// and {type: 'text', value}. Only href and style are read from attributes.
+// and {type: 'text', value}. Only href and style are read from attributes,
+// and a table cell's colspan and rowspan.
 
 /**
  * Reads an HTML string into the raw tree, without a DOM. Tolerant the way a
@@ -30630,6 +30762,13 @@ function treeFromDom(node) {
     if (href !== null) attrs.href = href;
     const style = current.getAttribute('style');
     if (style !== null) attrs.style = style;
+    // A table cell's extent: the paste profile keeps merged cells.
+    if (name === 'td' || name === 'th') {
+      for (const key of ['colspan', 'rowspan']) {
+        const value = current.getAttribute(key);
+        if (value !== null) attrs[key] = value;
+      }
+    }
     const children = name === 'template' ? [] : [...current.childNodes].map(read).filter(Boolean);
     return {type: 'element', name, attrs, children};
   };
@@ -30844,25 +30983,72 @@ function preText(node) {
 
 // A simple table: thead, tbody, tfoot and rows straight in the table, cells
 // th and td; a cell's content is inline leaves, its paragraphs and list items
-// lines of it. colspan and rowspan are not read: a cell is one cell.
+// lines of it. Merged cells are kept (owner 2026-12-12): a cell's colspan and
+// rowspan lay it over the grid as a browser does (a row span ends with its
+// row group, rowspan="0" reaches the group's end), the cells it covers come
+// out empty in their place, and the table says which cells merge,
+// spans [{row, column, rows, columns}] from 0 (Composition content.table
+// data.spans). Without a span the rows are as written.
+const SPAN_LIMIT = Object.freeze({colspan: 50, rowspan: 1000});
+const extentOf = (cell, key) => {
+  const value = Number.parseInt(String(cell.attrs?.[key] ?? '1'), 10);
+  if (!Number.isFinite(value) || value < 0) return 1;
+  if (key === 'colspan' && value === 0) return 1;
+  return Math.min(value, SPAN_LIMIT[key]);
+};
 function readTable(node, context) {
   const table = {type: 'table', caption: [], rows: []};
+  const spans = [];
+  // The grid of the row group being read: which places a row span above
+  // already holds, row by row from the group's first row.
+  let group = null;
   const readRow = (row, head) => {
     const cells = [];
+    const rowIndex = table.rows.length;
+    const local = rowIndex - group.start;
+    const held = group.held.get(local) || new Map();
+    let column = 0;
+    const fill = () => {
+      while (held.has(column)) {
+        cells.push({header: held.get(column), leaves: [], covered: true});
+        column += 1;
+      }
+    };
     for (const cell of row.children) {
       if (cell.type !== 'element' || (cell.name !== 'td' && cell.name !== 'th')) continue;
+      fill();
       const flow = new Flow('item');
       walkChildren(cell.children, flow, {...context, marks: marksOf(cell, context.marks)});
       flow.flush();
-      cells.push({header: cell.name === 'th', leaves: flatLeaves(flow.blocks)});
+      const header = cell.name === 'th';
+      const columns = extentOf(cell, 'colspan');
+      const rowspan = extentOf(cell, 'rowspan');
+      const rows = rowspan === 0 ? Infinity : rowspan;
+      cells.push({header, leaves: flatLeaves(flow.blocks)});
+      for (let offset = 1; offset < columns; offset += 1) cells.push({header, leaves: [], covered: true});
+      for (let down = 1; down < rows && down < SPAN_LIMIT.rowspan; down += 1) {
+        if (!group.held.has(local + down)) group.held.set(local + down, new Map());
+        for (let offset = 0; offset < columns; offset += 1) group.held.get(local + down).set(column + offset, header);
+      }
+      if (columns > 1 || rows > 1) spans.push({row: rowIndex, column, rows, columns, group: group.id});
+      column += columns;
     }
-    if (cells.length) table.rows.push({head, cells});
+    fill();
+    if (cells.length) {
+      table.rows.push({head, cells});
+      rowGroups.push(group.id);
+    }
   };
+  const rowGroups = [];
+  let groups = 0;
   const readSection = (section, head) => {
+    group = {id: groups += 1, start: table.rows.length, held: new Map()};
     for (const child of section.children) {
       if (child.type === 'element' && child.name === 'tr') readRow(child, head);
     }
+    group = null;
   };
+  let loose = null;
   for (const child of node.children) {
     if (child.type !== 'element') continue;
     if (child.name === 'caption') {
@@ -30870,10 +31056,26 @@ function readTable(node, context) {
       walkChildren(child.children, flow, context);
       flow.flush();
       table.caption = flatLeaves(flow.blocks);
-    } else if (child.name === 'thead') readSection(child, true);
-    else if (child.name === 'tbody' || child.name === 'tfoot') readSection(child, false);
-    else if (child.name === 'tr') readRow(child, false);
+      loose = null;
+    } else if (child.name === 'thead') { readSection(child, true); loose = null; }
+    else if (child.name === 'tbody' || child.name === 'tfoot') { readSection(child, false); loose = null; }
+    else if (child.name === 'tr') {
+      // Rows straight in the table are one row group, as a browser reads them.
+      if (!loose) loose = {id: groups += 1, start: table.rows.length, held: new Map()};
+      group = loose;
+      readRow(child, false);
+      group = null;
+    }
   }
+  if (!spans.length) return table;
+  // A row span ends with its row group (the last row read in it); the grid
+  // is made rectangular, the places past a short row empty.
+  const groupEnd = new Map(rowGroups.map((id, index) => [id, index]));
+  const width = Math.max(...table.rows.map((row) => row.cells.length));
+  for (const row of table.rows) while (row.cells.length < width) row.cells.push({header: false, leaves: []});
+  table.spans = spans
+    .map(({row, column, rows, columns, group: id}) => ({row, column, rows: Math.min(rows, groupEnd.get(id) - row + 1), columns}))
+    .filter((span) => span.rows > 1 || span.columns > 1);
   return table;
 }
 
@@ -31065,10 +31267,18 @@ function tidyBlocks(blocks, mode) {
     } else if (block.type === 'pre') {
       if (block.text.trim()) tidy = {type: 'pre', text: block.text};
     } else if (block.type === 'table') {
-      // A row with no text in any cell is not kept, as an empty paragraph is not.
-      const rows = block.rows.map((row) => ({head: row.head, cells: row.cells.map((cell) => ({header: cell.header, leaves: tidyLeaves(cell.leaves, 'value')}))}))
-        .filter((row) => row.cells.some((cell) => hasText(cell.leaves)));
-      if (rows.length) tidy = {type: 'table', caption: tidyLeaves(block.caption, 'value'), rows};
+      // A row with no text in any cell is not kept, as an empty paragraph is
+      // not, unless a merged cell reaches it; the merges follow the rows kept.
+      const spans = Array.isArray(block.spans) ? block.spans : [];
+      const all = block.rows.map((row) => ({head: row.head, cells: row.cells.map((cell) => ({header: cell.header, leaves: tidyLeaves(cell.leaves, 'value')}))}));
+      const kept = all.map((row, index) => row.cells.some((cell) => hasText(cell.leaves)) || spans.some((span) => index >= span.row && index < span.row + span.rows));
+      const place = [];
+      kept.reduce((next, keep, index) => { place[index] = next; return keep ? next + 1 : next; }, 0);
+      const rows = all.filter((row, index) => kept[index]);
+      if (rows.length) {
+        tidy = {type: 'table', caption: tidyLeaves(block.caption, 'value'), rows};
+        if (spans.length) tidy.spans = spans.map((span) => ({...span, row: place[span.row]}));
+      }
     } else {
       const leaves = tidyLeaves(block.leaves, mode);
       if (mode === 'value') {
@@ -31671,6 +31881,14 @@ function validateContentRules(root, diagnostics, { hostSources = false } = {}) {
       const columns = Math.max(0, ...node.data.rows.map((row) => (Array.isArray(row) ? row.length : 0)));
       if (node.props.widths.length !== columns) diagnostics.push(diagnostic('table_widths_count', `${path}.props.widths`, `A table of ${columns} columns takes ${columns} widths, one per column`));
     }
+    // Merged cells (content.table 1.4.0): each span inside the table, apart
+    // from the others and from the head row, over empty cells only.
+    if (node.type === 'content.table' && Array.isArray(node.data?.spans) && Array.isArray(node.data?.rows)) {
+      const header = node.props?.header ?? 'row';
+      for (const problem of (0,_builtins_mjs__WEBPACK_IMPORTED_MODULE_0__.contentTableSpans)(node.data.rows, node.data.spans, { headRow: header === 'row' || header === 'both' }).problems) {
+        diagnostics.push(diagnostic(problem.code, `${path}.data.spans[${problem.index}]`, problem.message));
+      }
+    }
     // A signature or a seal is a picture: an address by the URL rule or a
     // media reference the host resolves (contract edition 1.1); never bytes.
     if (node.type === 'content.signatures' && Array.isArray(node.data?.parties)) {
@@ -32241,19 +32459,69 @@ function renderTable(node, marks = NO_MARKS) {
   const headRow = header === 'row' || header === 'both';
   const headColumn = header === 'column' || header === 'both';
   const align = Array.isArray(node.props?.align) ? node.props.align : [];
+  const stripe = node.props?.look === 'stripe';
+  // Merged cells (content.table 1.4.0): the spans that stand, each on its
+  // anchor cell; the cells they cover are not drawn.
+  const { spans } = (0,_builtins_mjs__WEBPACK_IMPORTED_MODULE_0__.contentTableSpans)(rows, node.data.spans, { headRow });
+  const anchors = new Map(spans.map((span) => [`${span.row}:${span.column}`, span]));
+  const covered = new Set(spans.flatMap((span) => Array.from({ length: span.rows * span.columns }, (unused, at) => `${span.row + Math.floor(at / span.columns)}:${span.column + (at % span.columns)}`))
+    .filter((key) => !anchors.has(key)));
+  const width = Math.max(0, ...rows.map((cells) => cells.length));
+  // A table whose cells span writes the cell marks the table utilities read
+  // (C467): where a cell stands is no longer its place in its row.
+  const marked = spans.length > 0;
+  const cellMarks = (rowIndex, column, span) => {
+    if (!marked) return '';
+    const words = [];
+    if (column === 0) words.push('first');
+    if (column + (span?.columns ?? 1) === width) words.push('last');
+    if (column % 2 === 1) words.push('even');
+    if (rowIndex + (span?.rows ?? 1) === rows.length) words.push('bottom');
+    return ` data-sf-cell="${words.join(' ')}"`;
+  };
   // The frame sets every cell to the start; a column set otherwise says so on
   // its cells with the text-align utility class, never a style attribute, so
   // the rendered HTML stays within a strict CSP (2026-11-10 review, P8).
   const cellClass = (index) => (align[index] === 'center' || align[index] === 'end' ? ` class="text-${align[index]}"` : '');
-  const cell = (content, index, tag, scope) => `<${tag}${scope ? ` scope="${scope}"` : ''}${cellClass(index)}>${renderInline(content)}</${tag}>`;
-  const row = (cells, inHead) => `<tr>${cells.map((content, index) => (inHead
-    ? cell(content, index, 'th', 'col')
-    : headColumn && index === 0 ? cell(content, index, 'th', 'row') : cell(content, index, 'td', null))).join('')}</tr>`;
+  const cell = (content, rowIndex, index, tag, scope) => {
+    const span = anchors.get(`${rowIndex}:${index}`);
+    // A head cell keeps col (row): over spanned columns (rows) the scope
+    // covers each of them; colgroup and rowgroup would need col and row
+    // groups the table does not draw.
+    const extent = `${span?.columns > 1 ? ` colspan="${span.columns}"` : ''}${span?.rows > 1 ? ` rowspan="${span.rows}"` : ''}`;
+    return `<${tag}${scope ? ` scope="${scope}"` : ''}${extent}${cellClass(index)}${cellMarks(rowIndex, index, span)}>${renderInline(content)}</${tag}>`;
+  };
+  const row = (cells, rowIndex, inHead) => `<tr>${cells.map((content, index) => (covered.has(`${rowIndex}:${index}`) ? ''
+    : inHead ? cell(content, rowIndex, index, 'th', 'col')
+      : headColumn && index === 0 ? cell(content, rowIndex, index, 'th', 'row') : cell(content, rowIndex, index, 'td', null))).join('')}</tr>`;
   // Drawn for editing, an empty caption is drawn too, so it can be typed in place.
   const caption = Array.isArray(node.data.caption) || marks.editing ? `<caption${marks.field('caption')}>${renderInline(node.data.caption)}</caption>` : '';
-  const head = headRow ? `<thead>${row(rows[0], true)}</thead>` : '';
-  const body = (headRow ? rows.slice(1) : rows).map((cells) => row(cells, false)).join('');
-  return `<div class="table-frame"${id(node)}><table class="table"${marks.table('rows')}>${caption}${head}${body ? `<tbody>${body}</tbody>` : ''}</table></div>`;
+  const head = headRow ? `<thead>${row(rows[0], 0, true)}</thead>` : '';
+  const first = headRow ? 1 : 0;
+  let body = '';
+  if (marked) {
+    // Each band of rows that a row span ties together is a tbody of its own,
+    // odd or even, so a stripe and the row under the pointer take the band
+    // whole and a merged cell never stands half on a stripe.
+    let band = 0;
+    for (let start = first; start < rows.length;) {
+      let end = start;
+      for (let at = start; at <= end; at += 1) for (const span of spans) if (span.row === at) end = Math.max(end, at + span.rows - 1);
+      const parity = band % 2 === 0 ? 'odd' : 'even';
+      body += `<tbody data-sf-band="${parity}">${rows.slice(start, end + 1).map((cells, offset) => row(cells, start + offset, false)).join('')}</tbody>`;
+      band += 1;
+      start = end + 1;
+    }
+  } else {
+    const drawn = rows.slice(first).map((cells, offset) => row(cells, first + offset, false)).join('');
+    body = drawn ? `<tbody>${drawn}</tbody>` : '';
+  }
+  const table = `${caption}${head}${body}`;
+  // No frame, with stripes (owner 2026-12-12, Larena msg-30c0accb): the
+  // look Docara gives its tables, in a block that scrolls sideways when the
+  // columns do not fit; the table's own margin is the flow's gap.
+  if (stripe) return `<div class="overflow-x-auto"${id(node)}><table class="table table-stripe m-0"${marks.table('rows')}>${table}</table></div>`;
+  return `<div class="table-frame"${id(node)}><table class="table"${marks.table('rows')}>${table}</table></div>`;
 }
 
 function renderCode(node, marks = NO_MARKS) {
@@ -38089,7 +38357,7 @@ module.exports = /*#__PURE__*/JSON.parse('{"schema":"simai.language-built-in","s
 (module) {
 
 "use strict";
-module.exports = /*#__PURE__*/JSON.parse('{"schema":"simai.language-pack-index","schema_version":1,"delivery":"framework","languages":["ar","de","es","fr","it","ja","ko","pt-br","ru","zh-hans"],"aliases":{"pt":"pt-br","zh":"zh-hans","zh-cn":"zh-hans","zh-sg":"zh-hans"},"parts":{"ar":{"accordion":["sf-accordion"],"admin-menu":["sf-admin-menu"],"alert":["sf-alert","sf-alert-bar"],"avatar":["sf-avatar","sf-avatar-group"],"badge":["sf-badge"],"breadcrumbs":["sf-breadcrumbs"],"bulk":["sf-bulk-actions"],"button":["sf-button","sf-button-close","sf-button-copy","sf-button-icon"],"button-group":["sf-button-group"],"change":["sf-change"],"checkbox":["sf-checkbox"],"confirm":["sf-confirm","sf-confirm-change"],"contents":["sf-contents"],"core":["sf-button-copy","sf-composition","sf-display-settings","sf-file-download","sf-file-size","sf-fragment","sf-notify","sf-relative-day"],"display":["sf-display-settings"],"download-file":["download-file"],"drawer":["sf-drawer"],"dropdown":["sf-dropdown"],"editor":["sf-composition","sf-editor-inline","sf-editor-overlay"],"empty":["sf-empty-state"],"fab":["sf-fab"],"field-renderers":["sf-field-renderers"],"file":["sf-file-download","sf-file-preview","sf-file-upload"],"form":["sf-form"],"gallery":["sf-gallery"],"header":["sf-header-page","sf-header-site"],"help":["sf-help-mark"],"highlight":["sf-highlight"],"icon":["sf-icon"],"icon-search":["sf-icon-search"],"include":["sf-include"],"input":["sf-input","sf-input-choice","sf-input-code","sf-input-color","sf-input-country","sf-input-date","sf-input-image","sf-input-lookup","sf-input-quantity","sf-input-rich","sf-input-textarea"],"kbd":["sf-kbd"],"language":["sf-language"],"list":["sf-list","sf-list-attention","sf-list-description","sf-list-feed","sf-list-timeline"],"menu":["sf-menu","sf-menu-context"],"modal":["sf-modal"],"pager":["sf-pager"],"pagination":["sf-pagination"],"profile":["sf-profile-picker"],"progress":["sf-progress-bar","sf-progress-run","sf-progress-scale"],"quantity":["sf-quantity"],"radio":["sf-radio"],"reference":["sf-reference-link"],"resizer":["sf-resizer"],"scrollbar":["sf-scrollbar"],"search":["sf-search"],"segmented":["sf-segmented"],"settings":["sf-settings"],"slider":["sf-slider","sf-slider-range"],"sortable":["sf-sortable"],"spinner":["sf-spinner"],"steps":["sf-steps"],"swiper":["sf-swiper"],"switch":["sf-switch"],"tabs":["sf-tabs"],"tag":["sf-tag","sf-tag-group"],"theme":["sf-theme-generator"],"theme-button":["sf-theme-button"],"tile":["sf-tile-metric"],"time":["sf-time"],"toast":["sf-toast"],"tree":["sf-tree","sf-tree-item"],"wizard":["sf-wizard"]},"de":{"accordion":["sf-accordion"],"admin-menu":["sf-admin-menu"],"alert":["sf-alert","sf-alert-bar"],"avatar":["sf-avatar","sf-avatar-group"],"badge":["sf-badge"],"breadcrumbs":["sf-breadcrumbs"],"bulk":["sf-bulk-actions"],"button":["sf-button","sf-button-close","sf-button-copy","sf-button-icon"],"button-group":["sf-button-group"],"change":["sf-change"],"checkbox":["sf-checkbox"],"confirm":["sf-confirm","sf-confirm-change"],"contents":["sf-contents"],"core":["sf-button-copy","sf-composition","sf-display-settings","sf-file-download","sf-file-size","sf-fragment","sf-notify","sf-relative-day"],"display":["sf-display-settings"],"download-file":["download-file"],"drawer":["sf-drawer"],"dropdown":["sf-dropdown"],"editor":["sf-composition","sf-editor-inline","sf-editor-overlay"],"empty":["sf-empty-state"],"fab":["sf-fab"],"field-renderers":["sf-field-renderers"],"file":["sf-file-download","sf-file-preview","sf-file-upload"],"form":["sf-form"],"gallery":["sf-gallery"],"header":["sf-header-page","sf-header-site"],"help":["sf-help-mark"],"highlight":["sf-highlight"],"icon":["sf-icon"],"icon-search":["sf-icon-search"],"include":["sf-include"],"input":["sf-input","sf-input-choice","sf-input-code","sf-input-color","sf-input-country","sf-input-date","sf-input-image","sf-input-lookup","sf-input-quantity","sf-input-rich","sf-input-textarea"],"kbd":["sf-kbd"],"language":["sf-language"],"list":["sf-list","sf-list-attention","sf-list-description","sf-list-feed","sf-list-timeline"],"menu":["sf-menu","sf-menu-context"],"modal":["sf-modal"],"pager":["sf-pager"],"pagination":["sf-pagination"],"profile":["sf-profile-picker"],"progress":["sf-progress-bar","sf-progress-run","sf-progress-scale"],"quantity":["sf-quantity"],"radio":["sf-radio"],"reference":["sf-reference-link"],"resizer":["sf-resizer"],"scrollbar":["sf-scrollbar"],"search":["sf-search"],"segmented":["sf-segmented"],"settings":["sf-settings"],"slider":["sf-slider","sf-slider-range"],"sortable":["sf-sortable"],"spinner":["sf-spinner"],"steps":["sf-steps"],"swiper":["sf-swiper"],"switch":["sf-switch"],"tabs":["sf-tabs"],"tag":["sf-tag","sf-tag-group"],"theme":["sf-theme-generator"],"theme-button":["sf-theme-button"],"tile":["sf-tile-metric"],"time":["sf-time"],"toast":["sf-toast"],"tree":["sf-tree","sf-tree-item"],"wizard":["sf-wizard"]},"es":{"accordion":["sf-accordion"],"admin-menu":["sf-admin-menu"],"alert":["sf-alert","sf-alert-bar"],"avatar":["sf-avatar","sf-avatar-group"],"badge":["sf-badge"],"breadcrumbs":["sf-breadcrumbs"],"bulk":["sf-bulk-actions"],"button":["sf-button","sf-button-close","sf-button-copy","sf-button-icon"],"button-group":["sf-button-group"],"change":["sf-change"],"checkbox":["sf-checkbox"],"confirm":["sf-confirm","sf-confirm-change"],"contents":["sf-contents"],"core":["sf-button-copy","sf-composition","sf-display-settings","sf-file-download","sf-file-size","sf-fragment","sf-notify","sf-relative-day"],"display":["sf-display-settings"],"download-file":["download-file"],"drawer":["sf-drawer"],"dropdown":["sf-dropdown"],"editor":["sf-composition","sf-editor-inline","sf-editor-overlay"],"empty":["sf-empty-state"],"fab":["sf-fab"],"field-renderers":["sf-field-renderers"],"file":["sf-file-download","sf-file-preview","sf-file-upload"],"form":["sf-form"],"gallery":["sf-gallery"],"header":["sf-header-page","sf-header-site"],"help":["sf-help-mark"],"highlight":["sf-highlight"],"icon":["sf-icon"],"icon-search":["sf-icon-search"],"include":["sf-include"],"input":["sf-input","sf-input-choice","sf-input-code","sf-input-color","sf-input-country","sf-input-date","sf-input-image","sf-input-lookup","sf-input-quantity","sf-input-rich","sf-input-textarea"],"kbd":["sf-kbd"],"language":["sf-language"],"list":["sf-list","sf-list-attention","sf-list-description","sf-list-feed","sf-list-timeline"],"menu":["sf-menu","sf-menu-context"],"modal":["sf-modal"],"pager":["sf-pager"],"pagination":["sf-pagination"],"profile":["sf-profile-picker"],"progress":["sf-progress-bar","sf-progress-run","sf-progress-scale"],"quantity":["sf-quantity"],"radio":["sf-radio"],"reference":["sf-reference-link"],"resizer":["sf-resizer"],"scrollbar":["sf-scrollbar"],"search":["sf-search"],"segmented":["sf-segmented"],"settings":["sf-settings"],"slider":["sf-slider","sf-slider-range"],"sortable":["sf-sortable"],"spinner":["sf-spinner"],"steps":["sf-steps"],"swiper":["sf-swiper"],"switch":["sf-switch"],"tabs":["sf-tabs"],"tag":["sf-tag","sf-tag-group"],"theme":["sf-theme-generator"],"theme-button":["sf-theme-button"],"tile":["sf-tile-metric"],"time":["sf-time"],"toast":["sf-toast"],"tree":["sf-tree","sf-tree-item"],"wizard":["sf-wizard"]},"fr":{"accordion":["sf-accordion"],"admin-menu":["sf-admin-menu"],"alert":["sf-alert","sf-alert-bar"],"avatar":["sf-avatar","sf-avatar-group"],"badge":["sf-badge"],"breadcrumbs":["sf-breadcrumbs"],"bulk":["sf-bulk-actions"],"button":["sf-button","sf-button-close","sf-button-copy","sf-button-icon"],"button-group":["sf-button-group"],"change":["sf-change"],"checkbox":["sf-checkbox"],"confirm":["sf-confirm","sf-confirm-change"],"contents":["sf-contents"],"core":["sf-button-copy","sf-composition","sf-display-settings","sf-file-download","sf-file-size","sf-fragment","sf-notify","sf-relative-day"],"display":["sf-display-settings"],"download-file":["download-file"],"drawer":["sf-drawer"],"dropdown":["sf-dropdown"],"editor":["sf-composition","sf-editor-inline","sf-editor-overlay"],"empty":["sf-empty-state"],"fab":["sf-fab"],"field-renderers":["sf-field-renderers"],"file":["sf-file-download","sf-file-preview","sf-file-upload"],"form":["sf-form"],"gallery":["sf-gallery"],"header":["sf-header-page","sf-header-site"],"help":["sf-help-mark"],"highlight":["sf-highlight"],"icon":["sf-icon"],"icon-search":["sf-icon-search"],"include":["sf-include"],"input":["sf-input","sf-input-choice","sf-input-code","sf-input-color","sf-input-country","sf-input-date","sf-input-image","sf-input-lookup","sf-input-quantity","sf-input-rich","sf-input-textarea"],"kbd":["sf-kbd"],"language":["sf-language"],"list":["sf-list","sf-list-attention","sf-list-description","sf-list-feed","sf-list-timeline"],"menu":["sf-menu","sf-menu-context"],"modal":["sf-modal"],"pager":["sf-pager"],"pagination":["sf-pagination"],"profile":["sf-profile-picker"],"progress":["sf-progress-bar","sf-progress-run","sf-progress-scale"],"quantity":["sf-quantity"],"radio":["sf-radio"],"reference":["sf-reference-link"],"resizer":["sf-resizer"],"scrollbar":["sf-scrollbar"],"search":["sf-search"],"segmented":["sf-segmented"],"settings":["sf-settings"],"slider":["sf-slider","sf-slider-range"],"sortable":["sf-sortable"],"spinner":["sf-spinner"],"steps":["sf-steps"],"swiper":["sf-swiper"],"switch":["sf-switch"],"tabs":["sf-tabs"],"tag":["sf-tag","sf-tag-group"],"theme":["sf-theme-generator"],"theme-button":["sf-theme-button"],"tile":["sf-tile-metric"],"time":["sf-time"],"toast":["sf-toast"],"tree":["sf-tree","sf-tree-item"],"wizard":["sf-wizard"]},"it":{"accordion":["sf-accordion"],"admin-menu":["sf-admin-menu"],"alert":["sf-alert","sf-alert-bar"],"avatar":["sf-avatar","sf-avatar-group"],"badge":["sf-badge"],"breadcrumbs":["sf-breadcrumbs"],"bulk":["sf-bulk-actions"],"button":["sf-button","sf-button-close","sf-button-copy","sf-button-icon"],"button-group":["sf-button-group"],"change":["sf-change"],"checkbox":["sf-checkbox"],"confirm":["sf-confirm","sf-confirm-change"],"contents":["sf-contents"],"core":["sf-button-copy","sf-composition","sf-display-settings","sf-file-download","sf-file-size","sf-fragment","sf-notify","sf-relative-day"],"display":["sf-display-settings"],"download-file":["download-file"],"drawer":["sf-drawer"],"dropdown":["sf-dropdown"],"editor":["sf-composition","sf-editor-inline","sf-editor-overlay"],"empty":["sf-empty-state"],"fab":["sf-fab"],"field-renderers":["sf-field-renderers"],"file":["sf-file-download","sf-file-preview","sf-file-upload"],"form":["sf-form"],"gallery":["sf-gallery"],"header":["sf-header-page","sf-header-site"],"help":["sf-help-mark"],"highlight":["sf-highlight"],"icon":["sf-icon"],"icon-search":["sf-icon-search"],"include":["sf-include"],"input":["sf-input","sf-input-choice","sf-input-code","sf-input-color","sf-input-country","sf-input-date","sf-input-image","sf-input-lookup","sf-input-quantity","sf-input-rich","sf-input-textarea"],"kbd":["sf-kbd"],"language":["sf-language"],"list":["sf-list","sf-list-attention","sf-list-description","sf-list-feed","sf-list-timeline"],"menu":["sf-menu","sf-menu-context"],"modal":["sf-modal"],"pager":["sf-pager"],"pagination":["sf-pagination"],"profile":["sf-profile-picker"],"progress":["sf-progress-bar","sf-progress-run","sf-progress-scale"],"quantity":["sf-quantity"],"radio":["sf-radio"],"reference":["sf-reference-link"],"resizer":["sf-resizer"],"scrollbar":["sf-scrollbar"],"search":["sf-search"],"segmented":["sf-segmented"],"settings":["sf-settings"],"slider":["sf-slider","sf-slider-range"],"sortable":["sf-sortable"],"spinner":["sf-spinner"],"steps":["sf-steps"],"swiper":["sf-swiper"],"switch":["sf-switch"],"tabs":["sf-tabs"],"tag":["sf-tag","sf-tag-group"],"theme":["sf-theme-generator"],"theme-button":["sf-theme-button"],"tile":["sf-tile-metric"],"time":["sf-time"],"toast":["sf-toast"],"tree":["sf-tree","sf-tree-item"],"wizard":["sf-wizard"]},"ja":{"accordion":["sf-accordion"],"admin-menu":["sf-admin-menu"],"alert":["sf-alert","sf-alert-bar"],"avatar":["sf-avatar","sf-avatar-group"],"badge":["sf-badge"],"breadcrumbs":["sf-breadcrumbs"],"bulk":["sf-bulk-actions"],"button":["sf-button","sf-button-close","sf-button-copy","sf-button-icon"],"button-group":["sf-button-group"],"change":["sf-change"],"checkbox":["sf-checkbox"],"confirm":["sf-confirm","sf-confirm-change"],"contents":["sf-contents"],"core":["sf-button-copy","sf-composition","sf-display-settings","sf-file-download","sf-file-size","sf-fragment","sf-notify","sf-relative-day"],"display":["sf-display-settings"],"download-file":["download-file"],"drawer":["sf-drawer"],"dropdown":["sf-dropdown"],"editor":["sf-composition","sf-editor-inline","sf-editor-overlay"],"empty":["sf-empty-state"],"fab":["sf-fab"],"field-renderers":["sf-field-renderers"],"file":["sf-file-download","sf-file-preview","sf-file-upload"],"form":["sf-form"],"gallery":["sf-gallery"],"header":["sf-header-page","sf-header-site"],"help":["sf-help-mark"],"highlight":["sf-highlight"],"icon":["sf-icon"],"icon-search":["sf-icon-search"],"include":["sf-include"],"input":["sf-input","sf-input-choice","sf-input-code","sf-input-color","sf-input-country","sf-input-date","sf-input-image","sf-input-lookup","sf-input-quantity","sf-input-rich","sf-input-textarea"],"kbd":["sf-kbd"],"language":["sf-language"],"list":["sf-list","sf-list-attention","sf-list-description","sf-list-feed","sf-list-timeline"],"menu":["sf-menu","sf-menu-context"],"modal":["sf-modal"],"pager":["sf-pager"],"pagination":["sf-pagination"],"profile":["sf-profile-picker"],"progress":["sf-progress-bar","sf-progress-run","sf-progress-scale"],"quantity":["sf-quantity"],"radio":["sf-radio"],"reference":["sf-reference-link"],"resizer":["sf-resizer"],"scrollbar":["sf-scrollbar"],"search":["sf-search"],"segmented":["sf-segmented"],"settings":["sf-settings"],"slider":["sf-slider","sf-slider-range"],"sortable":["sf-sortable"],"spinner":["sf-spinner"],"steps":["sf-steps"],"swiper":["sf-swiper"],"switch":["sf-switch"],"tabs":["sf-tabs"],"tag":["sf-tag","sf-tag-group"],"theme":["sf-theme-generator"],"theme-button":["sf-theme-button"],"tile":["sf-tile-metric"],"time":["sf-time"],"toast":["sf-toast"],"tree":["sf-tree","sf-tree-item"],"wizard":["sf-wizard"]},"ko":{"accordion":["sf-accordion"],"admin-menu":["sf-admin-menu"],"alert":["sf-alert","sf-alert-bar"],"avatar":["sf-avatar","sf-avatar-group"],"badge":["sf-badge"],"breadcrumbs":["sf-breadcrumbs"],"bulk":["sf-bulk-actions"],"button":["sf-button","sf-button-close","sf-button-copy","sf-button-icon"],"button-group":["sf-button-group"],"change":["sf-change"],"checkbox":["sf-checkbox"],"confirm":["sf-confirm","sf-confirm-change"],"contents":["sf-contents"],"core":["sf-button-copy","sf-composition","sf-display-settings","sf-file-download","sf-file-size","sf-fragment","sf-notify","sf-relative-day"],"display":["sf-display-settings"],"download-file":["download-file"],"drawer":["sf-drawer"],"dropdown":["sf-dropdown"],"editor":["sf-composition","sf-editor-inline","sf-editor-overlay"],"empty":["sf-empty-state"],"fab":["sf-fab"],"field-renderers":["sf-field-renderers"],"file":["sf-file-download","sf-file-preview","sf-file-upload"],"form":["sf-form"],"gallery":["sf-gallery"],"header":["sf-header-page","sf-header-site"],"help":["sf-help-mark"],"highlight":["sf-highlight"],"icon":["sf-icon"],"icon-search":["sf-icon-search"],"include":["sf-include"],"input":["sf-input","sf-input-choice","sf-input-code","sf-input-color","sf-input-country","sf-input-date","sf-input-image","sf-input-lookup","sf-input-quantity","sf-input-rich","sf-input-textarea"],"kbd":["sf-kbd"],"language":["sf-language"],"list":["sf-list","sf-list-attention","sf-list-description","sf-list-feed","sf-list-timeline"],"menu":["sf-menu","sf-menu-context"],"modal":["sf-modal"],"pager":["sf-pager"],"pagination":["sf-pagination"],"profile":["sf-profile-picker"],"progress":["sf-progress-bar","sf-progress-run","sf-progress-scale"],"quantity":["sf-quantity"],"radio":["sf-radio"],"reference":["sf-reference-link"],"resizer":["sf-resizer"],"scrollbar":["sf-scrollbar"],"search":["sf-search"],"segmented":["sf-segmented"],"settings":["sf-settings"],"slider":["sf-slider","sf-slider-range"],"sortable":["sf-sortable"],"spinner":["sf-spinner"],"steps":["sf-steps"],"swiper":["sf-swiper"],"switch":["sf-switch"],"tabs":["sf-tabs"],"tag":["sf-tag","sf-tag-group"],"theme":["sf-theme-generator"],"theme-button":["sf-theme-button"],"tile":["sf-tile-metric"],"time":["sf-time"],"toast":["sf-toast"],"tree":["sf-tree","sf-tree-item"],"wizard":["sf-wizard"]},"pt-br":{"accordion":["sf-accordion"],"admin-menu":["sf-admin-menu"],"alert":["sf-alert","sf-alert-bar"],"avatar":["sf-avatar","sf-avatar-group"],"badge":["sf-badge"],"breadcrumbs":["sf-breadcrumbs"],"bulk":["sf-bulk-actions"],"button":["sf-button","sf-button-close","sf-button-copy","sf-button-icon"],"button-group":["sf-button-group"],"change":["sf-change"],"checkbox":["sf-checkbox"],"confirm":["sf-confirm","sf-confirm-change"],"contents":["sf-contents"],"core":["sf-button-copy","sf-composition","sf-display-settings","sf-file-download","sf-file-size","sf-fragment","sf-notify","sf-relative-day"],"display":["sf-display-settings"],"download-file":["download-file"],"drawer":["sf-drawer"],"dropdown":["sf-dropdown"],"editor":["sf-composition","sf-editor-inline","sf-editor-overlay"],"empty":["sf-empty-state"],"fab":["sf-fab"],"field-renderers":["sf-field-renderers"],"file":["sf-file-download","sf-file-preview","sf-file-upload"],"form":["sf-form"],"gallery":["sf-gallery"],"header":["sf-header-page","sf-header-site"],"help":["sf-help-mark"],"highlight":["sf-highlight"],"icon":["sf-icon"],"icon-search":["sf-icon-search"],"include":["sf-include"],"input":["sf-input","sf-input-choice","sf-input-code","sf-input-color","sf-input-country","sf-input-date","sf-input-image","sf-input-lookup","sf-input-quantity","sf-input-rich","sf-input-textarea"],"kbd":["sf-kbd"],"language":["sf-language"],"list":["sf-list","sf-list-attention","sf-list-description","sf-list-feed","sf-list-timeline"],"menu":["sf-menu","sf-menu-context"],"modal":["sf-modal"],"pager":["sf-pager"],"pagination":["sf-pagination"],"profile":["sf-profile-picker"],"progress":["sf-progress-bar","sf-progress-run","sf-progress-scale"],"quantity":["sf-quantity"],"radio":["sf-radio"],"reference":["sf-reference-link"],"resizer":["sf-resizer"],"scrollbar":["sf-scrollbar"],"search":["sf-search"],"segmented":["sf-segmented"],"settings":["sf-settings"],"slider":["sf-slider","sf-slider-range"],"sortable":["sf-sortable"],"spinner":["sf-spinner"],"steps":["sf-steps"],"swiper":["sf-swiper"],"switch":["sf-switch"],"tabs":["sf-tabs"],"tag":["sf-tag","sf-tag-group"],"theme":["sf-theme-generator"],"theme-button":["sf-theme-button"],"tile":["sf-tile-metric"],"time":["sf-time"],"toast":["sf-toast"],"tree":["sf-tree","sf-tree-item"],"wizard":["sf-wizard"]},"ru":{"accordion":["sf-accordion"],"admin-menu":["sf-admin-menu"],"alert":["sf-alert","sf-alert-bar"],"avatar":["sf-avatar","sf-avatar-group"],"badge":["sf-badge"],"breadcrumbs":["sf-breadcrumbs"],"bulk":["sf-bulk-actions"],"button":["sf-button","sf-button-close","sf-button-copy","sf-button-icon"],"button-group":["sf-button-group"],"change":["sf-change"],"checkbox":["sf-checkbox"],"confirm":["sf-confirm","sf-confirm-change"],"contents":["sf-contents"],"core":["sf-button-copy","sf-composition","sf-display-settings","sf-file-download","sf-file-size","sf-fragment","sf-notify","sf-relative-day"],"display":["sf-display-settings"],"download-file":["download-file"],"drawer":["sf-drawer"],"dropdown":["sf-dropdown"],"editor":["sf-composition","sf-editor-inline","sf-editor-overlay"],"empty":["sf-empty-state"],"fab":["sf-fab"],"field-renderers":["sf-field-renderers"],"file":["sf-file-download","sf-file-preview","sf-file-upload"],"form":["sf-form"],"gallery":["sf-gallery"],"header":["sf-header-page","sf-header-site"],"help":["sf-help-mark"],"highlight":["sf-highlight"],"icon":["sf-icon"],"icon-search":["sf-icon-search"],"include":["sf-include"],"input":["sf-input","sf-input-choice","sf-input-code","sf-input-color","sf-input-country","sf-input-date","sf-input-image","sf-input-lookup","sf-input-quantity","sf-input-rich","sf-input-textarea"],"kbd":["sf-kbd"],"language":["sf-language"],"list":["sf-list","sf-list-attention","sf-list-description","sf-list-feed","sf-list-timeline"],"menu":["sf-menu","sf-menu-context"],"modal":["sf-modal"],"pager":["sf-pager"],"pagination":["sf-pagination"],"profile":["sf-profile-picker"],"progress":["sf-progress-bar","sf-progress-run","sf-progress-scale"],"quantity":["sf-quantity"],"radio":["sf-radio"],"reference":["sf-reference-link"],"resizer":["sf-resizer"],"scrollbar":["sf-scrollbar"],"search":["sf-search"],"segmented":["sf-segmented"],"settings":["sf-settings"],"slider":["sf-slider","sf-slider-range"],"sortable":["sf-sortable"],"spinner":["sf-spinner"],"steps":["sf-steps"],"swiper":["sf-swiper"],"switch":["sf-switch"],"tabs":["sf-tabs"],"tag":["sf-tag","sf-tag-group"],"theme":["sf-theme-generator"],"theme-button":["sf-theme-button"],"tile":["sf-tile-metric"],"time":["sf-time"],"toast":["sf-toast"],"tree":["sf-tree","sf-tree-item"],"wizard":["sf-wizard"]},"zh-hans":{"accordion":["sf-accordion"],"admin-menu":["sf-admin-menu"],"alert":["sf-alert","sf-alert-bar"],"avatar":["sf-avatar","sf-avatar-group"],"badge":["sf-badge"],"breadcrumbs":["sf-breadcrumbs"],"bulk":["sf-bulk-actions"],"button":["sf-button","sf-button-close","sf-button-copy","sf-button-icon"],"button-group":["sf-button-group"],"change":["sf-change"],"checkbox":["sf-checkbox"],"confirm":["sf-confirm","sf-confirm-change"],"contents":["sf-contents"],"core":["sf-button-copy","sf-composition","sf-display-settings","sf-file-download","sf-file-size","sf-fragment","sf-notify","sf-relative-day"],"display":["sf-display-settings"],"download-file":["download-file"],"drawer":["sf-drawer"],"dropdown":["sf-dropdown"],"editor":["sf-composition","sf-editor-inline","sf-editor-overlay"],"empty":["sf-empty-state"],"fab":["sf-fab"],"field-renderers":["sf-field-renderers"],"file":["sf-file-download","sf-file-preview","sf-file-upload"],"form":["sf-form"],"gallery":["sf-gallery"],"header":["sf-header-page","sf-header-site"],"help":["sf-help-mark"],"highlight":["sf-highlight"],"icon":["sf-icon"],"icon-search":["sf-icon-search"],"include":["sf-include"],"input":["sf-input","sf-input-choice","sf-input-code","sf-input-color","sf-input-country","sf-input-date","sf-input-image","sf-input-lookup","sf-input-quantity","sf-input-rich","sf-input-textarea"],"kbd":["sf-kbd"],"language":["sf-language"],"list":["sf-list","sf-list-attention","sf-list-description","sf-list-feed","sf-list-timeline"],"menu":["sf-menu","sf-menu-context"],"modal":["sf-modal"],"pager":["sf-pager"],"pagination":["sf-pagination"],"profile":["sf-profile-picker"],"progress":["sf-progress-bar","sf-progress-run","sf-progress-scale"],"quantity":["sf-quantity"],"radio":["sf-radio"],"reference":["sf-reference-link"],"resizer":["sf-resizer"],"scrollbar":["sf-scrollbar"],"search":["sf-search"],"segmented":["sf-segmented"],"settings":["sf-settings"],"slider":["sf-slider","sf-slider-range"],"sortable":["sf-sortable"],"spinner":["sf-spinner"],"steps":["sf-steps"],"swiper":["sf-swiper"],"switch":["sf-switch"],"tabs":["sf-tabs"],"tag":["sf-tag","sf-tag-group"],"theme":["sf-theme-generator"],"theme-button":["sf-theme-button"],"tile":["sf-tile-metric"],"time":["sf-time"],"toast":["sf-toast"],"tree":["sf-tree","sf-tree-item"],"wizard":["sf-wizard"]}},"coverage":{"ar":{"words":2358,"translated":2358,"share":100},"de":{"words":2358,"translated":2358,"share":100},"es":{"words":2358,"translated":2358,"share":100},"fr":{"words":2358,"translated":2358,"share":100},"it":{"words":2358,"translated":2358,"share":100},"ja":{"words":2358,"translated":2358,"share":100},"ko":{"words":2358,"translated":2358,"share":100},"pt-br":{"words":2358,"translated":2358,"share":100},"ru":{"words":2358,"translated":2358,"share":100},"zh-hans":{"words":2358,"translated":2358,"share":100}}}');
+module.exports = /*#__PURE__*/JSON.parse('{"schema":"simai.language-pack-index","schema_version":1,"delivery":"framework","languages":["ar","de","es","fr","it","ja","ko","pt-br","ru","zh-hans"],"aliases":{"pt":"pt-br","zh":"zh-hans","zh-cn":"zh-hans","zh-sg":"zh-hans"},"parts":{"ar":{"accordion":["sf-accordion"],"admin-menu":["sf-admin-menu"],"alert":["sf-alert","sf-alert-bar"],"avatar":["sf-avatar","sf-avatar-group"],"badge":["sf-badge"],"breadcrumbs":["sf-breadcrumbs"],"bulk":["sf-bulk-actions"],"button":["sf-button","sf-button-close","sf-button-copy","sf-button-icon"],"button-group":["sf-button-group"],"change":["sf-change"],"checkbox":["sf-checkbox"],"confirm":["sf-confirm","sf-confirm-change"],"contents":["sf-contents"],"core":["sf-button-copy","sf-composition","sf-display-settings","sf-file-download","sf-file-size","sf-fragment","sf-notify","sf-relative-day"],"display":["sf-display-settings"],"download-file":["download-file"],"drawer":["sf-drawer"],"dropdown":["sf-dropdown"],"editor":["sf-composition","sf-editor-inline","sf-editor-overlay"],"empty":["sf-empty-state"],"fab":["sf-fab"],"field-renderers":["sf-field-renderers"],"file":["sf-file-download","sf-file-preview","sf-file-upload"],"form":["sf-form"],"gallery":["sf-gallery"],"header":["sf-header-page","sf-header-site"],"help":["sf-help-mark"],"highlight":["sf-highlight"],"icon":["sf-icon"],"icon-search":["sf-icon-search"],"include":["sf-include"],"input":["sf-input","sf-input-choice","sf-input-code","sf-input-color","sf-input-country","sf-input-date","sf-input-image","sf-input-lookup","sf-input-quantity","sf-input-rich","sf-input-textarea"],"kbd":["sf-kbd"],"language":["sf-language"],"list":["sf-list","sf-list-attention","sf-list-description","sf-list-feed","sf-list-timeline"],"menu":["sf-menu","sf-menu-context"],"modal":["sf-modal"],"pager":["sf-pager"],"pagination":["sf-pagination"],"profile":["sf-profile-picker"],"progress":["sf-progress-bar","sf-progress-run","sf-progress-scale"],"quantity":["sf-quantity"],"radio":["sf-radio"],"reference":["sf-reference-link"],"resizer":["sf-resizer"],"scrollbar":["sf-scrollbar"],"search":["sf-search"],"segmented":["sf-segmented"],"settings":["sf-settings"],"slider":["sf-slider","sf-slider-range"],"sortable":["sf-sortable"],"spinner":["sf-spinner"],"steps":["sf-steps"],"swiper":["sf-swiper"],"switch":["sf-switch"],"tabs":["sf-tabs"],"tag":["sf-tag","sf-tag-group"],"theme":["sf-theme-generator"],"theme-button":["sf-theme-button"],"tile":["sf-tile-metric"],"time":["sf-time"],"toast":["sf-toast"],"tree":["sf-tree","sf-tree-item"],"wizard":["sf-wizard"]},"de":{"accordion":["sf-accordion"],"admin-menu":["sf-admin-menu"],"alert":["sf-alert","sf-alert-bar"],"avatar":["sf-avatar","sf-avatar-group"],"badge":["sf-badge"],"breadcrumbs":["sf-breadcrumbs"],"bulk":["sf-bulk-actions"],"button":["sf-button","sf-button-close","sf-button-copy","sf-button-icon"],"button-group":["sf-button-group"],"change":["sf-change"],"checkbox":["sf-checkbox"],"confirm":["sf-confirm","sf-confirm-change"],"contents":["sf-contents"],"core":["sf-button-copy","sf-composition","sf-display-settings","sf-file-download","sf-file-size","sf-fragment","sf-notify","sf-relative-day"],"display":["sf-display-settings"],"download-file":["download-file"],"drawer":["sf-drawer"],"dropdown":["sf-dropdown"],"editor":["sf-composition","sf-editor-inline","sf-editor-overlay"],"empty":["sf-empty-state"],"fab":["sf-fab"],"field-renderers":["sf-field-renderers"],"file":["sf-file-download","sf-file-preview","sf-file-upload"],"form":["sf-form"],"gallery":["sf-gallery"],"header":["sf-header-page","sf-header-site"],"help":["sf-help-mark"],"highlight":["sf-highlight"],"icon":["sf-icon"],"icon-search":["sf-icon-search"],"include":["sf-include"],"input":["sf-input","sf-input-choice","sf-input-code","sf-input-color","sf-input-country","sf-input-date","sf-input-image","sf-input-lookup","sf-input-quantity","sf-input-rich","sf-input-textarea"],"kbd":["sf-kbd"],"language":["sf-language"],"list":["sf-list","sf-list-attention","sf-list-description","sf-list-feed","sf-list-timeline"],"menu":["sf-menu","sf-menu-context"],"modal":["sf-modal"],"pager":["sf-pager"],"pagination":["sf-pagination"],"profile":["sf-profile-picker"],"progress":["sf-progress-bar","sf-progress-run","sf-progress-scale"],"quantity":["sf-quantity"],"radio":["sf-radio"],"reference":["sf-reference-link"],"resizer":["sf-resizer"],"scrollbar":["sf-scrollbar"],"search":["sf-search"],"segmented":["sf-segmented"],"settings":["sf-settings"],"slider":["sf-slider","sf-slider-range"],"sortable":["sf-sortable"],"spinner":["sf-spinner"],"steps":["sf-steps"],"swiper":["sf-swiper"],"switch":["sf-switch"],"tabs":["sf-tabs"],"tag":["sf-tag","sf-tag-group"],"theme":["sf-theme-generator"],"theme-button":["sf-theme-button"],"tile":["sf-tile-metric"],"time":["sf-time"],"toast":["sf-toast"],"tree":["sf-tree","sf-tree-item"],"wizard":["sf-wizard"]},"es":{"accordion":["sf-accordion"],"admin-menu":["sf-admin-menu"],"alert":["sf-alert","sf-alert-bar"],"avatar":["sf-avatar","sf-avatar-group"],"badge":["sf-badge"],"breadcrumbs":["sf-breadcrumbs"],"bulk":["sf-bulk-actions"],"button":["sf-button","sf-button-close","sf-button-copy","sf-button-icon"],"button-group":["sf-button-group"],"change":["sf-change"],"checkbox":["sf-checkbox"],"confirm":["sf-confirm","sf-confirm-change"],"contents":["sf-contents"],"core":["sf-button-copy","sf-composition","sf-display-settings","sf-file-download","sf-file-size","sf-fragment","sf-notify","sf-relative-day"],"display":["sf-display-settings"],"download-file":["download-file"],"drawer":["sf-drawer"],"dropdown":["sf-dropdown"],"editor":["sf-composition","sf-editor-inline","sf-editor-overlay"],"empty":["sf-empty-state"],"fab":["sf-fab"],"field-renderers":["sf-field-renderers"],"file":["sf-file-download","sf-file-preview","sf-file-upload"],"form":["sf-form"],"gallery":["sf-gallery"],"header":["sf-header-page","sf-header-site"],"help":["sf-help-mark"],"highlight":["sf-highlight"],"icon":["sf-icon"],"icon-search":["sf-icon-search"],"include":["sf-include"],"input":["sf-input","sf-input-choice","sf-input-code","sf-input-color","sf-input-country","sf-input-date","sf-input-image","sf-input-lookup","sf-input-quantity","sf-input-rich","sf-input-textarea"],"kbd":["sf-kbd"],"language":["sf-language"],"list":["sf-list","sf-list-attention","sf-list-description","sf-list-feed","sf-list-timeline"],"menu":["sf-menu","sf-menu-context"],"modal":["sf-modal"],"pager":["sf-pager"],"pagination":["sf-pagination"],"profile":["sf-profile-picker"],"progress":["sf-progress-bar","sf-progress-run","sf-progress-scale"],"quantity":["sf-quantity"],"radio":["sf-radio"],"reference":["sf-reference-link"],"resizer":["sf-resizer"],"scrollbar":["sf-scrollbar"],"search":["sf-search"],"segmented":["sf-segmented"],"settings":["sf-settings"],"slider":["sf-slider","sf-slider-range"],"sortable":["sf-sortable"],"spinner":["sf-spinner"],"steps":["sf-steps"],"swiper":["sf-swiper"],"switch":["sf-switch"],"tabs":["sf-tabs"],"tag":["sf-tag","sf-tag-group"],"theme":["sf-theme-generator"],"theme-button":["sf-theme-button"],"tile":["sf-tile-metric"],"time":["sf-time"],"toast":["sf-toast"],"tree":["sf-tree","sf-tree-item"],"wizard":["sf-wizard"]},"fr":{"accordion":["sf-accordion"],"admin-menu":["sf-admin-menu"],"alert":["sf-alert","sf-alert-bar"],"avatar":["sf-avatar","sf-avatar-group"],"badge":["sf-badge"],"breadcrumbs":["sf-breadcrumbs"],"bulk":["sf-bulk-actions"],"button":["sf-button","sf-button-close","sf-button-copy","sf-button-icon"],"button-group":["sf-button-group"],"change":["sf-change"],"checkbox":["sf-checkbox"],"confirm":["sf-confirm","sf-confirm-change"],"contents":["sf-contents"],"core":["sf-button-copy","sf-composition","sf-display-settings","sf-file-download","sf-file-size","sf-fragment","sf-notify","sf-relative-day"],"display":["sf-display-settings"],"download-file":["download-file"],"drawer":["sf-drawer"],"dropdown":["sf-dropdown"],"editor":["sf-composition","sf-editor-inline","sf-editor-overlay"],"empty":["sf-empty-state"],"fab":["sf-fab"],"field-renderers":["sf-field-renderers"],"file":["sf-file-download","sf-file-preview","sf-file-upload"],"form":["sf-form"],"gallery":["sf-gallery"],"header":["sf-header-page","sf-header-site"],"help":["sf-help-mark"],"highlight":["sf-highlight"],"icon":["sf-icon"],"icon-search":["sf-icon-search"],"include":["sf-include"],"input":["sf-input","sf-input-choice","sf-input-code","sf-input-color","sf-input-country","sf-input-date","sf-input-image","sf-input-lookup","sf-input-quantity","sf-input-rich","sf-input-textarea"],"kbd":["sf-kbd"],"language":["sf-language"],"list":["sf-list","sf-list-attention","sf-list-description","sf-list-feed","sf-list-timeline"],"menu":["sf-menu","sf-menu-context"],"modal":["sf-modal"],"pager":["sf-pager"],"pagination":["sf-pagination"],"profile":["sf-profile-picker"],"progress":["sf-progress-bar","sf-progress-run","sf-progress-scale"],"quantity":["sf-quantity"],"radio":["sf-radio"],"reference":["sf-reference-link"],"resizer":["sf-resizer"],"scrollbar":["sf-scrollbar"],"search":["sf-search"],"segmented":["sf-segmented"],"settings":["sf-settings"],"slider":["sf-slider","sf-slider-range"],"sortable":["sf-sortable"],"spinner":["sf-spinner"],"steps":["sf-steps"],"swiper":["sf-swiper"],"switch":["sf-switch"],"tabs":["sf-tabs"],"tag":["sf-tag","sf-tag-group"],"theme":["sf-theme-generator"],"theme-button":["sf-theme-button"],"tile":["sf-tile-metric"],"time":["sf-time"],"toast":["sf-toast"],"tree":["sf-tree","sf-tree-item"],"wizard":["sf-wizard"]},"it":{"accordion":["sf-accordion"],"admin-menu":["sf-admin-menu"],"alert":["sf-alert","sf-alert-bar"],"avatar":["sf-avatar","sf-avatar-group"],"badge":["sf-badge"],"breadcrumbs":["sf-breadcrumbs"],"bulk":["sf-bulk-actions"],"button":["sf-button","sf-button-close","sf-button-copy","sf-button-icon"],"button-group":["sf-button-group"],"change":["sf-change"],"checkbox":["sf-checkbox"],"confirm":["sf-confirm","sf-confirm-change"],"contents":["sf-contents"],"core":["sf-button-copy","sf-composition","sf-display-settings","sf-file-download","sf-file-size","sf-fragment","sf-notify","sf-relative-day"],"display":["sf-display-settings"],"download-file":["download-file"],"drawer":["sf-drawer"],"dropdown":["sf-dropdown"],"editor":["sf-composition","sf-editor-inline","sf-editor-overlay"],"empty":["sf-empty-state"],"fab":["sf-fab"],"field-renderers":["sf-field-renderers"],"file":["sf-file-download","sf-file-preview","sf-file-upload"],"form":["sf-form"],"gallery":["sf-gallery"],"header":["sf-header-page","sf-header-site"],"help":["sf-help-mark"],"highlight":["sf-highlight"],"icon":["sf-icon"],"icon-search":["sf-icon-search"],"include":["sf-include"],"input":["sf-input","sf-input-choice","sf-input-code","sf-input-color","sf-input-country","sf-input-date","sf-input-image","sf-input-lookup","sf-input-quantity","sf-input-rich","sf-input-textarea"],"kbd":["sf-kbd"],"language":["sf-language"],"list":["sf-list","sf-list-attention","sf-list-description","sf-list-feed","sf-list-timeline"],"menu":["sf-menu","sf-menu-context"],"modal":["sf-modal"],"pager":["sf-pager"],"pagination":["sf-pagination"],"profile":["sf-profile-picker"],"progress":["sf-progress-bar","sf-progress-run","sf-progress-scale"],"quantity":["sf-quantity"],"radio":["sf-radio"],"reference":["sf-reference-link"],"resizer":["sf-resizer"],"scrollbar":["sf-scrollbar"],"search":["sf-search"],"segmented":["sf-segmented"],"settings":["sf-settings"],"slider":["sf-slider","sf-slider-range"],"sortable":["sf-sortable"],"spinner":["sf-spinner"],"steps":["sf-steps"],"swiper":["sf-swiper"],"switch":["sf-switch"],"tabs":["sf-tabs"],"tag":["sf-tag","sf-tag-group"],"theme":["sf-theme-generator"],"theme-button":["sf-theme-button"],"tile":["sf-tile-metric"],"time":["sf-time"],"toast":["sf-toast"],"tree":["sf-tree","sf-tree-item"],"wizard":["sf-wizard"]},"ja":{"accordion":["sf-accordion"],"admin-menu":["sf-admin-menu"],"alert":["sf-alert","sf-alert-bar"],"avatar":["sf-avatar","sf-avatar-group"],"badge":["sf-badge"],"breadcrumbs":["sf-breadcrumbs"],"bulk":["sf-bulk-actions"],"button":["sf-button","sf-button-close","sf-button-copy","sf-button-icon"],"button-group":["sf-button-group"],"change":["sf-change"],"checkbox":["sf-checkbox"],"confirm":["sf-confirm","sf-confirm-change"],"contents":["sf-contents"],"core":["sf-button-copy","sf-composition","sf-display-settings","sf-file-download","sf-file-size","sf-fragment","sf-notify","sf-relative-day"],"display":["sf-display-settings"],"download-file":["download-file"],"drawer":["sf-drawer"],"dropdown":["sf-dropdown"],"editor":["sf-composition","sf-editor-inline","sf-editor-overlay"],"empty":["sf-empty-state"],"fab":["sf-fab"],"field-renderers":["sf-field-renderers"],"file":["sf-file-download","sf-file-preview","sf-file-upload"],"form":["sf-form"],"gallery":["sf-gallery"],"header":["sf-header-page","sf-header-site"],"help":["sf-help-mark"],"highlight":["sf-highlight"],"icon":["sf-icon"],"icon-search":["sf-icon-search"],"include":["sf-include"],"input":["sf-input","sf-input-choice","sf-input-code","sf-input-color","sf-input-country","sf-input-date","sf-input-image","sf-input-lookup","sf-input-quantity","sf-input-rich","sf-input-textarea"],"kbd":["sf-kbd"],"language":["sf-language"],"list":["sf-list","sf-list-attention","sf-list-description","sf-list-feed","sf-list-timeline"],"menu":["sf-menu","sf-menu-context"],"modal":["sf-modal"],"pager":["sf-pager"],"pagination":["sf-pagination"],"profile":["sf-profile-picker"],"progress":["sf-progress-bar","sf-progress-run","sf-progress-scale"],"quantity":["sf-quantity"],"radio":["sf-radio"],"reference":["sf-reference-link"],"resizer":["sf-resizer"],"scrollbar":["sf-scrollbar"],"search":["sf-search"],"segmented":["sf-segmented"],"settings":["sf-settings"],"slider":["sf-slider","sf-slider-range"],"sortable":["sf-sortable"],"spinner":["sf-spinner"],"steps":["sf-steps"],"swiper":["sf-swiper"],"switch":["sf-switch"],"tabs":["sf-tabs"],"tag":["sf-tag","sf-tag-group"],"theme":["sf-theme-generator"],"theme-button":["sf-theme-button"],"tile":["sf-tile-metric"],"time":["sf-time"],"toast":["sf-toast"],"tree":["sf-tree","sf-tree-item"],"wizard":["sf-wizard"]},"ko":{"accordion":["sf-accordion"],"admin-menu":["sf-admin-menu"],"alert":["sf-alert","sf-alert-bar"],"avatar":["sf-avatar","sf-avatar-group"],"badge":["sf-badge"],"breadcrumbs":["sf-breadcrumbs"],"bulk":["sf-bulk-actions"],"button":["sf-button","sf-button-close","sf-button-copy","sf-button-icon"],"button-group":["sf-button-group"],"change":["sf-change"],"checkbox":["sf-checkbox"],"confirm":["sf-confirm","sf-confirm-change"],"contents":["sf-contents"],"core":["sf-button-copy","sf-composition","sf-display-settings","sf-file-download","sf-file-size","sf-fragment","sf-notify","sf-relative-day"],"display":["sf-display-settings"],"download-file":["download-file"],"drawer":["sf-drawer"],"dropdown":["sf-dropdown"],"editor":["sf-composition","sf-editor-inline","sf-editor-overlay"],"empty":["sf-empty-state"],"fab":["sf-fab"],"field-renderers":["sf-field-renderers"],"file":["sf-file-download","sf-file-preview","sf-file-upload"],"form":["sf-form"],"gallery":["sf-gallery"],"header":["sf-header-page","sf-header-site"],"help":["sf-help-mark"],"highlight":["sf-highlight"],"icon":["sf-icon"],"icon-search":["sf-icon-search"],"include":["sf-include"],"input":["sf-input","sf-input-choice","sf-input-code","sf-input-color","sf-input-country","sf-input-date","sf-input-image","sf-input-lookup","sf-input-quantity","sf-input-rich","sf-input-textarea"],"kbd":["sf-kbd"],"language":["sf-language"],"list":["sf-list","sf-list-attention","sf-list-description","sf-list-feed","sf-list-timeline"],"menu":["sf-menu","sf-menu-context"],"modal":["sf-modal"],"pager":["sf-pager"],"pagination":["sf-pagination"],"profile":["sf-profile-picker"],"progress":["sf-progress-bar","sf-progress-run","sf-progress-scale"],"quantity":["sf-quantity"],"radio":["sf-radio"],"reference":["sf-reference-link"],"resizer":["sf-resizer"],"scrollbar":["sf-scrollbar"],"search":["sf-search"],"segmented":["sf-segmented"],"settings":["sf-settings"],"slider":["sf-slider","sf-slider-range"],"sortable":["sf-sortable"],"spinner":["sf-spinner"],"steps":["sf-steps"],"swiper":["sf-swiper"],"switch":["sf-switch"],"tabs":["sf-tabs"],"tag":["sf-tag","sf-tag-group"],"theme":["sf-theme-generator"],"theme-button":["sf-theme-button"],"tile":["sf-tile-metric"],"time":["sf-time"],"toast":["sf-toast"],"tree":["sf-tree","sf-tree-item"],"wizard":["sf-wizard"]},"pt-br":{"accordion":["sf-accordion"],"admin-menu":["sf-admin-menu"],"alert":["sf-alert","sf-alert-bar"],"avatar":["sf-avatar","sf-avatar-group"],"badge":["sf-badge"],"breadcrumbs":["sf-breadcrumbs"],"bulk":["sf-bulk-actions"],"button":["sf-button","sf-button-close","sf-button-copy","sf-button-icon"],"button-group":["sf-button-group"],"change":["sf-change"],"checkbox":["sf-checkbox"],"confirm":["sf-confirm","sf-confirm-change"],"contents":["sf-contents"],"core":["sf-button-copy","sf-composition","sf-display-settings","sf-file-download","sf-file-size","sf-fragment","sf-notify","sf-relative-day"],"display":["sf-display-settings"],"download-file":["download-file"],"drawer":["sf-drawer"],"dropdown":["sf-dropdown"],"editor":["sf-composition","sf-editor-inline","sf-editor-overlay"],"empty":["sf-empty-state"],"fab":["sf-fab"],"field-renderers":["sf-field-renderers"],"file":["sf-file-download","sf-file-preview","sf-file-upload"],"form":["sf-form"],"gallery":["sf-gallery"],"header":["sf-header-page","sf-header-site"],"help":["sf-help-mark"],"highlight":["sf-highlight"],"icon":["sf-icon"],"icon-search":["sf-icon-search"],"include":["sf-include"],"input":["sf-input","sf-input-choice","sf-input-code","sf-input-color","sf-input-country","sf-input-date","sf-input-image","sf-input-lookup","sf-input-quantity","sf-input-rich","sf-input-textarea"],"kbd":["sf-kbd"],"language":["sf-language"],"list":["sf-list","sf-list-attention","sf-list-description","sf-list-feed","sf-list-timeline"],"menu":["sf-menu","sf-menu-context"],"modal":["sf-modal"],"pager":["sf-pager"],"pagination":["sf-pagination"],"profile":["sf-profile-picker"],"progress":["sf-progress-bar","sf-progress-run","sf-progress-scale"],"quantity":["sf-quantity"],"radio":["sf-radio"],"reference":["sf-reference-link"],"resizer":["sf-resizer"],"scrollbar":["sf-scrollbar"],"search":["sf-search"],"segmented":["sf-segmented"],"settings":["sf-settings"],"slider":["sf-slider","sf-slider-range"],"sortable":["sf-sortable"],"spinner":["sf-spinner"],"steps":["sf-steps"],"swiper":["sf-swiper"],"switch":["sf-switch"],"tabs":["sf-tabs"],"tag":["sf-tag","sf-tag-group"],"theme":["sf-theme-generator"],"theme-button":["sf-theme-button"],"tile":["sf-tile-metric"],"time":["sf-time"],"toast":["sf-toast"],"tree":["sf-tree","sf-tree-item"],"wizard":["sf-wizard"]},"ru":{"accordion":["sf-accordion"],"admin-menu":["sf-admin-menu"],"alert":["sf-alert","sf-alert-bar"],"avatar":["sf-avatar","sf-avatar-group"],"badge":["sf-badge"],"breadcrumbs":["sf-breadcrumbs"],"bulk":["sf-bulk-actions"],"button":["sf-button","sf-button-close","sf-button-copy","sf-button-icon"],"button-group":["sf-button-group"],"change":["sf-change"],"checkbox":["sf-checkbox"],"confirm":["sf-confirm","sf-confirm-change"],"contents":["sf-contents"],"core":["sf-button-copy","sf-composition","sf-display-settings","sf-file-download","sf-file-size","sf-fragment","sf-notify","sf-relative-day"],"display":["sf-display-settings"],"download-file":["download-file"],"drawer":["sf-drawer"],"dropdown":["sf-dropdown"],"editor":["sf-composition","sf-editor-inline","sf-editor-overlay"],"empty":["sf-empty-state"],"fab":["sf-fab"],"field-renderers":["sf-field-renderers"],"file":["sf-file-download","sf-file-preview","sf-file-upload"],"form":["sf-form"],"gallery":["sf-gallery"],"header":["sf-header-page","sf-header-site"],"help":["sf-help-mark"],"highlight":["sf-highlight"],"icon":["sf-icon"],"icon-search":["sf-icon-search"],"include":["sf-include"],"input":["sf-input","sf-input-choice","sf-input-code","sf-input-color","sf-input-country","sf-input-date","sf-input-image","sf-input-lookup","sf-input-quantity","sf-input-rich","sf-input-textarea"],"kbd":["sf-kbd"],"language":["sf-language"],"list":["sf-list","sf-list-attention","sf-list-description","sf-list-feed","sf-list-timeline"],"menu":["sf-menu","sf-menu-context"],"modal":["sf-modal"],"pager":["sf-pager"],"pagination":["sf-pagination"],"profile":["sf-profile-picker"],"progress":["sf-progress-bar","sf-progress-run","sf-progress-scale"],"quantity":["sf-quantity"],"radio":["sf-radio"],"reference":["sf-reference-link"],"resizer":["sf-resizer"],"scrollbar":["sf-scrollbar"],"search":["sf-search"],"segmented":["sf-segmented"],"settings":["sf-settings"],"slider":["sf-slider","sf-slider-range"],"sortable":["sf-sortable"],"spinner":["sf-spinner"],"steps":["sf-steps"],"swiper":["sf-swiper"],"switch":["sf-switch"],"tabs":["sf-tabs"],"tag":["sf-tag","sf-tag-group"],"theme":["sf-theme-generator"],"theme-button":["sf-theme-button"],"tile":["sf-tile-metric"],"time":["sf-time"],"toast":["sf-toast"],"tree":["sf-tree","sf-tree-item"],"wizard":["sf-wizard"]},"zh-hans":{"accordion":["sf-accordion"],"admin-menu":["sf-admin-menu"],"alert":["sf-alert","sf-alert-bar"],"avatar":["sf-avatar","sf-avatar-group"],"badge":["sf-badge"],"breadcrumbs":["sf-breadcrumbs"],"bulk":["sf-bulk-actions"],"button":["sf-button","sf-button-close","sf-button-copy","sf-button-icon"],"button-group":["sf-button-group"],"change":["sf-change"],"checkbox":["sf-checkbox"],"confirm":["sf-confirm","sf-confirm-change"],"contents":["sf-contents"],"core":["sf-button-copy","sf-composition","sf-display-settings","sf-file-download","sf-file-size","sf-fragment","sf-notify","sf-relative-day"],"display":["sf-display-settings"],"download-file":["download-file"],"drawer":["sf-drawer"],"dropdown":["sf-dropdown"],"editor":["sf-composition","sf-editor-inline","sf-editor-overlay"],"empty":["sf-empty-state"],"fab":["sf-fab"],"field-renderers":["sf-field-renderers"],"file":["sf-file-download","sf-file-preview","sf-file-upload"],"form":["sf-form"],"gallery":["sf-gallery"],"header":["sf-header-page","sf-header-site"],"help":["sf-help-mark"],"highlight":["sf-highlight"],"icon":["sf-icon"],"icon-search":["sf-icon-search"],"include":["sf-include"],"input":["sf-input","sf-input-choice","sf-input-code","sf-input-color","sf-input-country","sf-input-date","sf-input-image","sf-input-lookup","sf-input-quantity","sf-input-rich","sf-input-textarea"],"kbd":["sf-kbd"],"language":["sf-language"],"list":["sf-list","sf-list-attention","sf-list-description","sf-list-feed","sf-list-timeline"],"menu":["sf-menu","sf-menu-context"],"modal":["sf-modal"],"pager":["sf-pager"],"pagination":["sf-pagination"],"profile":["sf-profile-picker"],"progress":["sf-progress-bar","sf-progress-run","sf-progress-scale"],"quantity":["sf-quantity"],"radio":["sf-radio"],"reference":["sf-reference-link"],"resizer":["sf-resizer"],"scrollbar":["sf-scrollbar"],"search":["sf-search"],"segmented":["sf-segmented"],"settings":["sf-settings"],"slider":["sf-slider","sf-slider-range"],"sortable":["sf-sortable"],"spinner":["sf-spinner"],"steps":["sf-steps"],"swiper":["sf-swiper"],"switch":["sf-switch"],"tabs":["sf-tabs"],"tag":["sf-tag","sf-tag-group"],"theme":["sf-theme-generator"],"theme-button":["sf-theme-button"],"tile":["sf-tile-metric"],"time":["sf-time"],"toast":["sf-toast"],"tree":["sf-tree","sf-tree-item"],"wizard":["sf-wizard"]}},"coverage":{"ar":{"words":2364,"translated":2364,"share":100},"de":{"words":2364,"translated":2364,"share":100},"es":{"words":2364,"translated":2364,"share":100},"fr":{"words":2364,"translated":2364,"share":100},"it":{"words":2364,"translated":2364,"share":100},"ja":{"words":2364,"translated":2364,"share":100},"ko":{"words":2364,"translated":2364,"share":100},"pt-br":{"words":2364,"translated":2364,"share":100},"ru":{"words":2364,"translated":2364,"share":100},"zh-hans":{"words":2364,"translated":2364,"share":100}}}');
 
 /***/ }
 

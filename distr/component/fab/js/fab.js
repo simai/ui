@@ -142,10 +142,15 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var _core_js_page_language__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__("8489d1f5bab4");
 /* harmony import */ var _lang_index_mjs__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__("4e1438232b52");
 /* harmony import */ var _fab_checks_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__("d4471fc3edad");
+/* harmony import */ var _core_js_reading_position_js__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__("6978f1cc153b");
 
 
  // The words live in the component's language files (localization study LC-4).
 
+
+ // The box that scrolls the button's place (null for the document): in an
+// admin shell the work area, not the window (foundation-sticky-and-scroll.md,
+// rule 4).
 
 
 const FAB_TEXT = _lang_index_mjs__WEBPACK_IMPORTED_MODULE_3__["default"];
@@ -155,6 +160,9 @@ class Fab extends _core_js_ComponentObserver__WEBPACK_IMPORTED_MODULE_0__.Compon
   static componentName = 'Fab';
   html = null;
   scrollHandler = this.scrollSetup.bind(this);
+  topHandler = this.top.bind(this);
+  scrollBox = null;
+  watching = false;
 
   constructor(props) {
     super(props);
@@ -209,14 +217,14 @@ class Fab extends _core_js_ComponentObserver__WEBPACK_IMPORTED_MODULE_0__.Compon
 
   top() {
     const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    window.scrollTo({
+    (this.scrollBox ?? window).scrollTo({
       top: 0,
       behavior: reduceMotion ? 'auto' : 'smooth'
     });
   }
 
   scrollSetup() {
-    if (window.scrollY > 200) {
+    if ((this.scrollBox ? this.scrollBox.scrollTop : window.scrollY) > 200) {
       this.button.classList.replace('opacity-0', 'opacity-full');
       this.button.classList.replace('invisible', 'visible');
     } else {
@@ -226,14 +234,32 @@ class Fab extends _core_js_ComponentObserver__WEBPACK_IMPORTED_MODULE_0__.Compon
   }
 
   init() {
-    this.button.addEventListener('click', this.top);
-    window.addEventListener('scroll', this.scrollHandler);
+    this.button.addEventListener('click', this.topHandler);
+    this.watchScroll(); // The button is placed after init: the box that scrolls its place is
+    // known once it stands in the page.
+
+    if (!this.button.isConnected) requestAnimationFrame(() => this.watchScroll());
+  } // Listens to the box that scrolls the button's place, or the window.
+
+
+  watchScroll() {
+    if (!this.button) return;
+    const box = this.button.isConnected ? (0,_core_js_reading_position_js__WEBPACK_IMPORTED_MODULE_5__.scrollerOf)(this.button) : null;
+    if (this.watching && box === this.scrollBox) return;
+    if (this.watching) (this.scrollBox ?? window).removeEventListener('scroll', this.scrollHandler);
+    this.scrollBox = box;
+    (box ?? window).addEventListener('scroll', this.scrollHandler, {
+      passive: true
+    });
+    this.watching = true;
     this.scrollSetup();
   }
 
   destroyInternal() {
-    window.removeEventListener('scroll', this.scrollHandler);
-    this.button.removeEventListener('click', this.top);
+    if (this.watching) (this.scrollBox ?? window).removeEventListener('scroll', this.scrollHandler);
+    this.watching = false;
+    this.scrollBox = null;
+    this.button.removeEventListener('click', this.topHandler);
   }
 
 }
@@ -794,6 +820,48 @@ if (typeof globalThis !== 'undefined') {
   api.clear = clearDeprecations;
   api.note = noteDeprecated;
   globalThis.SF.deprecations = api;
+}
+
+/***/ },
+
+/***/ "2ee7a47e9b10"
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   MOTION_ATTRIBUTE: () => (/* binding */ MOTION_ATTRIBUTE),
+/* harmony export */   MOTION_CHANGE: () => (/* binding */ MOTION_CHANGE),
+/* harmony export */   reducedMotion: () => (/* binding */ reducedMotion),
+/* harmony export */   watchMotion: () => (/* binding */ watchMotion)
+/* harmony export */ });
+// Whether to keep things still: the device asks for less motion
+// (prefers-reduced-motion: reduce), or the person stopped motion on this site
+// (<html data-sf-motion="reduce">, written by the sf-display-settings panel
+// through SF.displaySettings; owner decision C196, 2026-11-15). Core's own
+// scripts read this one function; the core sheet stops CSS animations and
+// transitions under the same mark (core/scss/_sf_css__display.scss).
+//
+// No state and no side effect, so every bundle may carry it.
+const MOTION_ATTRIBUTE = 'data-sf-motion';
+const MOTION_CHANGE = 'sf-display-change';
+function reducedMotion(root = globalThis.document?.documentElement, win = globalThis) {
+  try {
+    if (win.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return true;
+  } catch {// No media queries here: only the page's own mark.
+  }
+
+  return root?.getAttribute?.(MOTION_ATTRIBUTE) === 'reduce';
+} // Calls `listener` when either source changes; returns the stop.
+
+function watchMotion(listener, win = globalThis) {
+  const media = win.matchMedia?.('(prefers-reduced-motion: reduce)') ?? null;
+  const doc = win.document;
+  media?.addEventListener?.('change', listener);
+  doc?.addEventListener?.(MOTION_CHANGE, listener);
+  return () => {
+    media?.removeEventListener?.('change', listener);
+    doc?.removeEventListener?.(MOTION_CHANGE, listener);
+  };
 }
 
 /***/ },
@@ -1601,6 +1669,218 @@ if (typeof window !== 'undefined') {
   window.SF.pageLanguage = pageLanguage;
   window.SF.pageText = pageText;
 }
+
+/***/ },
+
+/***/ "6978f1cc153b"
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   EDGE_MARGIN: () => (/* binding */ EDGE_MARGIN),
+/* harmony export */   NEAR_END: () => (/* binding */ NEAR_END),
+/* harmony export */   NEAR_START: () => (/* binding */ NEAR_START),
+/* harmony export */   "default": () => (__WEBPACK_DEFAULT_EXPORT__),
+/* harmony export */   readingPosition: () => (/* binding */ readingPosition),
+/* harmony export */   scrollerOf: () => (/* binding */ scrollerOf),
+/* harmony export */   watchEdge: () => (/* binding */ watchEdge)
+/* harmony export */ });
+/* harmony import */ var _motion_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("2ee7a47e9b10");
+// The reading position of a scrolling column (duplication audit 2026-11-03,
+// A-6): what a feed, a log, a conversation or a long list does to keep a
+// person's place while its content changes under them. It was written in
+// ui-pro's sf-message-log (keep the place while history is added above,
+// follow the end only when the reader is there, «to the latest», ask once
+// when the top is reached), and the end-of-list loading again in
+// sf-chat-threads and the ui-chat pilot. One rule now, for every column:
+//
+//   const position = readingPosition(scroller, {onStart: () => askEarlier()});
+//   position.keep(() => column.prepend(fragment));  // the place does not move
+//   const follow = position.atEnd();                  // before an append
+//   column.append(node);
+//   if (follow) position.toEnd();
+//   scroller.addEventListener('scroll', () => position.check());
+//
+//   const stop = watchEdge(sentinel, () => askMore()); // the end came into reach
+//
+// It owns no content and fetches nothing: it measures one element and says
+// when an edge is reached. The element is the scroller -- the box with
+// overflow that a person scrolls.
+//
+// Nothing here keeps state at module scope: each column gets its own
+// controller, so the copies of this module that every bundle carries cannot
+// disagree (bundles each carry their own module copy).
+// The device's reduced motion or the site's «остановить движение» (C196).
+ // Within this distance of the end counts as being there. 96px is about two
+// lines of text and an entry's action row: closer than that, a person reading
+// the end of a column is reading the end.
+
+const NEAR_END = 96; // The start is "reached" a little before it is reached, so an earlier page is
+// usually there by the time the person scrolls into it.
+
+const NEAR_START = 240; // The end of a list asks for its next page this far before it is in view.
+
+const EDGE_MARGIN = '200px';
+
+const frame = callback => typeof globalThis.requestAnimationFrame === 'function' ? globalThis.requestAnimationFrame(callback) : setTimeout(callback, 16);
+/**
+ * A controller of one scroller's reading position.
+ *
+ * options:
+ *   nearEnd    px from the end that count as being at it (NEAR_END);
+ *   nearStart  px from the start that count as reaching it (NEAR_START);
+ *   onStart    () => void, called from check() when the start is reached and
+ *              the position is not settling (an earlier page is wanted).
+ */
+
+
+function readingPosition(scroller, {
+  nearEnd = NEAR_END,
+  nearStart = NEAR_START,
+  onStart = null
+} = {}) {
+  let settling = false;
+  let element = scroller ?? null;
+  const controller = {
+    /** The scroller this controller measures; set it again when the box is drawn anew. */
+    get element() {
+      return element;
+    },
+
+    set element(next) {
+      element = next ?? null;
+    },
+
+    /** Is the end of the column in view (within nearEnd)? A column not drawn yet is at its end. */
+    atEnd() {
+      if (!element) return true;
+      return element.scrollHeight - element.scrollTop - element.clientHeight < nearEnd;
+    },
+
+    /** Is the start within reach (within nearStart)? */
+    atStart() {
+      if (!element) return false;
+      return element.scrollTop < nearStart;
+    },
+
+    /**
+     * Change the content above what is read without moving it: the distance
+     * from the end is measured before `mutate` and restored after. What was
+     * under the reader's eyes is the same distance from the end before and
+     * after the history above it grew.
+     */
+    keep(mutate) {
+      if (!element) return mutate?.();
+      const fromEnd = element.scrollHeight - element.scrollTop;
+      const result = mutate?.();
+      element.scrollTop = element.scrollHeight - fromEnd;
+      return result;
+    },
+
+    /**
+     * Go to the end in the next frame: smoothly, unless `instant` or the
+     * reader asked for reduced motion. `then` runs after the jump. With
+     * `settle`, reaching the start is not reported until the frame after:
+     * a column that opens at its start for one frame does not ask for a page
+     * nobody wanted.
+     */
+    toEnd({
+      instant = false,
+      settle = false,
+      then = null
+    } = {}) {
+      if (settle) settling = true;
+      frame(() => {
+        if (element) element.scrollTo({
+          top: element.scrollHeight,
+          behavior: instant || (0,_motion_js__WEBPACK_IMPORTED_MODULE_0__.reducedMotion)() ? 'instant' : 'smooth'
+        });
+        then?.();
+        if (settle) frame(() => {
+          settling = false;
+        });
+      });
+    },
+
+    /** Hold reports of the start (while a column is replaced). */
+    hold() {
+      settling = true;
+    },
+
+    release() {
+      settling = false;
+    },
+
+    get settling() {
+      return settling;
+    },
+
+    /** Call on scroll: reports onStart once the start is in reach and the position is not settling. */
+    check() {
+      if (settling || !onStart || !controller.atStart()) return false;
+      onStart();
+      return true;
+    }
+
+  };
+  return controller;
+}
+/**
+ * Report when `sentinel` comes within `margin` of the scroller it sits in --
+ * the end of a list in reach, the start of a feed. Never from a scroll handler
+ * that fires sixty times a second. `root` is the scroller; null (the default)
+ * is the viewport, which still sees the clipping of every scroller around the
+ * sentinel. Answers the way to stop watching. A watch that starts on an edge
+ * already in reach reports it at once.
+ */
+
+function watchEdge(sentinel, callback, {
+  root = null,
+  margin = EDGE_MARGIN
+} = {}) {
+  if (!sentinel || typeof callback !== 'function' || typeof globalThis.IntersectionObserver !== 'function') return () => {};
+  const observer = new globalThis.IntersectionObserver(entries => {
+    if (entries.some(entry => entry.isIntersecting)) callback();
+  }, {
+    root,
+    rootMargin: margin
+  });
+  observer.observe(sentinel);
+  return () => observer.disconnect();
+}
+/**
+ * The box that scrolls `node`: the nearest ancestor whose block overflow is
+ * auto or scroll, or null for the page. watchEdge takes it as `root`, so its
+ * margin reaches ahead inside that box; measured against the viewport, the
+ * margin would stop at the box's clipped edge.
+ */
+
+function scrollerOf(node) {
+  const view = node?.ownerDocument?.defaultView;
+
+  for (let at = node?.parentElement; at && view; at = at.parentElement) {
+    if (at === node.ownerDocument.documentElement || at === node.ownerDocument.body) return null;
+    if (/^(auto|scroll|overlay)$/u.test(view.getComputedStyle(at).overflowY)) return at;
+  }
+
+  return null;
+}
+const ReadingPosition = Object.freeze({
+  create: readingPosition,
+  watchEdge,
+  scrollerOf,
+  NEAR_END,
+  NEAR_START,
+  EDGE_MARGIN
+}); // Core publishes the helper; component bundles that carry their own copy reuse
+// an already published one instead of replacing it.
+
+if (typeof globalThis !== 'undefined') {
+  globalThis.SF = globalThis.SF || {};
+  if (!globalThis.SF.readingPosition) globalThis.SF.readingPosition = ReadingPosition;
+}
+
+/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (ReadingPosition);
 
 /***/ },
 

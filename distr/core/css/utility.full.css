@@ -44127,7 +44127,7 @@
   }
   .table {
     --sf-table-color: var(--sf-on-surface);
-    --sf-table-head-color: var(--sf-on-surface-variant);
+    --sf-table-head-color: var(--sf-on-surface-container-variant);
     --sf-table-border-color: var(--sf-outline-variant);
     --sf-table-accent-bg: var(--sf-transparent);
     --sf-table-stripe-color: var(--sf-on-surface);
@@ -44154,23 +44154,23 @@
     border-block-end-width: var(--sf-px);
     background-image: linear-gradient(var(--sf-table-accent-bg), var(--sf-table-accent-bg));
   }
-  .table > :not(caption) > * > :where(:first-child):where(:dir(ltr)) {
+  .table > :not(caption) > * > :where(:first-child:not([data-sf-cell]), [data-sf-cell~=first]):where(:dir(ltr)) {
     padding-left: var(--sf-space-1);
   }
-  .table > :not(caption) > * > :where(:first-child):where(:dir(rtl)) {
+  .table > :not(caption) > * > :where(:first-child:not([data-sf-cell]), [data-sf-cell~=first]):where(:dir(rtl)) {
     padding-right: var(--sf-space-1);
   }
-  .table > :not(caption) > * > :where(:first-child) {
+  .table > :not(caption) > * > :where(:first-child:not([data-sf-cell]), [data-sf-cell~=first]) {
     -webkit-padding-start: var(--sf-space-1);
             padding-inline-start: var(--sf-space-1);
   }
-  .table > :not(caption) > * > :where(:last-child):where(:dir(ltr)) {
+  .table > :not(caption) > * > :where(:last-child:not([data-sf-cell]), [data-sf-cell~=last]):where(:dir(ltr)) {
     padding-right: var(--sf-space-1);
   }
-  .table > :not(caption) > * > :where(:last-child):where(:dir(rtl)) {
+  .table > :not(caption) > * > :where(:last-child:not([data-sf-cell]), [data-sf-cell~=last]):where(:dir(rtl)) {
     padding-left: var(--sf-space-1);
   }
-  .table > :not(caption) > * > :where(:last-child) {
+  .table > :not(caption) > * > :where(:last-child:not([data-sf-cell]), [data-sf-cell~=last]) {
     -webkit-padding-end: var(--sf-space-1);
             padding-inline-end: var(--sf-space-1);
   }
@@ -44195,10 +44195,36 @@
     color: var(--sf-table-head-color);
     font-weight: var(--sf-weight--medium);
   }
+  .table > thead > tr > * {
+    --sf-on-surface-variant: var(--sf-on-surface-container-variant);
+    --sf-table-accent-bg: var(--sf-surface-container);
+    --sf-surface-underlay: var(--sf-surface-place-solid);
+    --sf-surface-place-fill: var(--sf-table-accent-bg);
+  }
+  .table > :not(caption) > * > .text-center,
+  .table > :not(caption) > * > [align=center] {
+    text-align: center;
+  }
+  .table > :not(caption) > * > .text-end:where(:dir(ltr)) {
+    text-align: right;
+  }
+  .table > :not(caption) > * > .text-end:where(:dir(rtl)) {
+    text-align: left;
+  }
+  .table > :not(caption) > * > .text-end {
+    text-align: end;
+  }
+  .table > :not(caption) > * > [align=right] {
+    text-align: right;
+  }
+  .table > :not(caption) > * > [align=left] {
+    text-align: left;
+  }
   .table > tbody > tr > th[scope=row] {
     font-weight: var(--sf-font-weight-bold);
   }
-  .table > tbody > tr:where(:hover) > * {
+  .table > tbody > tr:where(:hover) > *,
+  .table > tbody:where([data-sf-band]:hover) > tr > * {
     --sf-table-accent-bg: var(--sf-table-hover-bg);
     color: var(--sf-table-hover-color);
     --sf-surface-underlay: var(--sf-surface-place-solid);
@@ -44210,10 +44236,10 @@
     --sf-surface-underlay: var(--sf-surface-place-solid);
     --sf-surface-place-fill: var(--sf-table-accent-bg);
   }
-  .table > tbody > tr[aria-selected=true] > :first-child {
+  .table > tbody > tr[aria-selected=true] > :is(:where(:first-child:not([data-sf-cell])), [data-sf-cell~=first]) {
     box-shadow: inset calc(var(--sf-px) * 2) 0 0 var(--sf-primary);
   }
-  .table > tbody > tr[aria-selected=true] > :first-child:dir(rtl) {
+  .table > tbody > tr[aria-selected=true] > :is(:where(:first-child:not([data-sf-cell])), [data-sf-cell~=first]):dir(rtl) {
     box-shadow: inset calc(-1 * calc(var(--sf-px) * 2)) 0 0 var(--sf-primary);
   }
   .table > :not(caption) > * > :where(:has(> sf-checkbox:only-child, > sf-button-icon:only-child, > sf-icon-button:only-child, > input[type=checkbox]:only-child)) {
@@ -44253,6 +44279,9 @@
     padding-top: var(--sf-space-1\/2);
     padding-bottom: var(--sf-space-1\/2);
     padding-block: var(--sf-space-1\/2);
+    padding-left: var(--sf-space-1);
+    padding-right: var(--sf-space-1);
+    padding-inline: var(--sf-space-1);
     color: var(--sf-on-surface-variant);
     font-size: var(--sf-text-size-1\/2);
     line-height: var(--sf-text-height-1\/2);
@@ -44323,31 +44352,33 @@
     -webkit-margin-after: clamp(-1 * var(--sf-px), calc(var(--sf-ui-1--control-height) - 2 * var(--sf-text-height-1) - var(--sf-px)), 0px);
             margin-block-end: clamp(-1 * var(--sf-px), calc(var(--sf-ui-1--control-height) - 2 * var(--sf-text-height-1) - var(--sf-px)), 0px);
   }
-  .table-sm > :not(caption) > * > :where(:first-child):where(:dir(ltr)),
-  .table-small > :not(caption) > * > :where(:first-child):where(:dir(ltr)) {
+  .table-sm > :not(caption) > * > :where(:first-child:not([data-sf-cell]), [data-sf-cell~=first]):where(:dir(ltr)), .table-small > :not(caption) > * > :where(:first-child:not([data-sf-cell]), [data-sf-cell~=first]):where(:dir(ltr)) {
     padding-left: max(var(--sf-space-1\/2), var(--sf-b2));
   }
-  .table-sm > :not(caption) > * > :where(:first-child):where(:dir(rtl)),
-  .table-small > :not(caption) > * > :where(:first-child):where(:dir(rtl)) {
+  .table-sm > :not(caption) > * > :where(:first-child:not([data-sf-cell]), [data-sf-cell~=first]):where(:dir(rtl)), .table-small > :not(caption) > * > :where(:first-child:not([data-sf-cell]), [data-sf-cell~=first]):where(:dir(rtl)) {
     padding-right: max(var(--sf-space-1\/2), var(--sf-b2));
   }
-  .table-sm > :not(caption) > * > :where(:first-child),
-  .table-small > :not(caption) > * > :where(:first-child) {
+  .table-sm > :not(caption) > * > :where(:first-child:not([data-sf-cell]), [data-sf-cell~=first]),
+  .table-small > :not(caption) > * > :where(:first-child:not([data-sf-cell]), [data-sf-cell~=first]) {
     -webkit-padding-start: max(var(--sf-space-1\/2), var(--sf-b2));
             padding-inline-start: max(var(--sf-space-1\/2), var(--sf-b2));
   }
-  .table-sm > :not(caption) > * > :where(:last-child):where(:dir(ltr)),
-  .table-small > :not(caption) > * > :where(:last-child):where(:dir(ltr)) {
+  .table-sm > :not(caption) > * > :where(:last-child:not([data-sf-cell]), [data-sf-cell~=last]):where(:dir(ltr)), .table-small > :not(caption) > * > :where(:last-child:not([data-sf-cell]), [data-sf-cell~=last]):where(:dir(ltr)) {
     padding-right: max(var(--sf-space-1\/2), var(--sf-b2));
   }
-  .table-sm > :not(caption) > * > :where(:last-child):where(:dir(rtl)),
-  .table-small > :not(caption) > * > :where(:last-child):where(:dir(rtl)) {
+  .table-sm > :not(caption) > * > :where(:last-child:not([data-sf-cell]), [data-sf-cell~=last]):where(:dir(rtl)), .table-small > :not(caption) > * > :where(:last-child:not([data-sf-cell]), [data-sf-cell~=last]):where(:dir(rtl)) {
     padding-left: max(var(--sf-space-1\/2), var(--sf-b2));
   }
-  .table-sm > :not(caption) > * > :where(:last-child),
-  .table-small > :not(caption) > * > :where(:last-child) {
+  .table-sm > :not(caption) > * > :where(:last-child:not([data-sf-cell]), [data-sf-cell~=last]),
+  .table-small > :not(caption) > * > :where(:last-child:not([data-sf-cell]), [data-sf-cell~=last]) {
     -webkit-padding-end: max(var(--sf-space-1\/2), var(--sf-b2));
             padding-inline-end: max(var(--sf-space-1\/2), var(--sf-b2));
+  }
+  .table-sm > caption,
+  .table-small > caption {
+    padding-left: max(var(--sf-space-1\/2), var(--sf-b2));
+    padding-right: max(var(--sf-space-1\/2), var(--sf-b2));
+    padding-inline: max(var(--sf-space-1\/2), var(--sf-b2));
   }
 }
 @layer sf.utilities {
@@ -44360,16 +44391,16 @@
     --sf-surface-underlay: var(--sf-surface-place-solid);
     --sf-surface-place-fill: var(--sf-table-accent-bg);
   }
-  .table-stripe > tbody > tr.table-active:nth-of-type(odd) > :nth-child(n),
-  .table-stripe-col > :not(caption) > tr.table-active > :nth-child(2n) {
+  .table-stripe > tbody > tr.table-active:is(:where(:nth-of-type(odd):not([data-sf-band] > *)), [data-sf-band~=odd] > *) > :nth-child(n),
+  .table-stripe-col > :not(caption) > tr.table-active > :is(:where(:nth-child(2n):not([data-sf-cell])), [data-sf-cell~=even]) {
     --sf-table-accent-bg: var(--sf-surface-state-active);
     --sf-surface-underlay: var(--sf-surface-place-solid);
     --sf-surface-place-fill: var(--sf-table-accent-bg);
   }
-  tr.table-active > :first-child {
+  tr.table-active > :is(:where(:first-child:not([data-sf-cell])), [data-sf-cell~=first]) {
     box-shadow: inset calc(var(--sf-px) * 2) 0 0 var(--sf-primary);
   }
-  tr.table-active > :first-child:dir(rtl) {
+  tr.table-active > :is(:where(:first-child:not([data-sf-cell])), [data-sf-cell~=first]):dir(rtl) {
     box-shadow: inset calc(-1 * calc(var(--sf-px) * 2)) 0 0 var(--sf-primary);
   }
 }
@@ -44384,13 +44415,13 @@
 @layer sf.utilities {
   @media (min-width: 44rem) {
     .table-frame {
-      /* The public variables of .table-frame; the head fill,
+      /* The public variables of .table-frame; the head's background,
          --sf-table-frame-head-background, defaults on the head cells to
-         the frame's own background: no fill of its own. */
+         the frame's own background, under the table's head fill. */
       --sf-table-frame-border-color: var(--sf-outline-variant);
       --sf-table-frame-radius: var(--sf-radius--surface);
       --sf-table-frame-background: var(--sf-surface-place);
-      --sf-table-frame-head-color: var(--sf-on-surface-variant);
+      --sf-table-frame-head-color: var(--sf-on-surface-container-variant);
       --sf-table-frame-head-padding-block: calc((var(--sf-ui-1--control-height) - var(--sf-text-height-1) - var(--sf-px)) / 2);
       --sf-table-frame-cell-padding-block: calc((var(--sf-ui-1--control-height) - var(--sf-text-height-1) - var(--sf-px)) / 2);
       --sf-table-frame-cell-padding-inline: var(--sf-space-1);
@@ -44399,20 +44430,16 @@
       inline-size: 100%;
       overflow: auto;
       scroll-padding: var(--sf-focus-room);
-      border-width: var(--sf-px);
-      border-style: solid;
-      border-color: var(--sf-table-frame-border-color);
-      border-radius: var(--sf-table-frame-radius);
-      background-color: var(--sf-table-frame-background);
     }
     .table-frame > .table {
       width: 100%;
       inline-size: 100%;
       margin: 0;
-      border: 0;
-      border-color: revert-layer;
-      border: 0;
-      border-radius: 0;
+      border-width: var(--sf-px);
+      border-style: solid;
+      border-color: var(--sf-table-frame-border-color);
+      background-color: var(--sf-table-frame-background);
+      border-radius: var(--sf-table-frame-radius);
       border-collapse: separate;
       border-spacing: 0;
       word-break: normal;
@@ -44464,28 +44491,70 @@
       text-align: start;
       vertical-align: top;
     }
+    .table-frame > .table > :where(thead, tbody:not(thead ~ tbody):not(tbody ~ tbody)) > tr:first-child > :is(:where(:first-child:not([data-sf-cell])), [data-sf-cell~=first]):where(:dir(ltr)) {
+      border-top-left-radius: calc(var(--sf-table-frame-radius) - var(--sf-px));
+    }
+    .table-frame > .table > :where(thead, tbody:not(thead ~ tbody):not(tbody ~ tbody)) > tr:first-child > :is(:where(:first-child:not([data-sf-cell])), [data-sf-cell~=first]):where(:dir(rtl)) {
+      border-top-right-radius: calc(var(--sf-table-frame-radius) - var(--sf-px));
+    }
+    .table-frame > .table > :where(thead, tbody:not(thead ~ tbody):not(tbody ~ tbody)) > tr:first-child > :is(:where(:first-child:not([data-sf-cell])), [data-sf-cell~=first]) {
+      border-start-start-radius: calc(var(--sf-table-frame-radius) - var(--sf-px));
+    }
+    .table-frame > .table > :where(thead, tbody:not(thead ~ tbody):not(tbody ~ tbody)) > tr:first-child > :is(:where(:last-child:not([data-sf-cell])), [data-sf-cell~=last]):where(:dir(ltr)) {
+      border-top-right-radius: calc(var(--sf-table-frame-radius) - var(--sf-px));
+    }
+    .table-frame > .table > :where(thead, tbody:not(thead ~ tbody):not(tbody ~ tbody)) > tr:first-child > :is(:where(:last-child:not([data-sf-cell])), [data-sf-cell~=last]):where(:dir(rtl)) {
+      border-top-left-radius: calc(var(--sf-table-frame-radius) - var(--sf-px));
+    }
+    .table-frame > .table > :where(thead, tbody:not(thead ~ tbody):not(tbody ~ tbody)) > tr:first-child > :is(:where(:last-child:not([data-sf-cell])), [data-sf-cell~=last]) {
+      border-start-end-radius: calc(var(--sf-table-frame-radius) - var(--sf-px));
+    }
+    .table-frame > .table > :last-child > tr:last-child > :where(:first-child:not([data-sf-cell])):where(:dir(ltr)),
+    .table-frame > .table > :not(caption) > tr > :where([data-sf-cell~=bottom][data-sf-cell~=first]):where(:dir(ltr)) {
+      border-bottom-left-radius: calc(var(--sf-table-frame-radius) - var(--sf-px));
+    }
+    .table-frame > .table > :last-child > tr:last-child > :where(:first-child:not([data-sf-cell])):where(:dir(rtl)),
+    .table-frame > .table > :not(caption) > tr > :where([data-sf-cell~=bottom][data-sf-cell~=first]):where(:dir(rtl)) {
+      border-bottom-right-radius: calc(var(--sf-table-frame-radius) - var(--sf-px));
+    }
+    .table-frame > .table > :last-child > tr:last-child > :where(:first-child:not([data-sf-cell])),
+    .table-frame > .table > :not(caption) > tr > :where([data-sf-cell~=bottom][data-sf-cell~=first]) {
+      border-end-start-radius: calc(var(--sf-table-frame-radius) - var(--sf-px));
+    }
+    .table-frame > .table > :last-child > tr:last-child > :where(:last-child:not([data-sf-cell])):where(:dir(ltr)),
+    .table-frame > .table > :not(caption) > tr > :where([data-sf-cell~=bottom][data-sf-cell~=last]):where(:dir(ltr)) {
+      border-bottom-right-radius: calc(var(--sf-table-frame-radius) - var(--sf-px));
+    }
+    .table-frame > .table > :last-child > tr:last-child > :where(:last-child:not([data-sf-cell])):where(:dir(rtl)),
+    .table-frame > .table > :not(caption) > tr > :where([data-sf-cell~=bottom][data-sf-cell~=last]):where(:dir(rtl)) {
+      border-bottom-left-radius: calc(var(--sf-table-frame-radius) - var(--sf-px));
+    }
+    .table-frame > .table > :last-child > tr:last-child > :where(:last-child:not([data-sf-cell])),
+    .table-frame > .table > :not(caption) > tr > :where([data-sf-cell~=bottom][data-sf-cell~=last]) {
+      border-end-end-radius: calc(var(--sf-table-frame-radius) - var(--sf-px));
+    }
     .table-frame > .table > :not(caption) > * > :has(> sf-checkbox:only-child, > sf-button-icon:only-child, > sf-icon-button:only-child, > input[type=checkbox]:only-child),
     .table-frame > .table > :not(caption) > * > :has(> .sr-only:only-child) {
       min-width: var(--sf-0);
       min-inline-size: var(--sf-0);
     }
-    .table-frame > .table > :not(caption) > * > :first-child:where(:dir(ltr)) {
+    .table-frame > .table > :not(caption) > * > :is(:where(:first-child:not([data-sf-cell])), [data-sf-cell~=first]):where(:dir(ltr)) {
       padding-left: calc(var(--sf-table-frame-cell-padding-inline) - var(--sf-px));
     }
-    .table-frame > .table > :not(caption) > * > :first-child:where(:dir(rtl)) {
+    .table-frame > .table > :not(caption) > * > :is(:where(:first-child:not([data-sf-cell])), [data-sf-cell~=first]):where(:dir(rtl)) {
       padding-right: calc(var(--sf-table-frame-cell-padding-inline) - var(--sf-px));
     }
-    .table-frame > .table > :not(caption) > * > :first-child {
+    .table-frame > .table > :not(caption) > * > :is(:where(:first-child:not([data-sf-cell])), [data-sf-cell~=first]) {
       -webkit-padding-start: calc(var(--sf-table-frame-cell-padding-inline) - var(--sf-px));
               padding-inline-start: calc(var(--sf-table-frame-cell-padding-inline) - var(--sf-px));
     }
-    .table-frame > .table > :not(caption) > * > :last-child:where(:dir(ltr)) {
+    .table-frame > .table > :not(caption) > * > :is(:where(:last-child:not([data-sf-cell])), [data-sf-cell~=last]):where(:dir(ltr)) {
       padding-right: calc(var(--sf-table-frame-cell-padding-inline) - var(--sf-px));
     }
-    .table-frame > .table > :not(caption) > * > :last-child:where(:dir(rtl)) {
+    .table-frame > .table > :not(caption) > * > :is(:where(:last-child:not([data-sf-cell])), [data-sf-cell~=last]):where(:dir(rtl)) {
       padding-left: calc(var(--sf-table-frame-cell-padding-inline) - var(--sf-px));
     }
-    .table-frame > .table > :not(caption) > * > :last-child {
+    .table-frame > .table > :not(caption) > * > :is(:where(:last-child:not([data-sf-cell])), [data-sf-cell~=last]) {
       -webkit-padding-end: calc(var(--sf-table-frame-cell-padding-inline) - var(--sf-px));
               padding-inline-end: calc(var(--sf-table-frame-cell-padding-inline) - var(--sf-px));
     }
@@ -44501,6 +44570,15 @@
     .table-frame > .table > :not(caption) > * > .text-end {
       text-align: end;
     }
+    .table-frame > .table > :not(caption) > * > [align=center] {
+      text-align: center;
+    }
+    .table-frame > .table > :not(caption) > * > [align=right] {
+      text-align: right;
+    }
+    .table-frame > .table > :not(caption) > * > [align=left] {
+      text-align: left;
+    }
     .table-frame > .table > :not(caption) > * > .table-numeric:where(:dir(ltr)) {
       text-align: right;
     }
@@ -44510,32 +44588,38 @@
     .table-frame > .table > :not(caption) > * > .table-numeric {
       text-align: end;
     }
-    .table-frame > .table > :not(caption) > tr > :first-child:where(:dir(ltr)) {
+    .table-frame > .table > :not(caption) > tr > :is(:where(:first-child:not([data-sf-cell])), [data-sf-cell~=first]):where(:dir(ltr)) {
       left: 0;
     }
-    .table-frame > .table > :not(caption) > tr > :first-child:where(:dir(rtl)) {
+    .table-frame > .table > :not(caption) > tr > :is(:where(:first-child:not([data-sf-cell])), [data-sf-cell~=first]):where(:dir(rtl)) {
       right: 0;
     }
-    .table-frame > .table > :not(caption) > tr > :first-child {
+    .table-frame > .table > :not(caption) > tr > :is(:where(:first-child:not([data-sf-cell])), [data-sf-cell~=first]) {
       position: sticky;
       inset-inline-start: 0;
       z-index: 1;
     }
-    .table-frame > .table > :is(tbody, tfoot) > tr > :first-child {
+    .table-frame > .table > :is(tbody, tfoot) > tr > :is(:where(:first-child:not([data-sf-cell])), [data-sf-cell~=first]) {
       background-color: var(--sf-table-frame-background);
     }
-    .table-frame > .table > :not(caption) > * > *:last-child:where(:dir(ltr)) {
+    .table-frame > .table > :not(caption) > * > :is(:where(:last-child:not([data-sf-cell])), [data-sf-cell~=last]):where(:dir(ltr)) {
       border-right-width: var(--sf-0);
     }
-    .table-frame > .table > :not(caption) > * > *:last-child:where(:dir(rtl)) {
+    .table-frame > .table > :not(caption) > * > :is(:where(:last-child:not([data-sf-cell])), [data-sf-cell~=last]):where(:dir(rtl)) {
       border-left-width: var(--sf-0);
     }
-    .table-frame > .table > :not(caption) > * > *:last-child {
+    .table-frame > .table > :not(caption) > * > :is(:where(:last-child:not([data-sf-cell])), [data-sf-cell~=last]) {
       border-inline-end-width: var(--sf-0);
     }
-    .table-frame > .table > :last-child > tr:last-child > * {
+    .table-frame > .table > :last-child > tr:last-child > *,
+    .table-frame > .table > :not(caption) > tr > [data-sf-cell~=bottom] {
       border-bottom-color: transparent;
       border-block-end-color: transparent;
+    }
+    .table-frame > .table > caption {
+      padding-left: var(--sf-table-frame-cell-padding-inline);
+      padding-right: var(--sf-table-frame-cell-padding-inline);
+      padding-inline: var(--sf-table-frame-cell-padding-inline);
     }
     .table-frame > .table > thead > tr > * {
       padding-top: var(--sf-table-frame-head-padding-block);
@@ -44549,13 +44633,13 @@
   }
   @media not all and (min-width: 44rem) {
     .table-frame:not(:where(:has(> .table > tbody > tr > * sf-button-icon[icon=menu]:only-child:where(tr > * > *), > .table > tbody > tr > * sf-icon-button[icon=menu]:only-child:where(tr > * > *)):has(> .table > :not(caption) > tr .table-key:where(tr > *)))) {
-      /* The public variables of .table-frame; the head fill,
+      /* The public variables of .table-frame; the head's background,
          --sf-table-frame-head-background, defaults on the head cells to
-         the frame's own background: no fill of its own. */
+         the frame's own background, under the table's head fill. */
       --sf-table-frame-border-color: var(--sf-outline-variant);
       --sf-table-frame-radius: var(--sf-radius--surface);
       --sf-table-frame-background: var(--sf-surface-place);
-      --sf-table-frame-head-color: var(--sf-on-surface-variant);
+      --sf-table-frame-head-color: var(--sf-on-surface-container-variant);
       --sf-table-frame-head-padding-block: calc((var(--sf-ui-1--control-height) - var(--sf-text-height-1) - var(--sf-px)) / 2);
       --sf-table-frame-cell-padding-block: calc((var(--sf-ui-1--control-height) - var(--sf-text-height-1) - var(--sf-px)) / 2);
       --sf-table-frame-cell-padding-inline: var(--sf-space-1);
@@ -44564,20 +44648,16 @@
       inline-size: 100%;
       overflow: auto;
       scroll-padding: var(--sf-focus-room);
-      border-width: var(--sf-px);
-      border-style: solid;
-      border-color: var(--sf-table-frame-border-color);
-      border-radius: var(--sf-table-frame-radius);
-      background-color: var(--sf-table-frame-background);
     }
     .table-frame:not(:where(:has(> .table > tbody > tr > * sf-button-icon[icon=menu]:only-child:where(tr > * > *), > .table > tbody > tr > * sf-icon-button[icon=menu]:only-child:where(tr > * > *)):has(> .table > :not(caption) > tr .table-key:where(tr > *)))) > .table {
       width: 100%;
       inline-size: 100%;
       margin: 0;
-      border: 0;
-      border-color: revert-layer;
-      border: 0;
-      border-radius: 0;
+      border-width: var(--sf-px);
+      border-style: solid;
+      border-color: var(--sf-table-frame-border-color);
+      background-color: var(--sf-table-frame-background);
+      border-radius: var(--sf-table-frame-radius);
       border-collapse: separate;
       border-spacing: 0;
       word-break: normal;
@@ -44629,28 +44709,66 @@
       text-align: start;
       vertical-align: top;
     }
+    .table-frame:not(:where(:has(> .table > tbody > tr > * sf-button-icon[icon=menu]:only-child:where(tr > * > *), > .table > tbody > tr > * sf-icon-button[icon=menu]:only-child:where(tr > * > *)):has(> .table > :not(caption) > tr .table-key:where(tr > *)))) > .table > :where(thead, tbody:not(thead ~ tbody):not(tbody ~ tbody)) > tr:first-child > :is(:where(:first-child:not([data-sf-cell])), [data-sf-cell~=first]):where(:dir(ltr)) {
+      border-top-left-radius: calc(var(--sf-table-frame-radius) - var(--sf-px));
+    }
+    .table-frame:not(:where(:has(> .table > tbody > tr > * sf-button-icon[icon=menu]:only-child:where(tr > * > *), > .table > tbody > tr > * sf-icon-button[icon=menu]:only-child:where(tr > * > *)):has(> .table > :not(caption) > tr .table-key:where(tr > *)))) > .table > :where(thead, tbody:not(thead ~ tbody):not(tbody ~ tbody)) > tr:first-child > :is(:where(:first-child:not([data-sf-cell])), [data-sf-cell~=first]):where(:dir(rtl)) {
+      border-top-right-radius: calc(var(--sf-table-frame-radius) - var(--sf-px));
+    }
+    .table-frame:not(:where(:has(> .table > tbody > tr > * sf-button-icon[icon=menu]:only-child:where(tr > * > *), > .table > tbody > tr > * sf-icon-button[icon=menu]:only-child:where(tr > * > *)):has(> .table > :not(caption) > tr .table-key:where(tr > *)))) > .table > :where(thead, tbody:not(thead ~ tbody):not(tbody ~ tbody)) > tr:first-child > :is(:where(:first-child:not([data-sf-cell])), [data-sf-cell~=first]) {
+      border-start-start-radius: calc(var(--sf-table-frame-radius) - var(--sf-px));
+    }
+    .table-frame:not(:where(:has(> .table > tbody > tr > * sf-button-icon[icon=menu]:only-child:where(tr > * > *), > .table > tbody > tr > * sf-icon-button[icon=menu]:only-child:where(tr > * > *)):has(> .table > :not(caption) > tr .table-key:where(tr > *)))) > .table > :where(thead, tbody:not(thead ~ tbody):not(tbody ~ tbody)) > tr:first-child > :is(:where(:last-child:not([data-sf-cell])), [data-sf-cell~=last]):where(:dir(ltr)) {
+      border-top-right-radius: calc(var(--sf-table-frame-radius) - var(--sf-px));
+    }
+    .table-frame:not(:where(:has(> .table > tbody > tr > * sf-button-icon[icon=menu]:only-child:where(tr > * > *), > .table > tbody > tr > * sf-icon-button[icon=menu]:only-child:where(tr > * > *)):has(> .table > :not(caption) > tr .table-key:where(tr > *)))) > .table > :where(thead, tbody:not(thead ~ tbody):not(tbody ~ tbody)) > tr:first-child > :is(:where(:last-child:not([data-sf-cell])), [data-sf-cell~=last]):where(:dir(rtl)) {
+      border-top-left-radius: calc(var(--sf-table-frame-radius) - var(--sf-px));
+    }
+    .table-frame:not(:where(:has(> .table > tbody > tr > * sf-button-icon[icon=menu]:only-child:where(tr > * > *), > .table > tbody > tr > * sf-icon-button[icon=menu]:only-child:where(tr > * > *)):has(> .table > :not(caption) > tr .table-key:where(tr > *)))) > .table > :where(thead, tbody:not(thead ~ tbody):not(tbody ~ tbody)) > tr:first-child > :is(:where(:last-child:not([data-sf-cell])), [data-sf-cell~=last]) {
+      border-start-end-radius: calc(var(--sf-table-frame-radius) - var(--sf-px));
+    }
+    .table-frame:not(:where(:has(> .table > tbody > tr > * sf-button-icon[icon=menu]:only-child:where(tr > * > *), > .table > tbody > tr > * sf-icon-button[icon=menu]:only-child:where(tr > * > *)):has(> .table > :not(caption) > tr .table-key:where(tr > *)))) > .table > :last-child > tr:last-child > :where(:first-child:not([data-sf-cell])):where(:dir(ltr)), .table-frame:not(:where(:has(> .table > tbody > tr > * sf-button-icon[icon=menu]:only-child:where(tr > * > *), > .table > tbody > tr > * sf-icon-button[icon=menu]:only-child:where(tr > * > *)):has(> .table > :not(caption) > tr .table-key:where(tr > *)))) > .table > :not(caption) > tr > :where([data-sf-cell~=bottom][data-sf-cell~=first]):where(:dir(ltr)) {
+      border-bottom-left-radius: calc(var(--sf-table-frame-radius) - var(--sf-px));
+    }
+    .table-frame:not(:where(:has(> .table > tbody > tr > * sf-button-icon[icon=menu]:only-child:where(tr > * > *), > .table > tbody > tr > * sf-icon-button[icon=menu]:only-child:where(tr > * > *)):has(> .table > :not(caption) > tr .table-key:where(tr > *)))) > .table > :last-child > tr:last-child > :where(:first-child:not([data-sf-cell])):where(:dir(rtl)), .table-frame:not(:where(:has(> .table > tbody > tr > * sf-button-icon[icon=menu]:only-child:where(tr > * > *), > .table > tbody > tr > * sf-icon-button[icon=menu]:only-child:where(tr > * > *)):has(> .table > :not(caption) > tr .table-key:where(tr > *)))) > .table > :not(caption) > tr > :where([data-sf-cell~=bottom][data-sf-cell~=first]):where(:dir(rtl)) {
+      border-bottom-right-radius: calc(var(--sf-table-frame-radius) - var(--sf-px));
+    }
+    .table-frame:not(:where(:has(> .table > tbody > tr > * sf-button-icon[icon=menu]:only-child:where(tr > * > *), > .table > tbody > tr > * sf-icon-button[icon=menu]:only-child:where(tr > * > *)):has(> .table > :not(caption) > tr .table-key:where(tr > *)))) > .table > :last-child > tr:last-child > :where(:first-child:not([data-sf-cell])),
+    .table-frame:not(:where(:has(> .table > tbody > tr > * sf-button-icon[icon=menu]:only-child:where(tr > * > *), > .table > tbody > tr > * sf-icon-button[icon=menu]:only-child:where(tr > * > *)):has(> .table > :not(caption) > tr .table-key:where(tr > *)))) > .table > :not(caption) > tr > :where([data-sf-cell~=bottom][data-sf-cell~=first]) {
+      border-end-start-radius: calc(var(--sf-table-frame-radius) - var(--sf-px));
+    }
+    .table-frame:not(:where(:has(> .table > tbody > tr > * sf-button-icon[icon=menu]:only-child:where(tr > * > *), > .table > tbody > tr > * sf-icon-button[icon=menu]:only-child:where(tr > * > *)):has(> .table > :not(caption) > tr .table-key:where(tr > *)))) > .table > :last-child > tr:last-child > :where(:last-child:not([data-sf-cell])):where(:dir(ltr)), .table-frame:not(:where(:has(> .table > tbody > tr > * sf-button-icon[icon=menu]:only-child:where(tr > * > *), > .table > tbody > tr > * sf-icon-button[icon=menu]:only-child:where(tr > * > *)):has(> .table > :not(caption) > tr .table-key:where(tr > *)))) > .table > :not(caption) > tr > :where([data-sf-cell~=bottom][data-sf-cell~=last]):where(:dir(ltr)) {
+      border-bottom-right-radius: calc(var(--sf-table-frame-radius) - var(--sf-px));
+    }
+    .table-frame:not(:where(:has(> .table > tbody > tr > * sf-button-icon[icon=menu]:only-child:where(tr > * > *), > .table > tbody > tr > * sf-icon-button[icon=menu]:only-child:where(tr > * > *)):has(> .table > :not(caption) > tr .table-key:where(tr > *)))) > .table > :last-child > tr:last-child > :where(:last-child:not([data-sf-cell])):where(:dir(rtl)), .table-frame:not(:where(:has(> .table > tbody > tr > * sf-button-icon[icon=menu]:only-child:where(tr > * > *), > .table > tbody > tr > * sf-icon-button[icon=menu]:only-child:where(tr > * > *)):has(> .table > :not(caption) > tr .table-key:where(tr > *)))) > .table > :not(caption) > tr > :where([data-sf-cell~=bottom][data-sf-cell~=last]):where(:dir(rtl)) {
+      border-bottom-left-radius: calc(var(--sf-table-frame-radius) - var(--sf-px));
+    }
+    .table-frame:not(:where(:has(> .table > tbody > tr > * sf-button-icon[icon=menu]:only-child:where(tr > * > *), > .table > tbody > tr > * sf-icon-button[icon=menu]:only-child:where(tr > * > *)):has(> .table > :not(caption) > tr .table-key:where(tr > *)))) > .table > :last-child > tr:last-child > :where(:last-child:not([data-sf-cell])),
+    .table-frame:not(:where(:has(> .table > tbody > tr > * sf-button-icon[icon=menu]:only-child:where(tr > * > *), > .table > tbody > tr > * sf-icon-button[icon=menu]:only-child:where(tr > * > *)):has(> .table > :not(caption) > tr .table-key:where(tr > *)))) > .table > :not(caption) > tr > :where([data-sf-cell~=bottom][data-sf-cell~=last]) {
+      border-end-end-radius: calc(var(--sf-table-frame-radius) - var(--sf-px));
+    }
     .table-frame:not(:where(:has(> .table > tbody > tr > * sf-button-icon[icon=menu]:only-child:where(tr > * > *), > .table > tbody > tr > * sf-icon-button[icon=menu]:only-child:where(tr > * > *)):has(> .table > :not(caption) > tr .table-key:where(tr > *)))) > .table > :not(caption) > * > :has(> sf-checkbox:only-child, > sf-button-icon:only-child, > sf-icon-button:only-child, > input[type=checkbox]:only-child),
     .table-frame:not(:where(:has(> .table > tbody > tr > * sf-button-icon[icon=menu]:only-child:where(tr > * > *), > .table > tbody > tr > * sf-icon-button[icon=menu]:only-child:where(tr > * > *)):has(> .table > :not(caption) > tr .table-key:where(tr > *)))) > .table > :not(caption) > * > :has(> .sr-only:only-child) {
       min-width: var(--sf-0);
       min-inline-size: var(--sf-0);
     }
-    .table-frame:not(:where(:has(> .table > tbody > tr > * sf-button-icon[icon=menu]:only-child:where(tr > * > *), > .table > tbody > tr > * sf-icon-button[icon=menu]:only-child:where(tr > * > *)):has(> .table > :not(caption) > tr .table-key:where(tr > *)))) > .table > :not(caption) > * > :first-child:where(:dir(ltr)) {
+    .table-frame:not(:where(:has(> .table > tbody > tr > * sf-button-icon[icon=menu]:only-child:where(tr > * > *), > .table > tbody > tr > * sf-icon-button[icon=menu]:only-child:where(tr > * > *)):has(> .table > :not(caption) > tr .table-key:where(tr > *)))) > .table > :not(caption) > * > :is(:where(:first-child:not([data-sf-cell])), [data-sf-cell~=first]):where(:dir(ltr)) {
       padding-left: calc(var(--sf-table-frame-cell-padding-inline) - var(--sf-px));
     }
-    .table-frame:not(:where(:has(> .table > tbody > tr > * sf-button-icon[icon=menu]:only-child:where(tr > * > *), > .table > tbody > tr > * sf-icon-button[icon=menu]:only-child:where(tr > * > *)):has(> .table > :not(caption) > tr .table-key:where(tr > *)))) > .table > :not(caption) > * > :first-child:where(:dir(rtl)) {
+    .table-frame:not(:where(:has(> .table > tbody > tr > * sf-button-icon[icon=menu]:only-child:where(tr > * > *), > .table > tbody > tr > * sf-icon-button[icon=menu]:only-child:where(tr > * > *)):has(> .table > :not(caption) > tr .table-key:where(tr > *)))) > .table > :not(caption) > * > :is(:where(:first-child:not([data-sf-cell])), [data-sf-cell~=first]):where(:dir(rtl)) {
       padding-right: calc(var(--sf-table-frame-cell-padding-inline) - var(--sf-px));
     }
-    .table-frame:not(:where(:has(> .table > tbody > tr > * sf-button-icon[icon=menu]:only-child:where(tr > * > *), > .table > tbody > tr > * sf-icon-button[icon=menu]:only-child:where(tr > * > *)):has(> .table > :not(caption) > tr .table-key:where(tr > *)))) > .table > :not(caption) > * > :first-child {
+    .table-frame:not(:where(:has(> .table > tbody > tr > * sf-button-icon[icon=menu]:only-child:where(tr > * > *), > .table > tbody > tr > * sf-icon-button[icon=menu]:only-child:where(tr > * > *)):has(> .table > :not(caption) > tr .table-key:where(tr > *)))) > .table > :not(caption) > * > :is(:where(:first-child:not([data-sf-cell])), [data-sf-cell~=first]) {
       -webkit-padding-start: calc(var(--sf-table-frame-cell-padding-inline) - var(--sf-px));
               padding-inline-start: calc(var(--sf-table-frame-cell-padding-inline) - var(--sf-px));
     }
-    .table-frame:not(:where(:has(> .table > tbody > tr > * sf-button-icon[icon=menu]:only-child:where(tr > * > *), > .table > tbody > tr > * sf-icon-button[icon=menu]:only-child:where(tr > * > *)):has(> .table > :not(caption) > tr .table-key:where(tr > *)))) > .table > :not(caption) > * > :last-child:where(:dir(ltr)) {
+    .table-frame:not(:where(:has(> .table > tbody > tr > * sf-button-icon[icon=menu]:only-child:where(tr > * > *), > .table > tbody > tr > * sf-icon-button[icon=menu]:only-child:where(tr > * > *)):has(> .table > :not(caption) > tr .table-key:where(tr > *)))) > .table > :not(caption) > * > :is(:where(:last-child:not([data-sf-cell])), [data-sf-cell~=last]):where(:dir(ltr)) {
       padding-right: calc(var(--sf-table-frame-cell-padding-inline) - var(--sf-px));
     }
-    .table-frame:not(:where(:has(> .table > tbody > tr > * sf-button-icon[icon=menu]:only-child:where(tr > * > *), > .table > tbody > tr > * sf-icon-button[icon=menu]:only-child:where(tr > * > *)):has(> .table > :not(caption) > tr .table-key:where(tr > *)))) > .table > :not(caption) > * > :last-child:where(:dir(rtl)) {
+    .table-frame:not(:where(:has(> .table > tbody > tr > * sf-button-icon[icon=menu]:only-child:where(tr > * > *), > .table > tbody > tr > * sf-icon-button[icon=menu]:only-child:where(tr > * > *)):has(> .table > :not(caption) > tr .table-key:where(tr > *)))) > .table > :not(caption) > * > :is(:where(:last-child:not([data-sf-cell])), [data-sf-cell~=last]):where(:dir(rtl)) {
       padding-left: calc(var(--sf-table-frame-cell-padding-inline) - var(--sf-px));
     }
-    .table-frame:not(:where(:has(> .table > tbody > tr > * sf-button-icon[icon=menu]:only-child:where(tr > * > *), > .table > tbody > tr > * sf-icon-button[icon=menu]:only-child:where(tr > * > *)):has(> .table > :not(caption) > tr .table-key:where(tr > *)))) > .table > :not(caption) > * > :last-child {
+    .table-frame:not(:where(:has(> .table > tbody > tr > * sf-button-icon[icon=menu]:only-child:where(tr > * > *), > .table > tbody > tr > * sf-icon-button[icon=menu]:only-child:where(tr > * > *)):has(> .table > :not(caption) > tr .table-key:where(tr > *)))) > .table > :not(caption) > * > :is(:where(:last-child:not([data-sf-cell])), [data-sf-cell~=last]) {
       -webkit-padding-end: calc(var(--sf-table-frame-cell-padding-inline) - var(--sf-px));
               padding-inline-end: calc(var(--sf-table-frame-cell-padding-inline) - var(--sf-px));
     }
@@ -44666,6 +44784,15 @@
     .table-frame:not(:where(:has(> .table > tbody > tr > * sf-button-icon[icon=menu]:only-child:where(tr > * > *), > .table > tbody > tr > * sf-icon-button[icon=menu]:only-child:where(tr > * > *)):has(> .table > :not(caption) > tr .table-key:where(tr > *)))) > .table > :not(caption) > * > .text-end {
       text-align: end;
     }
+    .table-frame:not(:where(:has(> .table > tbody > tr > * sf-button-icon[icon=menu]:only-child:where(tr > * > *), > .table > tbody > tr > * sf-icon-button[icon=menu]:only-child:where(tr > * > *)):has(> .table > :not(caption) > tr .table-key:where(tr > *)))) > .table > :not(caption) > * > [align=center] {
+      text-align: center;
+    }
+    .table-frame:not(:where(:has(> .table > tbody > tr > * sf-button-icon[icon=menu]:only-child:where(tr > * > *), > .table > tbody > tr > * sf-icon-button[icon=menu]:only-child:where(tr > * > *)):has(> .table > :not(caption) > tr .table-key:where(tr > *)))) > .table > :not(caption) > * > [align=right] {
+      text-align: right;
+    }
+    .table-frame:not(:where(:has(> .table > tbody > tr > * sf-button-icon[icon=menu]:only-child:where(tr > * > *), > .table > tbody > tr > * sf-icon-button[icon=menu]:only-child:where(tr > * > *)):has(> .table > :not(caption) > tr .table-key:where(tr > *)))) > .table > :not(caption) > * > [align=left] {
+      text-align: left;
+    }
     .table-frame:not(:where(:has(> .table > tbody > tr > * sf-button-icon[icon=menu]:only-child:where(tr > * > *), > .table > tbody > tr > * sf-icon-button[icon=menu]:only-child:where(tr > * > *)):has(> .table > :not(caption) > tr .table-key:where(tr > *)))) > .table > :not(caption) > * > .table-numeric:where(:dir(ltr)) {
       text-align: right;
     }
@@ -44675,32 +44802,38 @@
     .table-frame:not(:where(:has(> .table > tbody > tr > * sf-button-icon[icon=menu]:only-child:where(tr > * > *), > .table > tbody > tr > * sf-icon-button[icon=menu]:only-child:where(tr > * > *)):has(> .table > :not(caption) > tr .table-key:where(tr > *)))) > .table > :not(caption) > * > .table-numeric {
       text-align: end;
     }
-    .table-frame:not(:where(:has(> .table > tbody > tr > * sf-button-icon[icon=menu]:only-child:where(tr > * > *), > .table > tbody > tr > * sf-icon-button[icon=menu]:only-child:where(tr > * > *)):has(> .table > :not(caption) > tr .table-key:where(tr > *)))) > .table > :not(caption) > tr > :first-child:where(:dir(ltr)) {
+    .table-frame:not(:where(:has(> .table > tbody > tr > * sf-button-icon[icon=menu]:only-child:where(tr > * > *), > .table > tbody > tr > * sf-icon-button[icon=menu]:only-child:where(tr > * > *)):has(> .table > :not(caption) > tr .table-key:where(tr > *)))) > .table > :not(caption) > tr > :is(:where(:first-child:not([data-sf-cell])), [data-sf-cell~=first]):where(:dir(ltr)) {
       left: 0;
     }
-    .table-frame:not(:where(:has(> .table > tbody > tr > * sf-button-icon[icon=menu]:only-child:where(tr > * > *), > .table > tbody > tr > * sf-icon-button[icon=menu]:only-child:where(tr > * > *)):has(> .table > :not(caption) > tr .table-key:where(tr > *)))) > .table > :not(caption) > tr > :first-child:where(:dir(rtl)) {
+    .table-frame:not(:where(:has(> .table > tbody > tr > * sf-button-icon[icon=menu]:only-child:where(tr > * > *), > .table > tbody > tr > * sf-icon-button[icon=menu]:only-child:where(tr > * > *)):has(> .table > :not(caption) > tr .table-key:where(tr > *)))) > .table > :not(caption) > tr > :is(:where(:first-child:not([data-sf-cell])), [data-sf-cell~=first]):where(:dir(rtl)) {
       right: 0;
     }
-    .table-frame:not(:where(:has(> .table > tbody > tr > * sf-button-icon[icon=menu]:only-child:where(tr > * > *), > .table > tbody > tr > * sf-icon-button[icon=menu]:only-child:where(tr > * > *)):has(> .table > :not(caption) > tr .table-key:where(tr > *)))) > .table > :not(caption) > tr > :first-child {
+    .table-frame:not(:where(:has(> .table > tbody > tr > * sf-button-icon[icon=menu]:only-child:where(tr > * > *), > .table > tbody > tr > * sf-icon-button[icon=menu]:only-child:where(tr > * > *)):has(> .table > :not(caption) > tr .table-key:where(tr > *)))) > .table > :not(caption) > tr > :is(:where(:first-child:not([data-sf-cell])), [data-sf-cell~=first]) {
       position: sticky;
       inset-inline-start: 0;
       z-index: 1;
     }
-    .table-frame:not(:where(:has(> .table > tbody > tr > * sf-button-icon[icon=menu]:only-child:where(tr > * > *), > .table > tbody > tr > * sf-icon-button[icon=menu]:only-child:where(tr > * > *)):has(> .table > :not(caption) > tr .table-key:where(tr > *)))) > .table > :is(tbody, tfoot) > tr > :first-child {
+    .table-frame:not(:where(:has(> .table > tbody > tr > * sf-button-icon[icon=menu]:only-child:where(tr > * > *), > .table > tbody > tr > * sf-icon-button[icon=menu]:only-child:where(tr > * > *)):has(> .table > :not(caption) > tr .table-key:where(tr > *)))) > .table > :is(tbody, tfoot) > tr > :is(:where(:first-child:not([data-sf-cell])), [data-sf-cell~=first]) {
       background-color: var(--sf-table-frame-background);
     }
-    .table-frame:not(:where(:has(> .table > tbody > tr > * sf-button-icon[icon=menu]:only-child:where(tr > * > *), > .table > tbody > tr > * sf-icon-button[icon=menu]:only-child:where(tr > * > *)):has(> .table > :not(caption) > tr .table-key:where(tr > *)))) > .table > :not(caption) > * > *:last-child:where(:dir(ltr)) {
+    .table-frame:not(:where(:has(> .table > tbody > tr > * sf-button-icon[icon=menu]:only-child:where(tr > * > *), > .table > tbody > tr > * sf-icon-button[icon=menu]:only-child:where(tr > * > *)):has(> .table > :not(caption) > tr .table-key:where(tr > *)))) > .table > :not(caption) > * > :is(:where(:last-child:not([data-sf-cell])), [data-sf-cell~=last]):where(:dir(ltr)) {
       border-right-width: var(--sf-0);
     }
-    .table-frame:not(:where(:has(> .table > tbody > tr > * sf-button-icon[icon=menu]:only-child:where(tr > * > *), > .table > tbody > tr > * sf-icon-button[icon=menu]:only-child:where(tr > * > *)):has(> .table > :not(caption) > tr .table-key:where(tr > *)))) > .table > :not(caption) > * > *:last-child:where(:dir(rtl)) {
+    .table-frame:not(:where(:has(> .table > tbody > tr > * sf-button-icon[icon=menu]:only-child:where(tr > * > *), > .table > tbody > tr > * sf-icon-button[icon=menu]:only-child:where(tr > * > *)):has(> .table > :not(caption) > tr .table-key:where(tr > *)))) > .table > :not(caption) > * > :is(:where(:last-child:not([data-sf-cell])), [data-sf-cell~=last]):where(:dir(rtl)) {
       border-left-width: var(--sf-0);
     }
-    .table-frame:not(:where(:has(> .table > tbody > tr > * sf-button-icon[icon=menu]:only-child:where(tr > * > *), > .table > tbody > tr > * sf-icon-button[icon=menu]:only-child:where(tr > * > *)):has(> .table > :not(caption) > tr .table-key:where(tr > *)))) > .table > :not(caption) > * > *:last-child {
+    .table-frame:not(:where(:has(> .table > tbody > tr > * sf-button-icon[icon=menu]:only-child:where(tr > * > *), > .table > tbody > tr > * sf-icon-button[icon=menu]:only-child:where(tr > * > *)):has(> .table > :not(caption) > tr .table-key:where(tr > *)))) > .table > :not(caption) > * > :is(:where(:last-child:not([data-sf-cell])), [data-sf-cell~=last]) {
       border-inline-end-width: var(--sf-0);
     }
-    .table-frame:not(:where(:has(> .table > tbody > tr > * sf-button-icon[icon=menu]:only-child:where(tr > * > *), > .table > tbody > tr > * sf-icon-button[icon=menu]:only-child:where(tr > * > *)):has(> .table > :not(caption) > tr .table-key:where(tr > *)))) > .table > :last-child > tr:last-child > * {
+    .table-frame:not(:where(:has(> .table > tbody > tr > * sf-button-icon[icon=menu]:only-child:where(tr > * > *), > .table > tbody > tr > * sf-icon-button[icon=menu]:only-child:where(tr > * > *)):has(> .table > :not(caption) > tr .table-key:where(tr > *)))) > .table > :last-child > tr:last-child > *,
+    .table-frame:not(:where(:has(> .table > tbody > tr > * sf-button-icon[icon=menu]:only-child:where(tr > * > *), > .table > tbody > tr > * sf-icon-button[icon=menu]:only-child:where(tr > * > *)):has(> .table > :not(caption) > tr .table-key:where(tr > *)))) > .table > :not(caption) > tr > [data-sf-cell~=bottom] {
       border-bottom-color: transparent;
       border-block-end-color: transparent;
+    }
+    .table-frame:not(:where(:has(> .table > tbody > tr > * sf-button-icon[icon=menu]:only-child:where(tr > * > *), > .table > tbody > tr > * sf-icon-button[icon=menu]:only-child:where(tr > * > *)):has(> .table > :not(caption) > tr .table-key:where(tr > *)))) > .table > caption {
+      padding-left: var(--sf-table-frame-cell-padding-inline);
+      padding-right: var(--sf-table-frame-cell-padding-inline);
+      padding-inline: var(--sf-table-frame-cell-padding-inline);
     }
     .table-frame:not(:where(:has(> .table > tbody > tr > * sf-button-icon[icon=menu]:only-child:where(tr > * > *), > .table > tbody > tr > * sf-icon-button[icon=menu]:only-child:where(tr > * > *)):has(> .table > :not(caption) > tr .table-key:where(tr > *)))) > .table > thead > tr > * {
       padding-top: var(--sf-table-frame-head-padding-block);
@@ -44714,13 +44847,15 @@
   }
 }
 @layer sf.utilities {
-  .table-hover > tbody > tr:hover > * {
+  .table-hover > tbody > tr:hover > *,
+  .table-hover > tbody[data-sf-band]:hover > tr > * {
     --sf-table-accent-bg: var(--sf-table-hover-bg);
     color: var(--sf-table-hover-color);
     --sf-surface-underlay: var(--sf-surface-place-solid);
     --sf-surface-place-fill: var(--sf-table-accent-bg);
   }
-  .table-hover.table-stripe > tbody > tr:nth-of-type(odd):hover > * {
+  .table-hover.table-stripe > tbody > tr:is(:where(:nth-of-type(odd):not([data-sf-band] > *)), [data-sf-band~=odd] > *):hover > *,
+  .table-hover.table-stripe > tbody[data-sf-band~=odd]:hover > tr > * {
     --sf-table-accent-bg: var(--sf-surface-state-active);
     --sf-surface-underlay: var(--sf-surface-place-solid);
     --sf-surface-place-fill: var(--sf-table-accent-bg);
@@ -44735,26 +44870,27 @@
   }
 }
 @layer sf.utilities {
-  .table-stripe > tbody > tr:nth-of-type(odd) > * {
+  .table-stripe > tbody > tr:is(:where(:nth-of-type(odd):not([data-sf-band] > *)), [data-sf-band~=odd] > *) > * {
     --sf-table-accent-bg: var(--sf-table-stripe-bg);
     color: var(--sf-table-stripe-color);
     --sf-surface-underlay: var(--sf-surface-place-solid);
     --sf-surface-place-fill: var(--sf-table-accent-bg);
   }
-  .table-stripe-col > :not(caption) > tr > :nth-child(2n) {
+  .table-stripe-col > :not(caption) > tr > :is(:where(:nth-child(2n):not([data-sf-cell])), [data-sf-cell~=even]) {
     --sf-table-accent-bg: var(--sf-table-stripe-bg);
     color: var(--sf-table-stripe-color);
     --sf-surface-underlay: var(--sf-surface-place-solid);
     --sf-surface-place-fill: var(--sf-table-accent-bg);
   }
-  .table-stripe > tbody > tr:nth-of-type(odd):hover > *,
-  .table-stripe-col > tbody > tr:hover > :nth-child(2n) {
+  .table-stripe > tbody > tr:is(:where(:nth-of-type(odd):not([data-sf-band] > *)), [data-sf-band~=odd] > *):hover > *,
+  .table-stripe > tbody[data-sf-band~=odd]:hover > tr > *,
+  .table-stripe-col > tbody > tr:hover > :is(:where(:nth-child(2n):not([data-sf-cell])), [data-sf-cell~=even]) {
     --sf-table-accent-bg: var(--sf-surface-state-active);
     --sf-surface-underlay: var(--sf-surface-place-solid);
     --sf-surface-place-fill: var(--sf-table-accent-bg);
   }
-  .table-stripe > tbody > tr[aria-selected=true]:nth-of-type(odd) > *,
-  .table-stripe-col > tbody > tr[aria-selected=true] > :nth-child(2n) {
+  .table-stripe > tbody > tr[aria-selected=true]:is(:where(:nth-of-type(odd):not([data-sf-band] > *)), [data-sf-band~=odd] > *) > *,
+  .table-stripe-col > tbody > tr[aria-selected=true] > :is(:where(:nth-child(2n):not([data-sf-cell])), [data-sf-cell~=even]) {
     --sf-table-accent-bg: var(--sf-surface-state-active);
     --sf-surface-underlay: var(--sf-surface-place-solid);
     --sf-surface-place-fill: var(--sf-table-accent-bg);

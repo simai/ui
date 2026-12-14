@@ -9,16 +9,16 @@
     --sf-surface-underlay: var(--sf-surface-place-solid);
     --sf-surface-place-fill: var(--sf-table-accent-bg);
   }
-  .table-stripe > tbody > tr.table-active:nth-of-type(odd) > :nth-child(n),
-  .table-stripe-col > :not(caption) > tr.table-active > :nth-child(2n) {
+  .table-stripe > tbody > tr.table-active:is(:where(:nth-of-type(odd):not([data-sf-band] > *)), [data-sf-band~=odd] > *) > :nth-child(n),
+  .table-stripe-col > :not(caption) > tr.table-active > :is(:where(:nth-child(2n):not([data-sf-cell])), [data-sf-cell~=even]) {
     --sf-table-accent-bg: var(--sf-surface-state-active);
     --sf-surface-underlay: var(--sf-surface-place-solid);
     --sf-surface-place-fill: var(--sf-table-accent-bg);
   }
-  tr.table-active > :first-child {
+  tr.table-active > :is(:where(:first-child:not([data-sf-cell])), [data-sf-cell~=first]) {
     box-shadow: inset calc(var(--sf-px) * 2) 0 0 var(--sf-primary);
   }
-  tr.table-active > :first-child:dir(rtl) {
+  tr.table-active > :is(:where(:first-child:not([data-sf-cell])), [data-sf-cell~=first]):dir(rtl) {
     box-shadow: inset calc(-1 * calc(var(--sf-px) * 2)) 0 0 var(--sf-primary);
   }
 }

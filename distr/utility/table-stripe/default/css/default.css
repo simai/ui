@@ -1,25 +1,26 @@
 @layer sf.reset, sf.tokens, sf.base, sf.paint, sf.utilities, sf.components, sf.overrides, sf.states;
 @layer sf.utilities {
-  .table-stripe > tbody > tr:nth-of-type(odd) > * {
+  .table-stripe > tbody > tr:is(:where(:nth-of-type(odd):not([data-sf-band] > *)), [data-sf-band~=odd] > *) > * {
     --sf-table-accent-bg: var(--sf-table-stripe-bg);
     color: var(--sf-table-stripe-color);
     --sf-surface-underlay: var(--sf-surface-place-solid);
     --sf-surface-place-fill: var(--sf-table-accent-bg);
   }
-  .table-stripe-col > :not(caption) > tr > :nth-child(2n) {
+  .table-stripe-col > :not(caption) > tr > :is(:where(:nth-child(2n):not([data-sf-cell])), [data-sf-cell~=even]) {
     --sf-table-accent-bg: var(--sf-table-stripe-bg);
     color: var(--sf-table-stripe-color);
     --sf-surface-underlay: var(--sf-surface-place-solid);
     --sf-surface-place-fill: var(--sf-table-accent-bg);
   }
-  .table-stripe > tbody > tr:nth-of-type(odd):hover > *,
-  .table-stripe-col > tbody > tr:hover > :nth-child(2n) {
+  .table-stripe > tbody > tr:is(:where(:nth-of-type(odd):not([data-sf-band] > *)), [data-sf-band~=odd] > *):hover > *,
+  .table-stripe > tbody[data-sf-band~=odd]:hover > tr > *,
+  .table-stripe-col > tbody > tr:hover > :is(:where(:nth-child(2n):not([data-sf-cell])), [data-sf-cell~=even]) {
     --sf-table-accent-bg: var(--sf-surface-state-active);
     --sf-surface-underlay: var(--sf-surface-place-solid);
     --sf-surface-place-fill: var(--sf-table-accent-bg);
   }
-  .table-stripe > tbody > tr[aria-selected=true]:nth-of-type(odd) > *,
-  .table-stripe-col > tbody > tr[aria-selected=true] > :nth-child(2n) {
+  .table-stripe > tbody > tr[aria-selected=true]:is(:where(:nth-of-type(odd):not([data-sf-band] > *)), [data-sf-band~=odd] > *) > *,
+  .table-stripe-col > tbody > tr[aria-selected=true] > :is(:where(:nth-child(2n):not([data-sf-cell])), [data-sf-cell~=even]) {
     --sf-table-accent-bg: var(--sf-surface-state-active);
     --sf-surface-underlay: var(--sf-surface-place-solid);
     --sf-surface-place-fill: var(--sf-table-accent-bg);
