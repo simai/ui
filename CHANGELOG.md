@@ -8,6 +8,11 @@
 
 ### Добавлено
 
+- Pair GB34 (group build 34, ui-source integration/gb34 over GB33 396889842 (the pair ui-87018fb0417e); built with ui-builder 3a4debeb5).
+- core.runtime 1.91.0, sf-input-rich 1.11.3: a host that gives the field's own value back as its value attribute (renderHtmlEdit, sf-form, sf-property-view) no longer reloads it; caret, selection and undo history stay.
+- core.runtime 1.91.0: the standard's sticky parts and scrolling; region navigation, block refresh and sf-fab (component.fab 1.3.4) follow the box that scrolls, so a shell that scrolls its work area keeps them working.
+- core.runtime 1.91.0, the table look (C467): the head row takes a light fill, the caption stands outside the frame in line with the cells' text; content.table 1.4.0 adds look (frame or stripe) and merged cells (data.spans, cell marks, row bands); paste keeps merges; :::table in Markdown; composition edition 1.5.0, conformance kit 6.0.0; utilities table 1.9.0, table-frame 1.5.0, table-stripe 1.3.0, table-hover 1.3.0, table-active 1.2.0; sf-input-rich 1.11.3 carries the new subset module.
+
 - Pair GB33 (group build 33, ui-source integration/gb33 over GB32 cc540c024; built with ui-builder 3a4debeb5).
 - core.runtime 1.88.0: SF.Data page-fed lists and search (SIMAI Framework Data Format sf.data 1.0, migration plan steps D3+D4): core/js/data/follow.mjs and items.mjs; the chunk core-data loads only for an element with data-sf-source.
 - sf-list 1.27.0, sf-list-feed 1.6.0, sf-pagination 1.11.0, sf-tree 2.7.0, sf-menu 1.18.0, sf-gallery 1.6.0: data-sf-source reads an sf.data source into the element's items; sf-pagination with data-sf-for follows another element's binding; while the first page is on its way each shows loading, a failed first read shows a failure with retry (no access without retry), and a ready empty answer stays the empty state (sf-list, sf-list-feed, sf-tree, sf-menu, sf-gallery; sf-pagination draws no default pages without data).
