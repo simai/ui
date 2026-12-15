@@ -8,6 +8,18 @@
 
 ### Добавлено
 
+- Pair GB35 (group build 35, ui-source integration/gb35 over GB34 a8449c5d8 (the pair ui-56abd2750024); built with ui-builder 3a4debeb5).
+- core.runtime 1.98.0, in-place block actions (C468): a place declares its repeated parts and a type its run (type manifest schema 1.8.0: slot items, run, handles, placeholders); an editor inserts, moves, duplicates, renames, changes the kind of and removes parts beside them; a button without a label keeps its word and size on the editing canvas; content.step 1.4.0 takes an optional kind (done, current, default); the multiline@1 field kind (editor fields 1.7.0, form.textarea locked); composition edition 1.6.0, conformance kit 6.1.0.
+- core.runtime 1.98.0: set-error on sf-input 1.18.0 and sf-input-textarea 1.15.0 sets a custom error the form honours; sf-dropdown 1.26.0 openDropdown, closeDropdown and toggleDropdown answer an outcome instead of the element; sf-input-quantity 1.13.3, sf-input-image 1.10.9 words.
+- core.runtime 1.98.0: reference words for ten Smart components (badge 1.9.2, checkbox 1.6.3, empty-state 1.6.11, profile-picker 1.9.4, progress-bar 1.5.9, progress-ring 1.8.2, progress-scale 1.5.2, skeleton 1.3.4, spinner 1.5.5, toast 1.4.12).
+- core.runtime 1.98.0: the public JS API contract declares SF.Composition.hooksFromHandoff and SF.Loader's internal members; the Loader's icon-face state lives in one non-enumerable holder, so its surface is the same on every load.
+- core.runtime 1.98.0, sf-tabs 1.7.4: a press, touch or sideways wheel stops the row's own movement; the vertical wheel stays the page's in a frame, an app shell and under a non-scrolling overscroll wrapper.
+- utility.container 1.2.1: the breakout's page width is declared on body without :has(), so inserting elements no longer restyles the whole page.
+- core.runtime 1.98.0, SF.Data: a reader with data-sf-source that connects before Core has run (a sandboxed example frame that boots the Smart bundles first and Core last) waits up to 10 s for Core's SF.Data and then reads its records; a connect that gets no binding draws the reader's failure state with Retry instead of an empty list.
+- core.runtime 1.98.0, SF.Data: a reader with data-sf-source shows its loading state from the moment it connects until its first answer; its empty state only for a ready answer with no records.
+- sf-button-icon 1.15.0: focusable-disabled keeps a disabled icon button in the tab order (aria-disabled in place of disabled; the press is stopped), its tooltip says why it is off; component.icon-buttons 1.22.2 draws aria-disabled as disabled and names GrayText for it in forced colours; core.runtime 1.98.0.
+- component.buttons 1.25.1: in forced colours an aria-disabled sf-button draws in GrayText, and a loading button keeps its label hidden behind the spinner, disabled or not.
+
 - Pair GB34 (group build 34, ui-source integration/gb34 over GB33 396889842 (the pair ui-87018fb0417e); built with ui-builder 3a4debeb5).
 - core.runtime 1.91.0, sf-input-rich 1.11.3: a host that gives the field's own value back as its value attribute (renderHtmlEdit, sf-form, sf-property-view) no longer reloads it; caret, selection and undo history stay.
 - core.runtime 1.91.0: the standard's sticky parts and scrolling; region navigation, block refresh and sf-fab (component.fab 1.3.4) follow the box that scrolls, so a shell that scrolls its work area keeps them working.
