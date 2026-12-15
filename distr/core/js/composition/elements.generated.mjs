@@ -141,7 +141,7 @@ export const PRINTED_ELEMENT_TABLE = Object.freeze({
     },
     "kind": "custom-element",
     "manifest": "smart.badge",
-    "version": "1.9.1"
+    "version": "1.9.2"
   },
   "sf-button": {
     "inputs": {
@@ -413,6 +413,10 @@ export const PRINTED_ELEMENT_TABLE = Object.freeze({
           "default": false,
           "type": "boolean"
         },
+        "focusable-disabled": {
+          "default": false,
+          "type": "boolean"
+        },
         "height": {
           "default": "default",
           "enum": [
@@ -543,7 +547,7 @@ export const PRINTED_ELEMENT_TABLE = Object.freeze({
     },
     "kind": "custom-element",
     "manifest": "smart.button-icon",
-    "version": "1.14.3"
+    "version": "1.15.0"
   },
   "sf-checkbox": {
     "inputs": {
@@ -619,7 +623,7 @@ export const PRINTED_ELEMENT_TABLE = Object.freeze({
     },
     "kind": "custom-element",
     "manifest": "smart.checkbox",
-    "version": "1.6.2"
+    "version": "1.6.3"
   },
   "sf-divider": {
     "component": "component.content-divider",
@@ -771,7 +775,7 @@ export const PRINTED_ELEMENT_TABLE = Object.freeze({
     },
     "kind": "custom-element",
     "manifest": "smart.dropdown",
-    "version": "1.25.3"
+    "version": "1.26.0"
   },
   "sf-icon": {
     "inputs": {
@@ -1083,7 +1087,7 @@ export const PRINTED_ELEMENT_TABLE = Object.freeze({
     },
     "kind": "custom-element",
     "manifest": "smart.input",
-    "version": "1.17.1"
+    "version": "1.18.0"
   },
   "sf-input-textarea": {
     "inputs": {
@@ -1269,7 +1273,7 @@ export const PRINTED_ELEMENT_TABLE = Object.freeze({
     },
     "kind": "custom-element",
     "manifest": "smart.input-textarea",
-    "version": "1.14.0"
+    "version": "1.15.0"
   },
   "sf-switch": {
     "inputs": {

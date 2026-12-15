@@ -178,7 +178,7 @@
   html:has(.container-breakout) {
     container-type: inline-size;
   }
-  html:has(.container-breakout) body {
+  body {
     --sf-container-breakout--page: 100cqi;
   }
 }

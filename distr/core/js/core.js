@@ -17493,7 +17493,7 @@ __webpack_require__.r(__webpack_exports__);
 // core.runtime.json). A set's release says the lowest version it needs, and
 // the index lookup keeps the releases this Core satisfies. Moved by hand with
 // the passport; tests/component-set-loader.contract.test.mjs holds them equal.
-const CORE_RUNTIME = '1.91.0';
+const CORE_RUNTIME = '1.98.0';
 const SET_NAME = /^[a-z][a-z0-9-]*$/u;
 const SET_INDEX_FORMAT = 'simai.framework.set-index';
 const SET_INDEX_URL = 'https://cdn.jsdelivr.net/npm/@simai-studio/sets@1/index.json';
@@ -23847,6 +23847,8 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   CONVERSION_LOSSES: () => (/* binding */ CONVERSION_LOSSES),
 /* harmony export */   CONVERSION_MAX: () => (/* binding */ CONVERSION_MAX),
 /* harmony export */   IN_PLACE_FIELD_KINDS: () => (/* binding */ IN_PLACE_FIELD_KINDS),
+/* harmony export */   ITEM_ACTIONS: () => (/* binding */ ITEM_ACTIONS),
+/* harmony export */   ITEM_AXES: () => (/* binding */ ITEM_AXES),
 /* harmony export */   MARK_ATTRIBUTES: () => (/* binding */ MARK_ATTRIBUTES),
 /* harmony export */   QUICK_MAX: () => (/* binding */ QUICK_MAX),
 /* harmony export */   QUICK_MIN: () => (/* binding */ QUICK_MIN),
@@ -23869,11 +23871,15 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   placeProblems: () => (/* binding */ placeProblems),
 /* harmony export */   readMarkup: () => (/* binding */ readMarkup),
 /* harmony export */   readTableColumns: () => (/* binding */ readTableColumns),
+/* harmony export */   slotItems: () => (/* binding */ slotItems),
 /* harmony export */   tableColumnCount: () => (/* binding */ tableColumnCount),
 /* harmony export */   textForm: () => (/* binding */ textForm),
 /* harmony export */   textOf: () => (/* binding */ textOf),
+/* harmony export */   typeRun: () => (/* binding */ typeRun),
 /* harmony export */   validateConversions: () => (/* binding */ validateConversions),
 /* harmony export */   validateInPlaceField: () => (/* binding */ validateInPlaceField),
+/* harmony export */   validateItemDeclarations: () => (/* binding */ validateItemDeclarations),
+/* harmony export */   validateItemFields: () => (/* binding */ validateItemFields),
 /* harmony export */   validatePlaces: () => (/* binding */ validatePlaces),
 /* harmony export */   validateQuickFields: () => (/* binding */ validateQuickFields),
 /* harmony export */   withNodeAttribute: () => (/* binding */ withNodeAttribute)
@@ -23898,6 +23904,13 @@ __webpack_require__.r(__webpack_exports__);
 // - The gear and the conversions (F5, core.runtime 1.84.0): quick fields the
 //   frame's gear opens, and converts_to, the blocks a block turns into, with
 //   its field map and what is lost.
+// - In-place actions (core.runtime 1.98.0, type manifest schema 1.8.0, owner
+//   decision 2026-12-12, option A of the in-place actions study): a place
+//   that holds repeated parts declares them (items: direction, the actions an
+//   editor offers on one part, its name and kind fields), and a block that
+//   repeats side by side declares its run (run). The limits are the place's
+//   own min and max. A handle mark ties a part drawn apart from its own
+//   element (a tab's button) to that part.
 //
 // The stored Document does not change: a field kind describes data the node
 // already holds.
@@ -23916,6 +23929,16 @@ const MARK_ATTRIBUTES = Object.freeze({
   item: 'data-sf-composition-item',
   table: 'data-sf-composition-table',
   slot: 'data-sf-composition-slot',
+  // A part drawn apart from its own element names it by its node id: a tab's
+  // button stands for the tab whose panel is the tab's element. The marks
+  // inside a handle belong to the node it names (core.runtime 1.98.0).
+  handle: 'data-sf-composition-handle',
+  // A field drawn for editing with no value shows the word a page shows in
+  // its place (a new button reads «Button»), so it keeps its size and has
+  // something to aim at. The mark says the text is that word, not the
+  // value: an editor clears it on the first key and saves nothing until
+  // then. Its value is the word shown (core.runtime 1.98.0, desk return B1).
+  placeholder: 'data-sf-composition-placeholder',
 });
 
 const TEXT_INLINE = Object.freeze(['plain', 'rich']);
@@ -24308,6 +24331,142 @@ function readTableColumns(node) {
   for (const key of scalar) props[key] = Array.from({ length: columns }, () => node.props[key]);
   return { ...node, props };
 }
+// ------------------------------------------------- in-place actions (1.98.0)
+
+// The direction the parts run in: a row (tabs, columns), a column (steps, list
+// items, a run of details) or a grid (cards). An editor chooses its arrows,
+// icons and words by it, and flips the row under rtl.
+const ITEM_AXES = Object.freeze(['inline', 'block', 'grid']);
+// What an editor may do to one part, beside it: insert a part before or after
+// it (and append one at the end), move it, duplicate it, rename it (the caret
+// goes into its name field), change its kind (its kind field, a choice) and
+// remove it. The place's min and max are the limits: nothing is added at max
+// or removed at min.
+const ITEM_ACTIONS = Object.freeze(['insert', 'move', 'duplicate', 'rename', 'kind', 'remove']);
+const ITEMS_KEYS = new Set(['axis', 'actions', 'title_field', 'kind_field', 'label_key']);
+
+// The shape of one declaration (items on a place, run on a type).
+function checkItemsShape(items, path, problems, code) {
+  if (!(0,_canonical_mjs__WEBPACK_IMPORTED_MODULE_0__.isPlainObject)(items)) {
+    problems.push(diagnostic(code, path, 'The declaration is an object'));
+    return;
+  }
+  for (const key of Object.keys(items)) if (!ITEMS_KEYS.has(key)) problems.push(diagnostic(code, `${path}.${key}`, `Unknown key ${key}`));
+  if (!ITEM_AXES.includes(items.axis)) problems.push(diagnostic(code, `${path}.axis`, `axis is one of ${ITEM_AXES.join(', ')}`));
+  if (items.actions !== undefined && (!Array.isArray(items.actions) || items.actions.length === 0 || items.actions.some((action) => !ITEM_ACTIONS.includes(action)) || new Set(items.actions).size !== items.actions.length)) {
+    problems.push(diagnostic(code, `${path}.actions`, `actions is a non-empty list of distinct ${ITEM_ACTIONS.join(', ')}`));
+  }
+  for (const key of ['title_field', 'kind_field']) if (items[key] !== undefined && !(typeof items[key] === 'string' && STABLE_SEGMENT.test(items[key]))) problems.push(diagnostic(code, `${path}.${key}`, `${key} names a field of the part`));
+  if (items.label_key !== undefined && !(typeof items.label_key === 'string' && STABLE_KEY.test(items.label_key))) problems.push(diagnostic(code, `${path}.label_key`, 'The part names itself by a stable key'));
+  if (Array.isArray(items.actions)) {
+    if (items.actions.includes('rename') && items.title_field === undefined) problems.push(diagnostic(code, `${path}.actions`, 'rename needs title_field'));
+    if (items.actions.includes('kind') && items.kind_field === undefined) problems.push(diagnostic(code, `${path}.actions`, 'kind needs kind_field'));
+  }
+}
+
+/**
+ * The problems of a type's in-place action declarations, by their shape
+ * (type manifest schema 1.8.0): items on a place (slot_items_invalid; a
+ * place that holds nothing declares none) and run on the type
+ * (type_run_invalid; a run stands in its parent's place, so the type is not
+ * a page or a root).
+ */
+function validateItemDeclarations(manifest) {
+  const problems = [];
+  const slots = (0,_canonical_mjs__WEBPACK_IMPORTED_MODULE_0__.isPlainObject)(manifest?.slots) ? manifest.slots : {};
+  for (const [name, slot] of Object.entries(slots)) {
+    if (!(0,_canonical_mjs__WEBPACK_IMPORTED_MODULE_0__.isPlainObject)(slot) || slot.items === undefined) continue;
+    const path = `$.slots.${name}.items`;
+    checkItemsShape(slot.items, path, problems, 'slot_items_invalid');
+    if (slot.accepts === 'none' || slot.max === 0) problems.push(diagnostic('slot_items_invalid', path, 'A place that holds nothing has no parts'));
+  }
+  if (manifest?.run !== undefined) checkItemsShape(manifest.run, '$.run', problems, 'type_run_invalid');
+  return problems;
+}
+
+// The types a place takes by name (types), or null when it takes categories,
+// groups or any type: a name or kind field is read from each named type.
+const namedTypes = (slot) => (Array.isArray(slot?.types) && slot.types.length && !slot.categories && !slot.groups && slot.accepts !== 'any' ? slot.types : null);
+
+/**
+ * The problems of the fields a declaration names (title_field, kind_field)
+ * against the parts' editor manifests. fieldsOf(type) answers a type's editor
+ * fields (null when it has no editor manifest). The name field is a text
+ * field edited in place (text@1) of the part's data; the kind field a choice
+ * of the part. A place that takes categories names neither:
+ * slot_items_title_unknown, slot_items_kind_unknown; on a run the same codes
+ * read the type's own fields.
+ */
+function validateItemFields(manifest, fieldsOf) {
+  const problems = [];
+  const check = (items, types, path) => {
+    for (const [key, code, fits] of [
+      ['title_field', 'slot_items_title_unknown', (field) => inPlaceKind(field) === 'text-run' && field.plane === 'data'],
+      ['kind_field', 'slot_items_kind_unknown', (field) => Array.isArray(field.choices) && !inPlaceKind(field)],
+    ]) {
+      if (!(0,_canonical_mjs__WEBPACK_IMPORTED_MODULE_0__.isPlainObject)(items) || typeof items[key] !== 'string') continue;
+      if (!types) {
+        problems.push(diagnostic(code, `${path}.${key}`, `A place that takes categories names no ${key}`));
+        continue;
+      }
+      for (const type of types) {
+        const fields = typeof fieldsOf === 'function' ? fieldsOf(type) : null;
+        const field = Array.isArray(fields) ? fields.find((entry) => (0,_canonical_mjs__WEBPACK_IMPORTED_MODULE_0__.isPlainObject)(entry) && entry.key === items[key]) : null;
+        if (!field || !fits(field)) problems.push(diagnostic(code, `${path}.${key}`, `${type} has no ${key === 'title_field' ? 'text edited in place' : 'choice'} named ${items[key]}`));
+      }
+    }
+  };
+  for (const [name, slot] of Object.entries((0,_canonical_mjs__WEBPACK_IMPORTED_MODULE_0__.isPlainObject)(manifest?.slots) ? manifest.slots : {})) {
+    if ((0,_canonical_mjs__WEBPACK_IMPORTED_MODULE_0__.isPlainObject)(slot?.items)) check(slot.items, namedTypes(slot), `$.slots.${name}.items`);
+  }
+  if ((0,_canonical_mjs__WEBPACK_IMPORTED_MODULE_0__.isPlainObject)(manifest?.run)) check(manifest.run, [manifest.type], '$.run');
+  return problems;
+}
+
+/**
+ * What an editor offers on the parts of a place, or null when the place
+ * declares no items: {axis, actions, title_field?, kind_field?, label_key?,
+ * min, max}. Without actions the default is every action the declaration
+ * allows: rename with a name field, kind with a kind field; move, insert and
+ * duplicate when two parts or more fit; remove when max is above min. min and
+ * max are the place's: the editor disables add, insert and duplicate at max
+ * and remove at min, and says why.
+ */
+function slotItems(manifest, slotName) {
+  const slot = manifest?.slots?.[slotName];
+  if (!(0,_canonical_mjs__WEBPACK_IMPORTED_MODULE_0__.isPlainObject)(slot) || !(0,_canonical_mjs__WEBPACK_IMPORTED_MODULE_0__.isPlainObject)(slot.items)) return null;
+  return declared(slot.items, intOr(slot.min, 0), intOr(slot.max, 500));
+}
+
+/**
+ * The run of a block that repeats side by side (content.details, a card), or
+ * null: the same answer as slotItems. A run is the siblings of this type
+ * that stand next to each other in one place; its limits are that place's,
+ * given by the parent (parentManifest, slotName), else 0 and 500.
+ */
+function typeRun(manifest, parentManifest = undefined, slotName = undefined) {
+  if (!(0,_canonical_mjs__WEBPACK_IMPORTED_MODULE_0__.isPlainObject)(manifest?.run)) return null;
+  const slot = parentManifest?.slots?.[slotName];
+  return declared(manifest.run, intOr(slot?.min, 0), intOr(slot?.max, 500));
+}
+
+function declared(items, min, max) {
+  const allowed = new Set(Array.isArray(items.actions) ? items.actions : ITEM_ACTIONS);
+  if (items.title_field === undefined) allowed.delete('rename');
+  if (items.kind_field === undefined) allowed.delete('kind');
+  if (max < 2) ['move', 'insert', 'duplicate'].forEach((action) => allowed.delete(action));
+  if (max <= min) allowed.delete('remove');
+  return Object.freeze({
+    axis: items.axis,
+    actions: Object.freeze(ITEM_ACTIONS.filter((action) => allowed.has(action))),
+    ...(items.title_field !== undefined ? { title_field: items.title_field } : {}),
+    ...(items.kind_field !== undefined ? { kind_field: items.kind_field } : {}),
+    ...(items.label_key !== undefined ? { label_key: items.label_key } : {}),
+    min,
+    max,
+  });
+}
+
 // ------------------------------------------- the gear and the conversions (F5)
 
 // The gear of a block's frame opens its main fields: an editor manifest field
@@ -24491,11 +24650,11 @@ const escapeAttribute = (value) => String(value).replaceAll('&', '&amp;').replac
 /**
  * The marks a renderer writes: each answers ` <attribute>="<value>"`, or ''
  * when the Document is not drawn for editing, so the published HTML carries
- * none. field(path), item(path), table(path), slot(name).
+ * none. field(path), item(path), table(path), slot(name), handle(node id).
  */
 function markWriter(editing) {
   const write = (name) => (value) => (editing ? ` ${MARK_ATTRIBUTES[name]}="${escapeAttribute(value)}"` : '');
-  return Object.freeze({ editing: editing === true, field: write('field'), item: write('item'), table: write('table'), slot: write('slot') });
+  return Object.freeze({ editing: editing === true, field: write('field'), item: write('item'), table: write('table'), slot: write('slot'), handle: write('handle'), placeholder: write('placeholder') });
 }
 
 /** Adds an attribute to the element that carries a node's id, once. */
@@ -24557,8 +24716,11 @@ function textOf(element) {
   return element.children.map(textOf).join('');
 }
 
-const nodeOwner = (element) => {
-  for (let at = element; at; at = at.parent) if (at.attributes?.['data-sf-composition-id'] !== undefined) return at;
+// The node a mark belongs to: the nearest element that carries a node's id,
+// or a handle that names one (a tab's button stands for its tab).
+const ownerId = (element) => element.attributes?.[MARK_ATTRIBUTES.handle] ?? element.attributes?.['data-sf-composition-id'];
+const nodeOwner = (element, from = element) => {
+  for (let at = from; at; at = at.parent) if (ownerId(at) !== undefined) return at;
   return null;
 };
 const withinElement = (element, ancestor) => {
@@ -24609,8 +24771,14 @@ const gridOf = (table) => {
  * - mark_duplicate: a value marked twice in one node;
  * - mark_outside_item: an item field's mark outside its item's mark;
  * - field_transformed: a drawn text differs from the stored value (inlineText
- *   gives the text of inline content), a table's rows or cells differ;
+ *   gives the text of inline content), a table's rows or cells differ; a
+ *   field marked as showing its placeholder holds no value (1.98.0), and one
+ *   that holds a value never shows a placeholder;
  * - slot_unmarked: a block that writes marks leaves a declared place unmarked;
+ * - item_title_unmarked: a part whose place declares items with a name field
+ *   (or a block whose run does) draws that name unmarked (1.98.0);
+ * - a handle that names no part of its block is mark_undeclared, one named
+ *   twice mark_duplicate (1.98.0);
  * - field_unmarked (warning): a list or table drawn without its mark, edited
  *   in the panel only.
  *
@@ -24630,24 +24798,43 @@ function checkMarks(html, { document, fieldsFor, manifestFor, inlineText = () =>
   const { elements } = readMarkup(html);
   const byNode = new Map();
   const attributes = Object.values(MARK_ATTRIBUTES);
+  const ownMarks = attributes.filter((name) => name !== MARK_ATTRIBUTES.handle);
+  const handles = [];
   for (const element of elements) {
-    if (!attributes.some((name) => element.attributes[name] !== undefined)) continue;
+    // A handle belongs to the node around it, and names one of its parts.
+    if (element.attributes[MARK_ATTRIBUTES.handle] !== undefined) {
+      const parent = nodeOwner(element, element.parent);
+      handles.push({ element, value: element.attributes[MARK_ATTRIBUTES.handle], parent: parent ? ownerId(parent) : undefined });
+    }
+    if (!ownMarks.some((name) => element.attributes[name] !== undefined)) continue;
     const owner = nodeOwner(element);
-    const id = owner?.attributes['data-sf-composition-id'];
+    const id = owner ? ownerId(owner) : undefined;
     if (!byNode.has(id)) byNode.set(id, { owner, marks: [] });
     byNode.get(id).marks.push(element);
   }
+  // Each handle names a part in a place of the node it stands in, once.
+  const handled = new Set();
+  for (const { value, parent } of handles) {
+    const at = `node:${parent ?? ''}`;
+    const owner = nodes.get(parent);
+    const parts = Object.values((0,_canonical_mjs__WEBPACK_IMPORTED_MODULE_0__.isPlainObject)(owner?.slots) ? owner.slots : {}).flatMap((children) => (Array.isArray(children) ? children : []));
+    if (handled.has(value)) diagnostics.push(diagnostic('mark_duplicate', at, `${MARK_ATTRIBUTES.handle}="${value}" is marked twice`));
+    else if (!parts.some((child) => (0,_canonical_mjs__WEBPACK_IMPORTED_MODULE_0__.isPlainObject)(child) && child.id === value)) diagnostics.push(diagnostic('mark_undeclared', at, `${MARK_ATTRIBUTES.handle}="${value}" names no part of this block`));
+    handled.add(value);
+  }
+  const seenBy = new Map();
   for (const [id, { marks }] of byNode) {
     const node = nodes.get(id);
     const at = `node:${id ?? ''}`;
     if (!node) {
-      for (const element of marks) diagnostics.push(diagnostic('mark_undeclared', at, `A mark stands outside any node: ${attributes.filter((name) => element.attributes[name] !== undefined).map((name) => `${name}="${element.attributes[name]}"`).join(' ')}`));
+      for (const element of marks) diagnostics.push(diagnostic('mark_undeclared', at, `A mark stands outside any node: ${ownMarks.filter((name) => element.attributes[name] !== undefined).map((name) => `${name}="${element.attributes[name]}"`).join(' ')}`));
       continue;
     }
     const fields = (fieldsFor?.(node) || []).filter(isInPlaceField);
     const manifest = manifestFor?.(node);
     const slotNames = new Set(Object.keys((0,_canonical_mjs__WEBPACK_IMPORTED_MODULE_0__.isPlainObject)(manifest?.slots) ? manifest.slots : {}));
     const seen = new Map();
+    seenBy.set(id, seen);
     const itemElements = new Map();
     const declared = (name, value) => {
       const key = `${name}=${value}`;
@@ -24696,7 +24883,10 @@ function checkMarks(html, { document, fieldsFor, manifestFor, inlineText = () =>
           const constraints = constraintsOf(entry.field);
           if (constraints.view !== 'drawn') {
             const expected = constraints.inline === 'rich' ? inlineText(Array.isArray(entry.value) ? entry.value : []) : (typeof entry.value === 'string' ? entry.value : '');
-            if (expected !== null && textOf(element) !== expected) diagnostics.push(diagnostic('field_transformed', at, `${fieldPath} draws text other than its value`));
+            const shown = element.attributes[MARK_ATTRIBUTES.placeholder];
+            if (shown !== undefined) {
+              if (expected !== '') diagnostics.push(diagnostic('field_transformed', at, `${fieldPath} shows a placeholder over its value`));
+            } else if (expected !== null && textOf(element) !== expected) diagnostics.push(diagnostic('field_transformed', at, `${fieldPath} draws text other than its value`));
           }
         }
       }
@@ -24733,6 +24923,20 @@ function checkMarks(html, { document, fieldsFor, manifestFor, inlineText = () =>
     for (const [path, entry] of tablePaths) if (!entry.item && !seen.has(`table=${path}`)) warnings.push(diagnostic('field_unmarked', at, `The table ${path} is not marked: edited in the panel`));
     for (const field of fields) if (inPlaceKind(field) === 'list' && Array.isArray(node.data?.[field.target]) && node.data[field.target].length && ![...seen.keys()].some((key) => key.startsWith(`item=${field.target}.`))) warnings.push(diagnostic('field_unmarked', at, `The list ${field.target} is not marked: edited in the panel`));
   }
+  // A part whose place (items) or run names its name field marks it, so
+  // rename has a place to put the caret: item_title_unmarked.
+  for (const node of nodes.values()) {
+    const manifest = manifestFor?.(node);
+    const titled = [];
+    for (const [name, slot] of Object.entries((0,_canonical_mjs__WEBPACK_IMPORTED_MODULE_0__.isPlainObject)(manifest?.slots) ? manifest.slots : {})) {
+      if (typeof slot?.items?.title_field !== 'string' || !Array.isArray(node.slots?.[name])) continue;
+      for (const child of node.slots[name]) if ((0,_canonical_mjs__WEBPACK_IMPORTED_MODULE_0__.isPlainObject)(child) && namedTypes(slot)?.includes(child.type)) titled.push([child, slot.items.title_field]);
+    }
+    if (typeof manifest?.run?.title_field === 'string') titled.push([node, manifest.run.title_field]);
+    for (const [part, key] of titled) {
+      if (!seenBy.get(part.id)?.has(`field=${key}`)) diagnostics.push(diagnostic('item_title_unmarked', `node:${part.id}`, `The name ${key} of ${part.type} is not marked: rename has no place`));
+    }
+  }
   // A block that declares in-place fields or places but writes no mark at all.
   for (const node of nodes.values()) {
     if (byNode.has(node.id)) continue;
@@ -24743,9 +24947,9 @@ function checkMarks(html, { document, fieldsFor, manifestFor, inlineText = () =>
 }
 
 /* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = ({
-  CONVERSION_LOSSES, IN_PLACE_FIELD_KINDS, MARK_ATTRIBUTES, QUICK_MAX, QUICK_MIN, checkFieldValue, checkInPlaceSchema, checkMarks,
-  emptyFieldValue, emptyItem, inPlaceKind, isInPlaceField, markWriter, placeProblems, textForm, validateConversions, validateInPlaceField,
-  validatePlaces, validateQuickFields,
+  CONVERSION_LOSSES, IN_PLACE_FIELD_KINDS, ITEM_ACTIONS, ITEM_AXES, MARK_ATTRIBUTES, QUICK_MAX, QUICK_MIN, checkFieldValue, checkInPlaceSchema, checkMarks,
+  emptyFieldValue, emptyItem, inPlaceKind, isInPlaceField, markWriter, placeProblems, slotItems, textForm, typeRun, validateConversions, validateInPlaceField,
+  validateItemDeclarations, validateItemFields, validatePlaces, validateQuickFields,
 });
 
 
@@ -24768,6 +24972,7 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   CONTENT_ITEM_PARENTS: () => (/* binding */ CONTENT_ITEM_PARENTS),
 /* harmony export */   CONTENT_PAGE_SIZES: () => (/* binding */ CONTENT_PAGE_SIZES),
 /* harmony export */   CONTENT_RATIOS: () => (/* binding */ CONTENT_RATIOS),
+/* harmony export */   CONTENT_STEP_KINDS: () => (/* binding */ CONTENT_STEP_KINDS),
 /* harmony export */   CONTENT_TABLE_HEADERS: () => (/* binding */ CONTENT_TABLE_HEADERS),
 /* harmony export */   CONTENT_TABLE_LOOKS: () => (/* binding */ CONTENT_TABLE_LOOKS),
 /* harmony export */   PORT_MANIFEST_SF_TABLE_1_0_0: () => (/* binding */ PORT_MANIFEST_SF_TABLE_1_0_0),
@@ -25000,6 +25205,8 @@ function contentTableSpans(rows, spans, { headRow = false } = {}) {
   standing.sort((left, right) => left.row - right.row || left.column - right.column);
   return { spans: standing, problems };
 }
+// The kinds of a step (content.step 1.4.0).
+const CONTENT_STEP_KINDS = Object.freeze(['default', 'done', 'current']);
 // Which parent an item type stands in; validate reports any other place.
 const CONTENT_ITEM_PARENTS = Object.freeze({
   'content.list-item': 'content.list',
@@ -25110,6 +25317,9 @@ const BUILTIN_TYPE_MANIFESTS = Object.freeze([
     // 1.1.0: columns and gap take a value per screen and print SIMAI Framework
     // grid utilities (one block editor, owner 2026-11-03); a 1.0.0 value (one
     // integer for every screen, no gap) stays valid.
+    // Since core.runtime 1.98.0 (in-place actions, type manifest 1.8.0) the
+    // columns are its repeated parts, side by side (items). What an editor
+    // offers, not what a Document holds: the type version stays.
     version: '1.1.0',
     category: 'layout',
     mode: 'composite',
@@ -25125,7 +25335,7 @@ const BUILTIN_TYPE_MANIFESTS = Object.freeze([
     },
     presentation: { views: ['default'], presets: [], modifiers: ['equal', 'responsive'] },
     slots: {
-      columns: { min: 1, max: 12, categories: ['layout', 'content', 'smart'] },
+      columns: { min: 1, max: 12, categories: ['layout', 'content', 'smart'], items: { axis: 'inline', actions: ['insert', 'move', 'duplicate', 'remove'], label_key: 'sf.composition.layout_columns.item' } },
     },
     renderer: { kind: 'builtin', name: 'layout.columns' },
     assets: ['composition/layout'],
@@ -25461,7 +25671,7 @@ const BUILTIN_TYPE_MANIFESTS = Object.freeze([
       required: { type: 'boolean', default: false },
       size: { enum: ['1/2', '1', '2'], default: '1' },
     }),
-    catalogue: { group: 'forms', icon: 'notes', label_key: catalogueWord('form.textarea'), keywords: catalogueKeywords('form.textarea', ['text area', 'message', 'comment', 'multiline']), order: 120 },
+    catalogue: { group: 'forms', icon: 'wrap_text', label_key: catalogueWord('form.textarea'), keywords: catalogueKeywords('form.textarea', ['text area', 'message', 'comment', 'multiline']), order: 120 },
   }),
   elementManifest('form.checkbox', 'smart/checkbox', {
     data_schema: closed({ label: plainText(300), hint: plainText(300), name: fieldName }),
@@ -25521,13 +25731,17 @@ const BUILTIN_TYPE_MANIFESTS = Object.freeze([
     }),
     slots: { default: contentSlot(0, 500) },
   }),
+  // Since core.runtime 1.98.0 (in-place actions): its items are its
+  // repeated parts, in a column; an item's text is the item, so it has no
+  // separate name to rename. The type version stays (items is what an editor
+  // offers, not what a Document holds).
   contentManifest('content.list', {
     mode: 'composite',
     props_schema: closed({
       ordered: { type: 'boolean' },
       start: { type: 'integer', minimum: 1, maximum: 1000000 },
     }),
-    slots: { items: { min: 1, max: 500, types: ['content.list-item'] } },
+    slots: { items: { min: 1, max: 500, types: ['content.list-item'], items: { axis: 'block', actions: ['insert', 'move', 'duplicate', 'remove'], label_key: 'sf.composition.content_list.item' } } },
   }),
   // 1.1.0 (2026-11-10): inline model 1.2.0, the break and the mark strike.
   contentManifest('content.list-item', {
@@ -25679,8 +25893,12 @@ const BUILTIN_TYPE_MANIFESTS = Object.freeze([
   contentManifest('content.details', {
     // 1.2.0 (2026-11-16): inline model 1.3.0, the badge atom's icon-only (C134; compact its alias).
     // 1.3.0 (2026-12-04): inline model 1.4.0, the form field (contract edition 1.1).
+    // Since core.runtime 1.98.0 (in-place actions): details standing next to
+    // each other are one run of questions (run), each named by its summary;
+    // the type version stays.
     version: '1.3.0',
     mode: 'composite',
+    run: { axis: 'block', title_field: 'summary', label_key: 'sf.composition.content_details.item' },
     data_schema: closed({ summary: inlineContentSchema }, ['summary']),
     props_schema: closed({
       open: { type: 'boolean' },
@@ -25689,11 +25907,13 @@ const BUILTIN_TYPE_MANIFESTS = Object.freeze([
     slots: { default: contentSlot(0, 100) },
     capabilities: ['html', 'rich-text'],
   }),
+  // Since core.runtime 1.98.0 (in-place actions): the tabs are its repeated
+  // parts, in a row, each named by its label (items); the type version stays.
   contentManifest('content.tabs', {
     mode: 'composite',
     // The accessible name of the row of tabs.
     data_schema: closed({ label: plainText(120) }),
-    slots: { tabs: { min: 1, max: 20, types: ['content.tab'] } },
+    slots: { tabs: { min: 1, max: 20, types: ['content.tab'], items: { axis: 'inline', title_field: 'label', label_key: 'sf.composition.content_tabs.item' } } },
     assets: ['component/tabs'],
   }),
   contentManifest('content.tab', {
@@ -25701,22 +25921,31 @@ const BUILTIN_TYPE_MANIFESTS = Object.freeze([
     data_schema: closed({ label: plainText(120) }, ['label']),
     slots: { default: contentSlot(0, 100) },
   }),
+  // Since core.runtime 1.98.0 (in-place actions): the steps are its repeated
+  // parts, in a column, each named by its title and of its kind (items); the
+  // type version stays.
   contentManifest('content.steps', {
     mode: 'composite',
     props_schema: closed({
       current: { type: 'integer', minimum: 1, maximum: 100 },
       layout: { enum: ['timeline', 'list'] },
     }),
-    slots: { steps: { min: 1, max: 100, types: ['content.step'] } },
+    slots: { steps: { min: 1, max: 100, types: ['content.step'], items: { axis: 'block', title_field: 'title', kind_field: 'kind', label_key: 'sf.composition.content_steps.item' } } },
     assets: ['component/procedure'],
   }),
   // 1.1.0 (2026-11-10): inline model 1.2.0, the break and the mark strike.
   contentManifest('content.step', {
     // 1.2.0 (2026-11-16): inline model 1.3.0, the badge atom's icon-only (C134; compact its alias).
     // 1.3.0 (2026-12-04): inline model 1.4.0, the form field (contract edition 1.1).
-    version: '1.3.0',
+    // 1.4.0 (core.runtime 1.98.0, owner decision 2026-12-12): the step's own
+    // kind, drawn with the markers the procedure already has: done (the
+    // filled marker with a check), current (the filled marker with a ring)
+    // or default (the empty one). Unset, the steps' current decides, as
+    // before.
+    version: '1.4.0',
     mode: 'composite',
     data_schema: closed({ title: inlineContentSchema }),
+    props_schema: closed({ kind: { enum: [...CONTENT_STEP_KINDS] } }),
     slots: { default: contentSlot(0, 100) },
     capabilities: ['html', 'rich-text'],
   }),
@@ -25735,9 +25964,13 @@ const BUILTIN_TYPE_MANIFESTS = Object.freeze([
   // URL rule; it is drawn when all three are given. All optional; a card
   // without them is drawn as in 1.0.0.
   // 1.2.0 (2026-12-04): inline model 1.4.0, the form field (contract edition 1.1).
+  // Since core.runtime 1.98.0 (in-place actions): cards standing next to
+  // each other are one run (a grid of cards), each named by its title; the
+  // type version stays.
   contentManifest('content.card', {
     version: '1.2.0',
     mode: 'composite',
+    run: { axis: 'grid', title_field: 'title', label_key: 'sf.composition.content_card.item' },
     data_schema: closed({
       title: inlineContentSchema,
       action_icon: iconName,
@@ -25912,6 +26145,7 @@ const BUILTIN_PORT_MANIFESTS = Object.freeze([
 const contentField = (type, key, plane, kind, fields) => {
   const name = type.replace('.', '_').replaceAll('-', '_');
   const property = kind === 'choice' || kind === 'text' ? { type: 'string', version: 2 }
+    : kind === 'multiline' ? { type: 'multiline', version: 1 }
     : kind === 'integer' ? { type: 'integer', version: 1 } : { type: 'boolean', version: 1 };
   return {
     key,
@@ -25946,7 +26180,7 @@ const MEDIA_PROPERTY = Object.freeze({ property: Object.freeze({ type: 'string',
 // keeps, so no stored Document is refused that was not refused before. Its
 // renderer marks it when drawn for editing (options.editing).
 const IN_PLACE_PROPERTY = { text: { type: 'text', version: 1 }, list: { type: 'list', version: 1 }, table: { type: 'table', version: 1 } };
-const inPlaceField = (type, key, kind, constraints) => ({
+const inPlaceField = (type, key, kind, constraints, extra = {}) => ({
   key,
   plane: 'data',
   target: key,
@@ -25955,6 +26189,7 @@ const inPlaceField = (type, key, kind, constraints) => ({
   group: 'basic',
   visibility: 'visible',
   label_key: `sf.composition.${type.replace('.', '_').replaceAll('-', '_')}.${key}`,
+  ...extra,
   capability_hints: [`composition.data.${key}`],
   permission_hints: ['composition.node.update'],
   owner: 'simai/framework',
@@ -26137,8 +26372,9 @@ const DECLARED_EDITOR_MANIFESTS = [
     contentField('layout.spacer', 'size', 'props', 'integer', { constraints: { min: 1, max: 8 }, default: 6 }),
     ...(0,_parameter_sets_mjs__WEBPACK_IMPORTED_MODULE_3__.parameterSetFields)({ parameter_sets: ['visibility'] }),
   ]),
+  // The label is typed in place (core.runtime 1.98.0): the button's text slot.
   contentEditor('element.button', [
-    contentField('element.button', 'text', 'data', 'text', { constraints: { min_length: 1, max_length: 200 } }),
+    inPlaceField('element.button', 'text', 'text', { inline: 'plain', min_length: 1, max_length: 200 }, { help_key: 'sf.composition.element_button.text_help' }),
     contentField('element.button', 'href', 'data', 'text', { constraints: { min_length: 1, max_length: 2048 } }),
     contentField('element.button', 'appearance', 'props', 'choice', { choices: ['default', 'tonal', 'outline', 'link', 'surface'], default: 'default' }),
     contentField('element.button', 'size', 'props', 'choice', { choices: ['1/2', '1', '2'], default: '1' }),
@@ -26181,7 +26417,9 @@ const DECLARED_EDITOR_MANIFESTS = [
   ]),
   contentEditor('form.textarea', [
     contentField('form.textarea', 'label', 'data', 'text', { constraints: { min_length: 1, max_length: 200 } }),
-    contentField('form.textarea', 'placeholder', 'data', 'text', { constraints: { min_length: 1, max_length: 200 } }),
+    // A multiline field's sample text may itself run over lines (core.runtime
+    // 1.98.0: the multiline panel kind, multiline@1).
+    contentField('form.textarea', 'placeholder', 'data', 'multiline', { constraints: { min_length: 1, max_length: 200, rows: 3 } }),
     contentField('form.textarea', 'rows', 'props', 'integer', { constraints: { min: 2, max: 12 }, default: 3 }),
     contentField('form.textarea', 'required', 'props', 'toggle', { default: false }),
     contentField('form.textarea', 'hint', 'data', 'text', { ...advanced, constraints: { min_length: 1, max_length: 300 } }),
@@ -26254,29 +26492,41 @@ const DECLARED_EDITOR_MANIFESTS = [
     contentField('content.figure', 'ratio', 'props', 'choice', { choices: ['auto', ...CONTENT_RATIOS], default: 'auto' }),
     contentField('content.figure', 'fit', 'props', 'choice', { choices: ['cover', 'contain'], default: 'cover' }),
   ]), type_version: '1.4.0' },
+  // The title is typed in place (core.runtime 1.98.0).
   { ...contentEditor('content.alert', [
+    inPlaceField('content.alert', 'title', 'text', { inline: 'rich' }),
     contentField('content.alert', 'status', 'props', 'choice', { choices: ['neutral', 'info', 'success', 'warning', 'error'], default: 'neutral' }),
     contentField('content.alert', 'appearance', 'props', 'choice', { choices: ['default', 'outlined', 'flat'], default: 'default' }),
   ]), type_version: '1.3.0' },
+  // The summary (the question) is typed in place (core.runtime 1.98.0).
   { ...contentEditor('content.details', [
+    inPlaceField('content.details', 'summary', 'text', { inline: 'rich' }),
     contentField('content.details', 'open', 'props', 'toggle', { default: false }),
     contentField('content.details', 'layout', 'props', 'choice', { choices: ['surface', 'lines'], default: 'surface' }),
   ]), type_version: '1.3.0' },
   contentEditor('content.tabs', [
     contentField('content.tabs', 'label', 'data', 'text', { ...advanced, constraints: { min_length: 1, max_length: 120 } }),
   ]),
+  // A tab's name is typed in place on its button (core.runtime 1.98.0).
   contentEditor('content.tab', [
-    contentField('content.tab', 'label', 'data', 'text', { constraints: { min_length: 1, max_length: 120 } }),
+    inPlaceField('content.tab', 'label', 'text', { inline: 'plain', min_length: 1, max_length: 120, required: true }, { help_key: 'sf.composition.content_tab.label_help' }),
   ]),
   contentEditor('content.steps', [
     contentField('content.steps', 'current', 'props', 'integer', { constraints: { min: 1, max: 100 } }),
     contentField('content.steps', 'layout', 'props', 'choice', { choices: ['timeline', 'list'], default: 'timeline' }),
   ]),
+  // A step's title is typed in place; its kind is a choice (core.runtime 1.98.0).
+  { ...contentEditor('content.step', [
+    inPlaceField('content.step', 'title', 'text', { inline: 'rich' }),
+    contentField('content.step', 'kind', 'props', 'choice', { choices: [...CONTENT_STEP_KINDS], default: 'default' }),
+  ]), type_version: '1.4.0' },
   contentEditor('content.grid', [
     contentField('content.grid', 'columns', 'props', 'integer', { constraints: { min: 1, max: 4 }, default: 3 }),
     contentField('content.grid', 'gap', 'props', 'integer', { ...advanced, constraints: { min: 0, max: 4 }, default: 2 }),
   ]),
+  // The head's title is typed in place (core.runtime 1.98.0).
   { ...contentEditor('content.card', [
+    inPlaceField('content.card', 'title', 'text', { inline: 'rich' }),
     contentField('content.card', 'variant', 'props', 'choice', { choices: ['default', 'plain'], default: 'default' }),
     contentField('content.card', 'action_icon', 'data', 'text', { ...advanced, constraints: { min_length: 1, max_length: 64 } }),
     contentField('content.card', 'action_label', 'data', 'text', { ...advanced, constraints: { min_length: 1, max_length: 120 } }),
@@ -26295,7 +26545,9 @@ const DECLARED_EDITOR_MANIFESTS = [
   contentEditor('content.diagram', [
     inPlaceField('content.diagram', 'source', 'text', { ...SOURCE_TEXT, view: 'drawn' }),
     contentField('content.diagram', 'title', 'props', 'text', { constraints: { min_length: 1, max_length: 200 } }),
-    contentField('content.diagram', 'engine', 'props', 'choice', { ...advanced, choices: ['mermaid'], default: 'mermaid' }),
+    // One engine only: the choice is kept for stored Documents and hidden
+    // from the panel and the gear (ui-editor round 1.13, a one-choice select).
+    contentField('content.diagram', 'engine', 'props', 'choice', { group: 'advanced', visibility: 'hidden', choices: ['mermaid'], default: 'mermaid' }),
   ]),
   contentEditor('content.math', [
     inPlaceField('content.math', 'source', 'text', { ...SOURCE_TEXT, view: 'drawn' }),
@@ -26317,7 +26569,7 @@ const QUICK_FIELDS = {
   'layout.container': ['width', 'padding_y', 'background'],
   'layout.grid': ['columns', 'gap', 'hidden'],
   'layout.spacer': ['size', 'hidden'],
-  'element.button': ['text', 'href', 'appearance', 'size'],
+  'element.button': ['href', 'appearance', 'size'],
   'element.button-icon': ['icon', 'label', 'appearance'],
   'element.badge': ['text', 'appearance', 'scheme'],
   'element.icon': ['icon', 'size', 'label'],
@@ -26335,13 +26587,13 @@ const QUICK_FIELDS = {
   'content.alert': ['status', 'appearance'],
   'content.details': ['open', 'layout'],
   'content.tabs': ['label'],
-  'content.tab': ['label'],
+  'content.step': ['kind'],
   'content.steps': ['current', 'layout'],
   'content.grid': ['columns', 'gap'],
   'content.card': ['variant', 'action_icon', 'action_label', 'action_href'],
   'content.media': ['src', 'alt', 'side'],
   'content.file': ['label', 'href'],
-  'content.diagram': ['title', 'engine'],
+  'content.diagram': ['title'],
   'content.math': ['label'],
 };
 
@@ -26432,6 +26684,7 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   BUILTIN_CATALOGUE: () => (/* binding */ BUILTIN_CATALOGUE),
 /* harmony export */   BUILTIN_CATALOGUE_ALSO_IN: () => (/* binding */ BUILTIN_CATALOGUE_ALSO_IN),
 /* harmony export */   BUILTIN_CATALOGUE_ICONS: () => (/* binding */ BUILTIN_CATALOGUE_ICONS),
+/* harmony export */   BUILTIN_CATALOGUE_KEYWORDS: () => (/* binding */ BUILTIN_CATALOGUE_KEYWORDS),
 /* harmony export */   CATALOGUE_GROUPS: () => (/* binding */ CATALOGUE_GROUPS),
 /* harmony export */   CATALOGUE_GROUP_ALIASES: () => (/* binding */ CATALOGUE_GROUP_ALIASES),
 /* harmony export */   CATALOGUE_GROUP_TABLE: () => (/* binding */ CATALOGUE_GROUP_TABLE),
@@ -26588,12 +26841,57 @@ const BUILTIN_CATALOGUE_ICONS = Object.freeze({
   'element.icon': 'star',
   'form.form': 'contact_mail',
   'form.input': 'input',
-  'form.textarea': 'notes',
+  // Not the paragraph's lines (ui-editor round 1.13, owner 2026-12-12): text
+  // that wraps onto more lines.
+  'form.textarea': 'wrap_text',
   'form.checkbox': 'check_box',
   'form.switch': 'toggle_on',
   'form.select': 'arrow_drop_down_circle',
   'form.button-submit': 'send',
 });
+
+// The search words of the built-in types whose manifest carries none
+// (core.runtime 1.98.0, owner 2026-12-12: «нумерованный» finds the list and
+// the steps, «фото» the picture). English here; Russian is the words the ru
+// language file registered for sf-composition (its editor part,
+// sf.composition.catalogue.keywords.<type>, the words joined by commas), read
+// when they are asked, as for the types that carry their own. A type's own
+// catalogue.keywords wins.
+const KEYWORDS_EN = {
+  'layout.section': ['section', 'band', 'block', 'background'],
+  'layout.columns': ['columns', 'two columns', 'side by side', 'split'],
+  'layout.area': ['text area', 'column of text', 'area'],
+  'content.heading': ['heading', 'title', 'subtitle', 'header'],
+  'content.paragraph': ['paragraph', 'text', 'body text'],
+  'content.list': ['list', 'bulleted', 'numbered', 'ordered', 'bullets'],
+  'content.quote': ['quote', 'citation', 'testimonial'],
+  'content.code': ['code', 'snippet', 'program'],
+  'content.divider': ['divider', 'line', 'separator', 'rule'],
+  'content.alert': ['note', 'callout', 'warning', 'tip'],
+  'content.math': ['formula', 'math', 'equation', 'latex'],
+  'content.table': ['table', 'rows', 'columns', 'pricing'],
+  'content.figure': ['image', 'picture', 'photo', 'illustration'],
+  'content.media': ['media', 'picture and text', 'photo and text'],
+  'content.file': ['file', 'download', 'attachment', 'document'],
+  'content.html': ['html', 'embed', 'markup'],
+  'content.diagram': ['diagram', 'chart', 'flowchart', 'mermaid'],
+  'content.details': ['details', 'accordion', 'faq', 'question', 'spoiler'],
+  'content.tabs': ['tabs', 'tab', 'switcher'],
+  'content.steps': ['steps', 'procedure', 'instructions', 'numbered', 'how to'],
+  'content.grid': ['grid', 'cards', 'tiles'],
+  'content.card': ['card', 'tile', 'feature', 'price'],
+};
+const keywordsOf = (type, en) => {
+  const key = `sf.composition.catalogue.keywords.${type.replace('.', '_').replaceAll('-', '_')}`;
+  return Object.freeze(Object.defineProperty({ en: Object.freeze([...en]) }, 'ru', {
+    enumerable: true,
+    get: () => {
+      const word = globalThis.__sfPageLanguage?.registered?.get?.('sf-composition')?.get?.('ru')?.[key];
+      return typeof word === 'string' ? word.split(',').map((one) => one.trim()).filter(Boolean) : [];
+    },
+  }));
+};
+const BUILTIN_CATALOGUE_KEYWORDS = Object.freeze(Object.fromEntries(Object.entries(KEYWORDS_EN).map(([type, en]) => [type, keywordsOf(type, en)])));
 
 // The further sections a built-in type stands in beside its own (type
 // manifest 1.6.0, catalogue.also_in; the ui-editor host's G-20, 2026-11-04):
@@ -26650,7 +26948,7 @@ function catalogueEntry(manifest) {
     ...(icon ? { icon } : {}),
     ...(own?.label_key ? { label_key: own.label_key } : {}),
     ...(own?.help_key ? { help_key: own.help_key } : {}),
-    keywords: (0,_canonical_mjs__WEBPACK_IMPORTED_MODULE_0__.isPlainObject)(own?.keywords) ? own.keywords : {},
+    keywords: (0,_canonical_mjs__WEBPACK_IMPORTED_MODULE_0__.isPlainObject)(own?.keywords) ? own.keywords : BUILTIN_CATALOGUE_KEYWORDS[manifest.type] ?? {},
     ...(own?.preview ? { preview: own.preview } : {}),
     order: Number.isInteger(own?.order) ? own.order : 500,
     variants: (Array.isArray(manifest.variants) ? manifest.variants : []).map((variant) => ({
@@ -27862,13 +28160,16 @@ function editorFieldMessages(manifests, { node = null, locale, words } = {}) {
   const messages = {};
   const read = (key) => (0,_page_language_js__WEBPACK_IMPORTED_MODULE_0__.localeText)(table, key, language, EDITOR_WORDS_OWNER);
   // Without a manifest, the words of the built-in types' named places too
-  // (a slot's label_key and empty_key; one block editor, 2026-11-03).
+  // (a slot's label_key and empty_key; one block editor, 2026-11-03), and
+  // the name of their repeated parts (items, run; core.runtime 1.98.0).
   // And the catalogue's words (2026-11-04): each group's name, and the name
   // of each built-in type and variant that gives a label_key.
   if (manifests === undefined) {
     for (const slot of _builtins_mjs__WEBPACK_IMPORTED_MODULE_1__.BUILTIN_TYPE_MANIFESTS.flatMap((manifest) => Object.values(manifest.slots || {}))) {
-      for (const key of [slot.label_key, slot.empty_key].filter(Boolean)) messages[key] = read(key);
+      for (const key of [slot.label_key, slot.empty_key, slot.items?.label_key].filter(Boolean)) messages[key] = read(key);
     }
+    // The name of one repeated part (core.runtime 1.98.0): a place's items and a block's run.
+    for (const manifest of _builtins_mjs__WEBPACK_IMPORTED_MODULE_1__.BUILTIN_TYPE_MANIFESTS) if (manifest.run?.label_key) messages[manifest.run.label_key] = read(manifest.run.label_key);
     for (const key of catalogueWordKeys()) messages[key] = read(key);
   }
   for (const manifest of list) {
@@ -28354,7 +28655,7 @@ const PRINTED_ELEMENT_TABLE = Object.freeze({
     },
     "kind": "custom-element",
     "manifest": "smart.badge",
-    "version": "1.9.1"
+    "version": "1.9.2"
   },
   "sf-button": {
     "inputs": {
@@ -28626,6 +28927,10 @@ const PRINTED_ELEMENT_TABLE = Object.freeze({
           "default": false,
           "type": "boolean"
         },
+        "focusable-disabled": {
+          "default": false,
+          "type": "boolean"
+        },
         "height": {
           "default": "default",
           "enum": [
@@ -28756,7 +29061,7 @@ const PRINTED_ELEMENT_TABLE = Object.freeze({
     },
     "kind": "custom-element",
     "manifest": "smart.button-icon",
-    "version": "1.14.3"
+    "version": "1.15.0"
   },
   "sf-checkbox": {
     "inputs": {
@@ -28832,7 +29137,7 @@ const PRINTED_ELEMENT_TABLE = Object.freeze({
     },
     "kind": "custom-element",
     "manifest": "smart.checkbox",
-    "version": "1.6.2"
+    "version": "1.6.3"
   },
   "sf-divider": {
     "component": "component.content-divider",
@@ -28984,7 +29289,7 @@ const PRINTED_ELEMENT_TABLE = Object.freeze({
     },
     "kind": "custom-element",
     "manifest": "smart.dropdown",
-    "version": "1.25.3"
+    "version": "1.26.0"
   },
   "sf-icon": {
     "inputs": {
@@ -29296,7 +29601,7 @@ const PRINTED_ELEMENT_TABLE = Object.freeze({
     },
     "kind": "custom-element",
     "manifest": "smart.input",
-    "version": "1.17.1"
+    "version": "1.18.0"
   },
   "sf-input-textarea": {
     "inputs": {
@@ -29482,7 +29787,7 @@ const PRINTED_ELEMENT_TABLE = Object.freeze({
     },
     "kind": "custom-element",
     "manifest": "smart.input-textarea",
-    "version": "1.14.0"
+    "version": "1.15.0"
   },
   "sf-switch": {
     "inputs": {
@@ -29739,6 +30044,9 @@ __webpack_require__.r(__webpack_exports__);
 // the server-rendered fallback control. Hosts keep persistence and access.
 
 const STABLE_SEGMENT = /^[a-z][a-z0-9_]*$/u;
+// The longest multiline text, and its rows in the fallback (default 4).
+const MULTILINE_MAX = 20000;
+const MULTILINE_ROWS = Object.freeze({ min: 2, max: 12, default: 4 });
 const INTEGER_TEXT = /^-?(?:0|[1-9][0-9]*)$/u;
 
 const BUILTIN_FIELD_KINDS = Object.freeze([
@@ -29790,6 +30098,28 @@ const BUILTIN_FIELD_KINDS = Object.freeze([
     localization: { label: 'label_key', help: 'help_key', value_labels: 'none', direction: 'dir=auto per value; value is author content in the Document locale' },
     server_fallback: { element: 'input', type: 'text', attributes: ['maxlength', 'dir=auto'], enhanced_control: 'sf-input' },
   },
+  // Text of several lines for a settings panel (core.runtime 1.98.0, owner
+  // 2026-12-12): a placeholder, a description, a note. Its own property
+  // identity, multiline@1, so a host that does not know it says so instead of
+  // drawing a one-line field that refuses the line break (text, string@2). A
+  // line break is kept as LF; no other control character but the tab. Not
+  // text@1, the text edited in place on the block (block-standard.mjs).
+  {
+    ...(0,_schema_name_mjs__WEBPACK_IMPORTED_MODULE_1__.schemaFields)('simai.composition.editor-field-kind', 1),
+    kind: 'multiline',
+    version: 1,
+    status: 'new',
+    match: { property: [{ type: 'multiline', version: 1 }], choices: 'forbidden' },
+    value_schema: { type: 'string', minLength: 1, maxLength: MULTILINE_MAX },
+    default: { kind: null, field: 'must-satisfy-constraints' },
+    constraints: { allowed: ['min_length', 'max_length', 'rows'], required: ['max_length'] },
+    normalization: { form: 'exact-string-crlf-to-lf-no-trim-no-unicode-normalization', unset: 'empty-text', stored: 'value' },
+    validation: ['code-point-length', 'no-control-characters-but-line-feed-and-tab', 'well-formed-unicode'],
+    accessibility: { control: 'textarea', role: 'textbox', name: 'label_key', description: 'help_key via aria-describedby', keyboard: ['Tab', 'text entry', 'Enter types a new line'], attributes: ['dir=auto', 'maxlength', 'rows'] },
+    themes: { modes: ['light', 'dark'], tokens: ['--sf-surface-1', '--sf-on-surface', '--sf-outline', '--sf-primary'], contrast: 'WCAG 2.2 AA' },
+    localization: { label: 'label_key', help: 'help_key', value_labels: 'none', direction: 'dir=auto per value; value is author content in the Document locale' },
+    server_fallback: { element: 'textarea', attributes: ['maxlength', 'rows', 'dir=auto'], enhanced_control: 'sf-input-textarea' },
+  },
   {
     ...(0,_schema_name_mjs__WEBPACK_IMPORTED_MODULE_1__.schemaFields)('simai.composition.editor-field-kind', 1),
     kind: 'toggle',
@@ -29828,10 +30158,10 @@ function wellFormed(value) {
   return true;
 }
 
-function hasControl(value) {
+function hasControl(value, allowed = '') {
   for (let index = 0; index < value.length; index += 1) {
     const code = value.charCodeAt(index);
-    if (code < 32 || code === 127) return true;
+    if ((code < 32 || code === 127) && !allowed.includes(value[index])) return true;
   }
   return false;
 }
@@ -29887,6 +30217,16 @@ function validateFieldValue(field, value, path = '$') {
       const max = Math.min(2000, Number.isInteger(constraints.max_length) ? constraints.max_length : 2000);
       if (length < min || length > max) problems.push(diagnostic('field_value_length', path, 'Value length is outside the allowed range'));
     }
+  } else if (kind.kind === 'multiline') {
+    if (typeof value !== 'string') problems.push(diagnostic('field_value_type', path, 'Value must be a string'));
+    else if (!wellFormed(value)) problems.push(diagnostic('field_value_unicode', path, 'Value must be well-formed Unicode'));
+    else if (hasControl(value, '\n\t')) problems.push(diagnostic('field_value_control', path, 'Value cannot contain control characters but a line feed and a tab'));
+    else {
+      const length = codePoints(value);
+      const min = Math.max(1, Number.isInteger(constraints.min_length) ? constraints.min_length : 1);
+      const max = Math.min(MULTILINE_MAX, Number.isInteger(constraints.max_length) ? constraints.max_length : MULTILINE_MAX);
+      if (length < min || length > max) problems.push(diagnostic('field_value_length', path, 'Value length is outside the allowed range'));
+    }
   } else if (kind.kind === 'toggle' && typeof value !== 'boolean') {
     problems.push(diagnostic('field_value_type', path, 'Value must be a boolean'));
   }
@@ -29928,8 +30268,11 @@ function validateFieldKinds(editorManifest) {
     if (kind.kind === 'integer' && Number.isInteger(constraints.min) && Number.isInteger(constraints.max) && constraints.min > constraints.max) {
       problems.push(diagnostic('field_constraint_invalid', `${path}.constraints`, 'min must not exceed max'));
     }
-    if (kind.kind === 'text' && Number.isInteger(constraints.min_length) && Number.isInteger(constraints.max_length) && constraints.min_length > constraints.max_length) {
+    if ((kind.kind === 'text' || kind.kind === 'multiline') && Number.isInteger(constraints.min_length) && Number.isInteger(constraints.max_length) && constraints.min_length > constraints.max_length) {
       problems.push(diagnostic('field_constraint_invalid', `${path}.constraints`, 'min_length must not exceed max_length'));
+    }
+    if (kind.kind === 'multiline' && constraints.rows !== undefined && !(Number.isInteger(constraints.rows) && constraints.rows >= MULTILINE_ROWS.min && constraints.rows <= MULTILINE_ROWS.max)) {
+      problems.push(diagnostic('field_constraint_invalid', `${path}.constraints.rows`, `rows is an integer from ${MULTILINE_ROWS.min} to ${MULTILINE_ROWS.max}`));
     }
     if (kind.kind === 'toggle' && 'default' in field && field.default !== false) problems.push(diagnostic('field_default_invalid', `${path}.default`, 'A toggle default must be false or absent'));
     if (kind.kind !== 'toggle' && 'default' in field) problems.push(...validateFieldValue(field, field.default, `${path}.default`).map((entry) => ({ ...entry, code: 'field_default_invalid' })));
@@ -29966,6 +30309,9 @@ function parseFieldSubmission(field, raw) {
   if (kind.kind === 'integer') {
     if (!INTEGER_TEXT.test(raw)) return { error: diagnostic('field_value_type', '$', 'Value must be a decimal integer') };
     value = Number(raw);
+  } else if (kind.kind === 'multiline') {
+    // A form sends CRLF; the stored text keeps LF.
+    value = raw.replace(/\r\n?/gu, '\n');
   } else {
     value = raw;
   }
@@ -30041,6 +30387,10 @@ function renderFieldFallback(field, { instance, messages = {} } = {}) {
   } else if (kind.kind === 'integer') {
     const bounds = `${Number.isInteger(constraints.min) ? ` min="${constraints.min}"` : ''}${Number.isInteger(constraints.max) ? ` max="${constraints.max}"` : ''}`;
     control = `<label for="${id}">${label}</label><input class="sf-editor-field-control" type="number" inputmode="numeric" step="1"${bounds} id="${id}" name="${name}" value="${value === null ? '' : escapeHtml(value)}"${described}>`;
+  } else if (kind.kind === 'multiline') {
+    const max = Math.min(MULTILINE_MAX, Number.isInteger(constraints.max_length) ? constraints.max_length : MULTILINE_MAX);
+    const rows = Number.isInteger(constraints.rows) ? constraints.rows : MULTILINE_ROWS.default;
+    control = `<label for="${id}">${label}</label><textarea class="sf-editor-field-control" dir="auto" rows="${rows}" maxlength="${max}" id="${id}" name="${name}"${described}>${value === null ? '' : escapeHtml(value)}</textarea>`;
   } else {
     const max = Math.min(2000, Number.isInteger(constraints.max_length) ? constraints.max_length : 2000);
     control = `<label for="${id}">${label}</label><input class="sf-editor-field-control" type="text" dir="auto" maxlength="${max}" id="${id}" name="${name}" value="${value === null ? '' : escapeHtml(value)}"${described}>`;
@@ -31437,6 +31787,7 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   BUILTIN_CATALOGUE: () => (/* reexport safe */ _catalogue_mjs__WEBPACK_IMPORTED_MODULE_19__.BUILTIN_CATALOGUE),
 /* harmony export */   BUILTIN_CATALOGUE_ALSO_IN: () => (/* reexport safe */ _catalogue_mjs__WEBPACK_IMPORTED_MODULE_19__.BUILTIN_CATALOGUE_ALSO_IN),
 /* harmony export */   BUILTIN_CATALOGUE_ICONS: () => (/* reexport safe */ _catalogue_mjs__WEBPACK_IMPORTED_MODULE_19__.BUILTIN_CATALOGUE_ICONS),
+/* harmony export */   BUILTIN_CATALOGUE_KEYWORDS: () => (/* reexport safe */ _catalogue_mjs__WEBPACK_IMPORTED_MODULE_19__.BUILTIN_CATALOGUE_KEYWORDS),
 /* harmony export */   BUILTIN_EDITOR_MANIFESTS: () => (/* reexport safe */ _builtins_mjs__WEBPACK_IMPORTED_MODULE_0__.BUILTIN_EDITOR_MANIFESTS),
 /* harmony export */   BUILTIN_FIELD_KINDS: () => (/* reexport safe */ _fields_mjs__WEBPACK_IMPORTED_MODULE_10__.BUILTIN_FIELD_KINDS),
 /* harmony export */   BUILTIN_PORT_MANIFESTS: () => (/* reexport safe */ _builtins_mjs__WEBPACK_IMPORTED_MODULE_0__.BUILTIN_PORT_MANIFESTS),
@@ -32411,9 +32762,9 @@ function renderImage(data) {
 // the level -- and one action at its end, an icon link of size 1/2 in the
 // quiet on-surface look (component.card .sf-card-header). Nothing when the
 // card has neither.
-function renderCardHeader(node) {
+function renderCardHeader(node, marks = NO_MARKS) {
   const data = node.data || {};
-  const title = Array.isArray(data.title) && data.title.length ? `<h3>${renderInline(data.title)}</h3>` : '';
+  const title = (Array.isArray(data.title) && data.title.length) || marks.editing ? `<h3${marks.field('title')}>${renderInline(data.title)}</h3>` : '';
   const action = typeof data.action_icon === 'string' && typeof data.action_label === 'string' && typeof data.action_href === 'string' && validUrl(data.action_href)
     ? `<a class="sf-icon-button sf-icon-button--icon sf-icon-button--ghost sf-icon-button--on-surface sf-icon-button--size-1/2" href="${escapeHtml(data.action_href)}" aria-label="${escapeHtml(data.action_label)}"><i class="sf-icon" aria-hidden="true">${escapeHtml(data.action_icon)}</i></a>`
     : '';
@@ -32538,21 +32889,28 @@ function renderTabs(node, slots, marks = NO_MARKS) {
   const panels = slots.tabsList || [];
   const label = node.data?.label ? ` aria-label="${escapeHtml(node.data.label)}"` : '';
   // The first tab is selected; the tabs runtime adds roles, ids and keys.
-  const buttons = tabs.map((tab, index) => `<button type="button" class="sf-button sf-button--default sf-button--primary sf-button--size-1${index === 0 ? ' selected' : ''}"><span class="sf-button-text-container">${escapeHtml(tab.data.label)}</span></button>`).join('');
+  // Drawn for editing (core.runtime 1.98.0), a tab's button is its handle
+  // (the tab's own element is its panel) and its label the tab's name field.
+  const buttons = tabs.map((tab, index) => `<button type="button" class="sf-button sf-button--default sf-button--primary sf-button--size-1${index === 0 ? ' selected' : ''}"${marks.handle(tab.id)}><span class="sf-button-text-container"${marks.field('label')}>${escapeHtml(tab.data.label)}</span></button>`).join('');
   // A tab's panel is the tab's element and holds its place (default).
   const bodies = tabs.map((tab, index) => `<div class="sf-tabs-main-tab${index === 0 ? ' selected' : ''}"${id(tab)}${marks.slot('default')}${index === 0 ? '' : ' hidden'}>${panels[index] || ''}</div>`).join('');
   return `<div class="sf-tabs sf-tabs--underline flex flex-col"${id(node)}><div class="sf-tabs-top-container"><div class="sf-tabs-top flex"${label}>${buttons}</div></div><div class="sf-tabs-main-container"${marks.slot('tabs')}>${bodies}</div></div>`;
 }
 
-function renderSteps(node, slots) {
+// A step's own kind (content.step 1.4.0) wins over the place the steps'
+// current gives it: done draws the done marker, current the current one,
+// default the plain one. A step without a kind takes it from current.
+const STEP_STATES = Object.freeze({ done: ' sf-procedure-step--complete', current: ' sf-procedure-step--current', default: '' });
+function renderSteps(node, slots, marks = NO_MARKS) {
   const steps = node.slots.steps;
   const items = slots.stepsList || [];
   const current = Number.isInteger(node.props?.current) ? node.props.current : null;
   const layout = node.props?.layout === 'list' ? ' sf-procedure--list' : '';
-  return `<ol class="sf-procedure${layout}"${id(node)}>${steps.map((step, index) => {
+  return `<ol class="sf-procedure${layout}"${id(node)}${marks.slot('steps')}>${steps.map((step, index) => {
     const number = index + 1;
-    const state = current === null ? '' : number < current ? ' sf-procedure-step--complete' : number === current ? ' sf-procedure-step--current' : '';
-    return `<li class="sf-procedure-step${state}"${id(step)}${current === number ? ' aria-current="step"' : ''}>${items[index] || ''}</li>`;
+    const derived = current === null ? 'default' : number < current ? 'done' : number === current ? 'current' : 'default';
+    const kind = Object.hasOwn(STEP_STATES, step.props?.kind) ? step.props.kind : derived;
+    return `<li class="sf-procedure-step${STEP_STATES[kind]}"${id(step)}${kind === 'current' ? ' aria-current="step"' : ''}>${items[index] || ''}</li>`;
   }).join('')}</ol>`;
 }
 
@@ -32582,6 +32940,16 @@ const defined = (inputs) => Object.fromEntries(Object.entries(inputs).filter(([,
 // element draws inside it. The block is a flex row, so an element keeps its
 // own width (the prototype's inline button) instead of the column's.
 const elementBlock = (node, html) => (html ? `<div class="flex"${id(node)}>${html}</div>` : '');
+// The text slot of a printed element, marked as the block's text field, when
+// the Document is drawn for editing. With no text the slot shows the word a
+// page shows (placeholder), marked as such, so the element keeps its size and
+// its word on the canvas (desk return B1: an empty slot drew a 48x16 button).
+const withTextSlot = (marks, text, shown, html) => {
+  if (!marks.editing || !html) return html;
+  const span = text ? `<span slot="text"${marks.field('text')}>${escapeHtml(text)}</span>`
+    : `<span slot="text"${marks.field('text')}${marks.placeholder(shown)}>${escapeHtml(shown)}</span>`;
+  return html.replace(/(<\/[a-z][a-z0-9-]*>)$/u, `${span}$1`);
+};
 
 // The space between the blocks of a section or a container (visual parity,
 // 2026-11-04): the prototype's 24 px at the desktop, space-3 of the SIMAI
@@ -32652,9 +33020,14 @@ const BUILTIN_RENDERERS = {
   // A child that prints nothing (a blank paragraph, an empty file) takes no cell.
   'layout.grid': ({ node, slots }) => `<div${id(node)}><div class="grid" data-sf-composition-part="content">${(slots.defaultList || []).filter(Boolean).map((child) => `<div class="min-w-0">${child}</div>`).join('')}</div></div>`,
   'layout.spacer': ({ node }) => `<div aria-hidden="true"${id(node)}></div>`,
-  'element.button': ({ node, elements, locale }) => {
+  // Drawn for editing (core.runtime 1.98.0), the label is the button's text
+  // field: sf-button's text slot, a span it places in the button as it is,
+  // so the label is typed in place. Empty, it shows the page's word marked as
+  // a placeholder (data-sf-composition-placeholder); the published page
+  // prints the attribute alone.
+  'element.button': ({ node, elements, locale, marks = NO_MARKS }) => {
     const props = node.props || {};
-    return elementBlock(node, elements.print('sf-button', defined({
+    return elementBlock(node, withTextSlot(marks, node.data?.text, placeholder(locale, 'button'), elements.print('sf-button', defined({
       text: node.data?.text || placeholder(locale, 'button'),
       // A button with an address is a link with the button's look (sf-button 1.4.0).
       href: node.data?.href,
@@ -32663,7 +33036,7 @@ const BUILTIN_RENDERERS = {
       size: props.size,
       icon: props.icon,
       'icon-position': props.icon ? props.icon_position : undefined,
-    })));
+    }))));
   },
   'element.button-icon': ({ node, elements, locale }) => {
     const props = node.props || {};
@@ -32785,27 +33158,34 @@ const BUILTIN_RENDERERS = {
     const caption = Array.isArray(node.data.caption) ? `<figcaption class="sf-figure-caption">${renderInline(node.data.caption)}</figcaption>` : '';
     return `<figure class="sf-figure${ratioClass(node.props?.ratio)}${fit}"${id(node)}><div class="sf-figure-media">${renderImage(node.data)}</div>${caption}</figure>`;
   },
-  'content.alert': ({ node, slots }) => {
+  // Drawn for editing (core.runtime 1.98.0), the title is the note's name
+  // field, drawn empty too so it can be typed in place, and the text part
+  // holds its place.
+  'content.alert': ({ node, slots, marks = NO_MARKS }) => {
     const status = node.props?.status ?? 'neutral';
     const appearance = node.props?.appearance ?? 'default';
-    const title = Array.isArray(node.data?.title) ? `<div class="sf-alert-text">${renderInline(node.data.title)}</div>` : '';
-    const body = slots.default ? `<div class="sf-alert-supporting-text">${slots.default}</div>` : '';
+    const title = Array.isArray(node.data?.title) || marks.editing ? `<div class="sf-alert-text"${marks.field('title')}>${renderInline(node.data?.title)}</div>` : '';
+    const body = slots.default || marks.editing ? `<div class="sf-alert-supporting-text"${marks.slot('default')}>${slots.default || ''}</div>` : '';
     return `<div class="sf-alert sf-alert--${status} sf-alert--${appearance} flex items-start"${id(node)}><i class="sf-icon" aria-hidden="true">${ALERT_ICONS[status]}</i><div class="sf-alert-wrap flex flex-col flex-1"><div class="sf-alert-content flex flex-col flex-1">${title}${body}</div></div></div>`;
   },
   // Native details: it opens and closes with no script.
-  'content.details': ({ node, slots }) => {
+  // Drawn for editing (core.runtime 1.98.0), the summary is the name field
+  // and the answer part holds its place.
+  'content.details': ({ node, slots, marks = NO_MARKS }) => {
     const lines = node.props?.layout === 'lines';
     const frame = lines ? 'border-bottom-1 border-bottom-solid border-outline-variant p-y-1' : 'bg-surface-page border-1 border-solid border-outline-variant radius-2 p-2';
-    return `<details class="${frame}"${id(node)}${node.props?.open === true ? ' open' : ''}><summary class="weight-medium cursor-pointer">${renderInline(node.data.summary)}</summary><div class="p-top-1">${slots.default || ''}</div></details>`;
+    return `<details class="${frame}"${id(node)}${node.props?.open === true ? ' open' : ''}><summary class="weight-medium cursor-pointer"${marks.field('summary')}>${renderInline(node.data.summary)}</summary><div class="p-top-1"${marks.slot('default')}>${slots.default || ''}</div></details>`;
   },
   'content.tabs': ({ node, slots, marks = NO_MARKS }) => renderTabs(node, slots, marks),
   // A tab is drawn by its tabs: the panel is theirs, the content its own.
   'content.tab': ({ slots }) => slots.default || '',
-  'content.steps': ({ node, slots }) => renderSteps(node, slots),
+  'content.steps': ({ node, slots, marks = NO_MARKS }) => renderSteps(node, slots, marks),
   // A step is drawn by its steps: the item is theirs, title and content its own.
-  'content.step': ({ node, slots }) => {
-    const title = Array.isArray(node.data?.title) ? `<div class="sf-procedure-title">${renderInline(node.data.title)}</div>` : '';
-    return `${title}<div class="sf-procedure-content">${slots.default || ''}</div>`;
+  // Drawn for editing (core.runtime 1.98.0), the title is the step's name
+  // field, drawn empty too so it can be typed in place.
+  'content.step': ({ node, slots, marks = NO_MARKS }) => {
+    const title = Array.isArray(node.data?.title) || marks.editing ? `<div class="sf-procedure-title"${marks.field('title')}>${renderInline(node.data?.title)}</div>` : '';
+    return `${title}<div class="sf-procedure-content"${marks.slot('default')}>${slots.default || ''}</div>`;
   },
   'content.grid': ({ node, slots }) => {
     const columns = GRID_COLUMNS[node.props?.columns ?? 3];
@@ -32813,7 +33193,9 @@ const BUILTIN_RENDERERS = {
     // A child that prints nothing (a blank paragraph, an empty file) takes no cell.
     return `<div class="grid ${columns} gap-${gap}"${id(node)}>${(slots.defaultList || []).filter(Boolean).map((child) => `<div class="min-w-0">${child}</div>`).join('')}</div>`;
   },
-  'content.card': ({ node, slots }) => `<div class="sf-card${node.props?.variant === 'plain' ? ' sf-card--plain' : ''}"${id(node)}>${renderCardHeader(node)}${slots.default || ''}</div>`,
+  // Drawn for editing (core.runtime 1.98.0), the card's head title is its
+  // name field, drawn empty too, and the card's element is its place.
+  'content.card': ({ node, slots, marks = NO_MARKS }) => `<div class="sf-card${node.props?.variant === 'plain' ? ' sf-card--plain' : ''}"${id(node)}${marks.slot('default')}>${renderCardHeader(node, marks)}${slots.default || ''}</div>`,
   'content.media': ({ node, slots }) => renderMedia(node, slots),
   'content.file': ({ node, locale }) => renderFile(node, locale),
   // Cleaned at render by the html@1 subset's one rule: no script, no style, no
@@ -33176,10 +33558,23 @@ function validateTypeManifest(manifest, registry = undefined, options = {}) {
   diagnostics.push(...(0,_utilities_mjs__WEBPACK_IMPORTED_MODULE_18__.validateUtilityDeclarations)((0,_parameter_sets_mjs__WEBPACK_IMPORTED_MODULE_21__.expandParameterSets)(manifest)));
   diagnostics.push(...(0,_data_mjs__WEBPACK_IMPORTED_MODULE_23__.validateDataDeclarations)(manifest, options.shapes));
   diagnostics.push(...(0,_block_standard_mjs__WEBPACK_IMPORTED_MODULE_15__.validatePlaces)(manifest));
+  // In-place actions (type manifest schema 1.8.0): the shape of items and
+  // run, then the name and kind fields they name, read from the parts'
+  // editor manifests (the SIMAI Framework's and options.editorManifests).
+  const itemShapes = (0,_block_standard_mjs__WEBPACK_IMPORTED_MODULE_15__.validateItemDeclarations)(manifest);
+  diagnostics.push(...itemShapes);
   let resolved = normalizeRegistry(registry);
   if (resolved.types.get(manifest.type) !== manifest) {
     const others = [...resolved.types.values()].filter((entry) => entry.type !== manifest.type);
     resolved = { types: new Map([...others, (0,_parameter_sets_mjs__WEBPACK_IMPORTED_MODULE_21__.expandParameterSets)(manifest)].map((entry) => [entry.type, entry])), renderers: resolved.renderers };
+  }
+  if (!itemShapes.length) {
+    const editors = editorManifestIndex(options.editorManifests);
+    const fieldsOf = (type) => {
+      const part = type === manifest.type ? manifest : resolved.types.get(type);
+      return part ? editors.get(`${part.type}@${part.version}`)?.fields ?? null : null;
+    };
+    diagnostics.push(...(0,_block_standard_mjs__WEBPACK_IMPORTED_MODULE_15__.validateItemFields)(manifest, fieldsOf));
   }
   if ((0,_composed_mjs__WEBPACK_IMPORTED_MODULE_22__.isComposed)(manifest)) {
     const again = (0,_composed_mjs__WEBPACK_IMPORTED_MODULE_22__.defineComposedType)({ ...manifest, root: manifest.composed.root }, resolved, (document, current) => checkDocument(document, current, options));
@@ -33351,6 +33746,7 @@ const Composition = Object.freeze({
   BUILTIN_CATALOGUE: _catalogue_mjs__WEBPACK_IMPORTED_MODULE_19__.BUILTIN_CATALOGUE,
   BUILTIN_CATALOGUE_ALSO_IN: _catalogue_mjs__WEBPACK_IMPORTED_MODULE_19__.BUILTIN_CATALOGUE_ALSO_IN,
   BUILTIN_CATALOGUE_ICONS: _catalogue_mjs__WEBPACK_IMPORTED_MODULE_19__.BUILTIN_CATALOGUE_ICONS,
+  BUILTIN_CATALOGUE_KEYWORDS: _catalogue_mjs__WEBPACK_IMPORTED_MODULE_19__.BUILTIN_CATALOGUE_KEYWORDS,
   CATALOGUE_GROUPS: _catalogue_mjs__WEBPACK_IMPORTED_MODULE_19__.CATALOGUE_GROUPS,
   CATALOGUE_GROUP_ALIASES: _catalogue_mjs__WEBPACK_IMPORTED_MODULE_19__.CATALOGUE_GROUP_ALIASES,
   CATALOGUE_GROUP_TABLE: _catalogue_mjs__WEBPACK_IMPORTED_MODULE_19__.CATALOGUE_GROUP_TABLE,
@@ -33419,6 +33815,13 @@ const Composition = Object.freeze({
   CONVERSION_LOSSES: _block_standard_mjs__WEBPACK_IMPORTED_MODULE_15__.CONVERSION_LOSSES,
   QUICK_MAX: _block_standard_mjs__WEBPACK_IMPORTED_MODULE_15__.QUICK_MAX,
   QUICK_MIN: _block_standard_mjs__WEBPACK_IMPORTED_MODULE_15__.QUICK_MIN,
+  // In-place actions (core.runtime 1.98.0, type manifest schema 1.8.0): a
+  // place's repeated parts and a block's run, what an editor offers on one
+  // part; validateTypeManifest checks both.
+  ITEM_ACTIONS: _block_standard_mjs__WEBPACK_IMPORTED_MODULE_15__.ITEM_ACTIONS,
+  ITEM_AXES: _block_standard_mjs__WEBPACK_IMPORTED_MODULE_15__.ITEM_AXES,
+  slotItems: _block_standard_mjs__WEBPACK_IMPORTED_MODULE_15__.slotItems,
+  typeRun: _block_standard_mjs__WEBPACK_IMPORTED_MODULE_15__.typeRun,
 });
 
 if (typeof globalThis !== 'undefined') {
@@ -36852,6 +37255,10 @@ __webpack_require__.r(__webpack_exports__);
 
 
 
+// The connects waiting for SF.Data (action.mjs DATA_WAITING): the same
+// shared-global key, written here too so Core imports nothing of the action.
+const DATA_WAITING = Symbol.for('simai.sf.data.waiting');
+
 const FORMAT = 'sf.data/1.0';
 
 /** Installs SF.Data on `win` and returns it; a second call returns the one in place. */
@@ -36883,6 +37290,13 @@ function installData(win = globalThis, {load = null} = {}) {
   };
   state.api = api;
   SF.Data = api;
+  // Connects that ran before Core (action.mjs whenData) go on now.
+  const waiting = win[DATA_WAITING];
+  if (Array.isArray(waiting)) {
+    for (const go of waiting.splice(0)) {
+      try { go(); } catch { /* each connect answers for itself */ }
+    }
+  }
   const doc = win.document;
   if (doc) {
     (0,_island_mjs__WEBPACK_IMPORTED_MODULE_0__.scanEarly)(doc, win);
@@ -38357,7 +38771,7 @@ module.exports = /*#__PURE__*/JSON.parse('{"schema":"simai.language-built-in","s
 (module) {
 
 "use strict";
-module.exports = /*#__PURE__*/JSON.parse('{"schema":"simai.language-pack-index","schema_version":1,"delivery":"framework","languages":["ar","de","es","fr","it","ja","ko","pt-br","ru","zh-hans"],"aliases":{"pt":"pt-br","zh":"zh-hans","zh-cn":"zh-hans","zh-sg":"zh-hans"},"parts":{"ar":{"accordion":["sf-accordion"],"admin-menu":["sf-admin-menu"],"alert":["sf-alert","sf-alert-bar"],"avatar":["sf-avatar","sf-avatar-group"],"badge":["sf-badge"],"breadcrumbs":["sf-breadcrumbs"],"bulk":["sf-bulk-actions"],"button":["sf-button","sf-button-close","sf-button-copy","sf-button-icon"],"button-group":["sf-button-group"],"change":["sf-change"],"checkbox":["sf-checkbox"],"confirm":["sf-confirm","sf-confirm-change"],"contents":["sf-contents"],"core":["sf-button-copy","sf-composition","sf-display-settings","sf-file-download","sf-file-size","sf-fragment","sf-notify","sf-relative-day"],"display":["sf-display-settings"],"download-file":["download-file"],"drawer":["sf-drawer"],"dropdown":["sf-dropdown"],"editor":["sf-composition","sf-editor-inline","sf-editor-overlay"],"empty":["sf-empty-state"],"fab":["sf-fab"],"field-renderers":["sf-field-renderers"],"file":["sf-file-download","sf-file-preview","sf-file-upload"],"form":["sf-form"],"gallery":["sf-gallery"],"header":["sf-header-page","sf-header-site"],"help":["sf-help-mark"],"highlight":["sf-highlight"],"icon":["sf-icon"],"icon-search":["sf-icon-search"],"include":["sf-include"],"input":["sf-input","sf-input-choice","sf-input-code","sf-input-color","sf-input-country","sf-input-date","sf-input-image","sf-input-lookup","sf-input-quantity","sf-input-rich","sf-input-textarea"],"kbd":["sf-kbd"],"language":["sf-language"],"list":["sf-list","sf-list-attention","sf-list-description","sf-list-feed","sf-list-timeline"],"menu":["sf-menu","sf-menu-context"],"modal":["sf-modal"],"pager":["sf-pager"],"pagination":["sf-pagination"],"profile":["sf-profile-picker"],"progress":["sf-progress-bar","sf-progress-run","sf-progress-scale"],"quantity":["sf-quantity"],"radio":["sf-radio"],"reference":["sf-reference-link"],"resizer":["sf-resizer"],"scrollbar":["sf-scrollbar"],"search":["sf-search"],"segmented":["sf-segmented"],"settings":["sf-settings"],"slider":["sf-slider","sf-slider-range"],"sortable":["sf-sortable"],"spinner":["sf-spinner"],"steps":["sf-steps"],"swiper":["sf-swiper"],"switch":["sf-switch"],"tabs":["sf-tabs"],"tag":["sf-tag","sf-tag-group"],"theme":["sf-theme-generator"],"theme-button":["sf-theme-button"],"tile":["sf-tile-metric"],"time":["sf-time"],"toast":["sf-toast"],"tree":["sf-tree","sf-tree-item"],"wizard":["sf-wizard"]},"de":{"accordion":["sf-accordion"],"admin-menu":["sf-admin-menu"],"alert":["sf-alert","sf-alert-bar"],"avatar":["sf-avatar","sf-avatar-group"],"badge":["sf-badge"],"breadcrumbs":["sf-breadcrumbs"],"bulk":["sf-bulk-actions"],"button":["sf-button","sf-button-close","sf-button-copy","sf-button-icon"],"button-group":["sf-button-group"],"change":["sf-change"],"checkbox":["sf-checkbox"],"confirm":["sf-confirm","sf-confirm-change"],"contents":["sf-contents"],"core":["sf-button-copy","sf-composition","sf-display-settings","sf-file-download","sf-file-size","sf-fragment","sf-notify","sf-relative-day"],"display":["sf-display-settings"],"download-file":["download-file"],"drawer":["sf-drawer"],"dropdown":["sf-dropdown"],"editor":["sf-composition","sf-editor-inline","sf-editor-overlay"],"empty":["sf-empty-state"],"fab":["sf-fab"],"field-renderers":["sf-field-renderers"],"file":["sf-file-download","sf-file-preview","sf-file-upload"],"form":["sf-form"],"gallery":["sf-gallery"],"header":["sf-header-page","sf-header-site"],"help":["sf-help-mark"],"highlight":["sf-highlight"],"icon":["sf-icon"],"icon-search":["sf-icon-search"],"include":["sf-include"],"input":["sf-input","sf-input-choice","sf-input-code","sf-input-color","sf-input-country","sf-input-date","sf-input-image","sf-input-lookup","sf-input-quantity","sf-input-rich","sf-input-textarea"],"kbd":["sf-kbd"],"language":["sf-language"],"list":["sf-list","sf-list-attention","sf-list-description","sf-list-feed","sf-list-timeline"],"menu":["sf-menu","sf-menu-context"],"modal":["sf-modal"],"pager":["sf-pager"],"pagination":["sf-pagination"],"profile":["sf-profile-picker"],"progress":["sf-progress-bar","sf-progress-run","sf-progress-scale"],"quantity":["sf-quantity"],"radio":["sf-radio"],"reference":["sf-reference-link"],"resizer":["sf-resizer"],"scrollbar":["sf-scrollbar"],"search":["sf-search"],"segmented":["sf-segmented"],"settings":["sf-settings"],"slider":["sf-slider","sf-slider-range"],"sortable":["sf-sortable"],"spinner":["sf-spinner"],"steps":["sf-steps"],"swiper":["sf-swiper"],"switch":["sf-switch"],"tabs":["sf-tabs"],"tag":["sf-tag","sf-tag-group"],"theme":["sf-theme-generator"],"theme-button":["sf-theme-button"],"tile":["sf-tile-metric"],"time":["sf-time"],"toast":["sf-toast"],"tree":["sf-tree","sf-tree-item"],"wizard":["sf-wizard"]},"es":{"accordion":["sf-accordion"],"admin-menu":["sf-admin-menu"],"alert":["sf-alert","sf-alert-bar"],"avatar":["sf-avatar","sf-avatar-group"],"badge":["sf-badge"],"breadcrumbs":["sf-breadcrumbs"],"bulk":["sf-bulk-actions"],"button":["sf-button","sf-button-close","sf-button-copy","sf-button-icon"],"button-group":["sf-button-group"],"change":["sf-change"],"checkbox":["sf-checkbox"],"confirm":["sf-confirm","sf-confirm-change"],"contents":["sf-contents"],"core":["sf-button-copy","sf-composition","sf-display-settings","sf-file-download","sf-file-size","sf-fragment","sf-notify","sf-relative-day"],"display":["sf-display-settings"],"download-file":["download-file"],"drawer":["sf-drawer"],"dropdown":["sf-dropdown"],"editor":["sf-composition","sf-editor-inline","sf-editor-overlay"],"empty":["sf-empty-state"],"fab":["sf-fab"],"field-renderers":["sf-field-renderers"],"file":["sf-file-download","sf-file-preview","sf-file-upload"],"form":["sf-form"],"gallery":["sf-gallery"],"header":["sf-header-page","sf-header-site"],"help":["sf-help-mark"],"highlight":["sf-highlight"],"icon":["sf-icon"],"icon-search":["sf-icon-search"],"include":["sf-include"],"input":["sf-input","sf-input-choice","sf-input-code","sf-input-color","sf-input-country","sf-input-date","sf-input-image","sf-input-lookup","sf-input-quantity","sf-input-rich","sf-input-textarea"],"kbd":["sf-kbd"],"language":["sf-language"],"list":["sf-list","sf-list-attention","sf-list-description","sf-list-feed","sf-list-timeline"],"menu":["sf-menu","sf-menu-context"],"modal":["sf-modal"],"pager":["sf-pager"],"pagination":["sf-pagination"],"profile":["sf-profile-picker"],"progress":["sf-progress-bar","sf-progress-run","sf-progress-scale"],"quantity":["sf-quantity"],"radio":["sf-radio"],"reference":["sf-reference-link"],"resizer":["sf-resizer"],"scrollbar":["sf-scrollbar"],"search":["sf-search"],"segmented":["sf-segmented"],"settings":["sf-settings"],"slider":["sf-slider","sf-slider-range"],"sortable":["sf-sortable"],"spinner":["sf-spinner"],"steps":["sf-steps"],"swiper":["sf-swiper"],"switch":["sf-switch"],"tabs":["sf-tabs"],"tag":["sf-tag","sf-tag-group"],"theme":["sf-theme-generator"],"theme-button":["sf-theme-button"],"tile":["sf-tile-metric"],"time":["sf-time"],"toast":["sf-toast"],"tree":["sf-tree","sf-tree-item"],"wizard":["sf-wizard"]},"fr":{"accordion":["sf-accordion"],"admin-menu":["sf-admin-menu"],"alert":["sf-alert","sf-alert-bar"],"avatar":["sf-avatar","sf-avatar-group"],"badge":["sf-badge"],"breadcrumbs":["sf-breadcrumbs"],"bulk":["sf-bulk-actions"],"button":["sf-button","sf-button-close","sf-button-copy","sf-button-icon"],"button-group":["sf-button-group"],"change":["sf-change"],"checkbox":["sf-checkbox"],"confirm":["sf-confirm","sf-confirm-change"],"contents":["sf-contents"],"core":["sf-button-copy","sf-composition","sf-display-settings","sf-file-download","sf-file-size","sf-fragment","sf-notify","sf-relative-day"],"display":["sf-display-settings"],"download-file":["download-file"],"drawer":["sf-drawer"],"dropdown":["sf-dropdown"],"editor":["sf-composition","sf-editor-inline","sf-editor-overlay"],"empty":["sf-empty-state"],"fab":["sf-fab"],"field-renderers":["sf-field-renderers"],"file":["sf-file-download","sf-file-preview","sf-file-upload"],"form":["sf-form"],"gallery":["sf-gallery"],"header":["sf-header-page","sf-header-site"],"help":["sf-help-mark"],"highlight":["sf-highlight"],"icon":["sf-icon"],"icon-search":["sf-icon-search"],"include":["sf-include"],"input":["sf-input","sf-input-choice","sf-input-code","sf-input-color","sf-input-country","sf-input-date","sf-input-image","sf-input-lookup","sf-input-quantity","sf-input-rich","sf-input-textarea"],"kbd":["sf-kbd"],"language":["sf-language"],"list":["sf-list","sf-list-attention","sf-list-description","sf-list-feed","sf-list-timeline"],"menu":["sf-menu","sf-menu-context"],"modal":["sf-modal"],"pager":["sf-pager"],"pagination":["sf-pagination"],"profile":["sf-profile-picker"],"progress":["sf-progress-bar","sf-progress-run","sf-progress-scale"],"quantity":["sf-quantity"],"radio":["sf-radio"],"reference":["sf-reference-link"],"resizer":["sf-resizer"],"scrollbar":["sf-scrollbar"],"search":["sf-search"],"segmented":["sf-segmented"],"settings":["sf-settings"],"slider":["sf-slider","sf-slider-range"],"sortable":["sf-sortable"],"spinner":["sf-spinner"],"steps":["sf-steps"],"swiper":["sf-swiper"],"switch":["sf-switch"],"tabs":["sf-tabs"],"tag":["sf-tag","sf-tag-group"],"theme":["sf-theme-generator"],"theme-button":["sf-theme-button"],"tile":["sf-tile-metric"],"time":["sf-time"],"toast":["sf-toast"],"tree":["sf-tree","sf-tree-item"],"wizard":["sf-wizard"]},"it":{"accordion":["sf-accordion"],"admin-menu":["sf-admin-menu"],"alert":["sf-alert","sf-alert-bar"],"avatar":["sf-avatar","sf-avatar-group"],"badge":["sf-badge"],"breadcrumbs":["sf-breadcrumbs"],"bulk":["sf-bulk-actions"],"button":["sf-button","sf-button-close","sf-button-copy","sf-button-icon"],"button-group":["sf-button-group"],"change":["sf-change"],"checkbox":["sf-checkbox"],"confirm":["sf-confirm","sf-confirm-change"],"contents":["sf-contents"],"core":["sf-button-copy","sf-composition","sf-display-settings","sf-file-download","sf-file-size","sf-fragment","sf-notify","sf-relative-day"],"display":["sf-display-settings"],"download-file":["download-file"],"drawer":["sf-drawer"],"dropdown":["sf-dropdown"],"editor":["sf-composition","sf-editor-inline","sf-editor-overlay"],"empty":["sf-empty-state"],"fab":["sf-fab"],"field-renderers":["sf-field-renderers"],"file":["sf-file-download","sf-file-preview","sf-file-upload"],"form":["sf-form"],"gallery":["sf-gallery"],"header":["sf-header-page","sf-header-site"],"help":["sf-help-mark"],"highlight":["sf-highlight"],"icon":["sf-icon"],"icon-search":["sf-icon-search"],"include":["sf-include"],"input":["sf-input","sf-input-choice","sf-input-code","sf-input-color","sf-input-country","sf-input-date","sf-input-image","sf-input-lookup","sf-input-quantity","sf-input-rich","sf-input-textarea"],"kbd":["sf-kbd"],"language":["sf-language"],"list":["sf-list","sf-list-attention","sf-list-description","sf-list-feed","sf-list-timeline"],"menu":["sf-menu","sf-menu-context"],"modal":["sf-modal"],"pager":["sf-pager"],"pagination":["sf-pagination"],"profile":["sf-profile-picker"],"progress":["sf-progress-bar","sf-progress-run","sf-progress-scale"],"quantity":["sf-quantity"],"radio":["sf-radio"],"reference":["sf-reference-link"],"resizer":["sf-resizer"],"scrollbar":["sf-scrollbar"],"search":["sf-search"],"segmented":["sf-segmented"],"settings":["sf-settings"],"slider":["sf-slider","sf-slider-range"],"sortable":["sf-sortable"],"spinner":["sf-spinner"],"steps":["sf-steps"],"swiper":["sf-swiper"],"switch":["sf-switch"],"tabs":["sf-tabs"],"tag":["sf-tag","sf-tag-group"],"theme":["sf-theme-generator"],"theme-button":["sf-theme-button"],"tile":["sf-tile-metric"],"time":["sf-time"],"toast":["sf-toast"],"tree":["sf-tree","sf-tree-item"],"wizard":["sf-wizard"]},"ja":{"accordion":["sf-accordion"],"admin-menu":["sf-admin-menu"],"alert":["sf-alert","sf-alert-bar"],"avatar":["sf-avatar","sf-avatar-group"],"badge":["sf-badge"],"breadcrumbs":["sf-breadcrumbs"],"bulk":["sf-bulk-actions"],"button":["sf-button","sf-button-close","sf-button-copy","sf-button-icon"],"button-group":["sf-button-group"],"change":["sf-change"],"checkbox":["sf-checkbox"],"confirm":["sf-confirm","sf-confirm-change"],"contents":["sf-contents"],"core":["sf-button-copy","sf-composition","sf-display-settings","sf-file-download","sf-file-size","sf-fragment","sf-notify","sf-relative-day"],"display":["sf-display-settings"],"download-file":["download-file"],"drawer":["sf-drawer"],"dropdown":["sf-dropdown"],"editor":["sf-composition","sf-editor-inline","sf-editor-overlay"],"empty":["sf-empty-state"],"fab":["sf-fab"],"field-renderers":["sf-field-renderers"],"file":["sf-file-download","sf-file-preview","sf-file-upload"],"form":["sf-form"],"gallery":["sf-gallery"],"header":["sf-header-page","sf-header-site"],"help":["sf-help-mark"],"highlight":["sf-highlight"],"icon":["sf-icon"],"icon-search":["sf-icon-search"],"include":["sf-include"],"input":["sf-input","sf-input-choice","sf-input-code","sf-input-color","sf-input-country","sf-input-date","sf-input-image","sf-input-lookup","sf-input-quantity","sf-input-rich","sf-input-textarea"],"kbd":["sf-kbd"],"language":["sf-language"],"list":["sf-list","sf-list-attention","sf-list-description","sf-list-feed","sf-list-timeline"],"menu":["sf-menu","sf-menu-context"],"modal":["sf-modal"],"pager":["sf-pager"],"pagination":["sf-pagination"],"profile":["sf-profile-picker"],"progress":["sf-progress-bar","sf-progress-run","sf-progress-scale"],"quantity":["sf-quantity"],"radio":["sf-radio"],"reference":["sf-reference-link"],"resizer":["sf-resizer"],"scrollbar":["sf-scrollbar"],"search":["sf-search"],"segmented":["sf-segmented"],"settings":["sf-settings"],"slider":["sf-slider","sf-slider-range"],"sortable":["sf-sortable"],"spinner":["sf-spinner"],"steps":["sf-steps"],"swiper":["sf-swiper"],"switch":["sf-switch"],"tabs":["sf-tabs"],"tag":["sf-tag","sf-tag-group"],"theme":["sf-theme-generator"],"theme-button":["sf-theme-button"],"tile":["sf-tile-metric"],"time":["sf-time"],"toast":["sf-toast"],"tree":["sf-tree","sf-tree-item"],"wizard":["sf-wizard"]},"ko":{"accordion":["sf-accordion"],"admin-menu":["sf-admin-menu"],"alert":["sf-alert","sf-alert-bar"],"avatar":["sf-avatar","sf-avatar-group"],"badge":["sf-badge"],"breadcrumbs":["sf-breadcrumbs"],"bulk":["sf-bulk-actions"],"button":["sf-button","sf-button-close","sf-button-copy","sf-button-icon"],"button-group":["sf-button-group"],"change":["sf-change"],"checkbox":["sf-checkbox"],"confirm":["sf-confirm","sf-confirm-change"],"contents":["sf-contents"],"core":["sf-button-copy","sf-composition","sf-display-settings","sf-file-download","sf-file-size","sf-fragment","sf-notify","sf-relative-day"],"display":["sf-display-settings"],"download-file":["download-file"],"drawer":["sf-drawer"],"dropdown":["sf-dropdown"],"editor":["sf-composition","sf-editor-inline","sf-editor-overlay"],"empty":["sf-empty-state"],"fab":["sf-fab"],"field-renderers":["sf-field-renderers"],"file":["sf-file-download","sf-file-preview","sf-file-upload"],"form":["sf-form"],"gallery":["sf-gallery"],"header":["sf-header-page","sf-header-site"],"help":["sf-help-mark"],"highlight":["sf-highlight"],"icon":["sf-icon"],"icon-search":["sf-icon-search"],"include":["sf-include"],"input":["sf-input","sf-input-choice","sf-input-code","sf-input-color","sf-input-country","sf-input-date","sf-input-image","sf-input-lookup","sf-input-quantity","sf-input-rich","sf-input-textarea"],"kbd":["sf-kbd"],"language":["sf-language"],"list":["sf-list","sf-list-attention","sf-list-description","sf-list-feed","sf-list-timeline"],"menu":["sf-menu","sf-menu-context"],"modal":["sf-modal"],"pager":["sf-pager"],"pagination":["sf-pagination"],"profile":["sf-profile-picker"],"progress":["sf-progress-bar","sf-progress-run","sf-progress-scale"],"quantity":["sf-quantity"],"radio":["sf-radio"],"reference":["sf-reference-link"],"resizer":["sf-resizer"],"scrollbar":["sf-scrollbar"],"search":["sf-search"],"segmented":["sf-segmented"],"settings":["sf-settings"],"slider":["sf-slider","sf-slider-range"],"sortable":["sf-sortable"],"spinner":["sf-spinner"],"steps":["sf-steps"],"swiper":["sf-swiper"],"switch":["sf-switch"],"tabs":["sf-tabs"],"tag":["sf-tag","sf-tag-group"],"theme":["sf-theme-generator"],"theme-button":["sf-theme-button"],"tile":["sf-tile-metric"],"time":["sf-time"],"toast":["sf-toast"],"tree":["sf-tree","sf-tree-item"],"wizard":["sf-wizard"]},"pt-br":{"accordion":["sf-accordion"],"admin-menu":["sf-admin-menu"],"alert":["sf-alert","sf-alert-bar"],"avatar":["sf-avatar","sf-avatar-group"],"badge":["sf-badge"],"breadcrumbs":["sf-breadcrumbs"],"bulk":["sf-bulk-actions"],"button":["sf-button","sf-button-close","sf-button-copy","sf-button-icon"],"button-group":["sf-button-group"],"change":["sf-change"],"checkbox":["sf-checkbox"],"confirm":["sf-confirm","sf-confirm-change"],"contents":["sf-contents"],"core":["sf-button-copy","sf-composition","sf-display-settings","sf-file-download","sf-file-size","sf-fragment","sf-notify","sf-relative-day"],"display":["sf-display-settings"],"download-file":["download-file"],"drawer":["sf-drawer"],"dropdown":["sf-dropdown"],"editor":["sf-composition","sf-editor-inline","sf-editor-overlay"],"empty":["sf-empty-state"],"fab":["sf-fab"],"field-renderers":["sf-field-renderers"],"file":["sf-file-download","sf-file-preview","sf-file-upload"],"form":["sf-form"],"gallery":["sf-gallery"],"header":["sf-header-page","sf-header-site"],"help":["sf-help-mark"],"highlight":["sf-highlight"],"icon":["sf-icon"],"icon-search":["sf-icon-search"],"include":["sf-include"],"input":["sf-input","sf-input-choice","sf-input-code","sf-input-color","sf-input-country","sf-input-date","sf-input-image","sf-input-lookup","sf-input-quantity","sf-input-rich","sf-input-textarea"],"kbd":["sf-kbd"],"language":["sf-language"],"list":["sf-list","sf-list-attention","sf-list-description","sf-list-feed","sf-list-timeline"],"menu":["sf-menu","sf-menu-context"],"modal":["sf-modal"],"pager":["sf-pager"],"pagination":["sf-pagination"],"profile":["sf-profile-picker"],"progress":["sf-progress-bar","sf-progress-run","sf-progress-scale"],"quantity":["sf-quantity"],"radio":["sf-radio"],"reference":["sf-reference-link"],"resizer":["sf-resizer"],"scrollbar":["sf-scrollbar"],"search":["sf-search"],"segmented":["sf-segmented"],"settings":["sf-settings"],"slider":["sf-slider","sf-slider-range"],"sortable":["sf-sortable"],"spinner":["sf-spinner"],"steps":["sf-steps"],"swiper":["sf-swiper"],"switch":["sf-switch"],"tabs":["sf-tabs"],"tag":["sf-tag","sf-tag-group"],"theme":["sf-theme-generator"],"theme-button":["sf-theme-button"],"tile":["sf-tile-metric"],"time":["sf-time"],"toast":["sf-toast"],"tree":["sf-tree","sf-tree-item"],"wizard":["sf-wizard"]},"ru":{"accordion":["sf-accordion"],"admin-menu":["sf-admin-menu"],"alert":["sf-alert","sf-alert-bar"],"avatar":["sf-avatar","sf-avatar-group"],"badge":["sf-badge"],"breadcrumbs":["sf-breadcrumbs"],"bulk":["sf-bulk-actions"],"button":["sf-button","sf-button-close","sf-button-copy","sf-button-icon"],"button-group":["sf-button-group"],"change":["sf-change"],"checkbox":["sf-checkbox"],"confirm":["sf-confirm","sf-confirm-change"],"contents":["sf-contents"],"core":["sf-button-copy","sf-composition","sf-display-settings","sf-file-download","sf-file-size","sf-fragment","sf-notify","sf-relative-day"],"display":["sf-display-settings"],"download-file":["download-file"],"drawer":["sf-drawer"],"dropdown":["sf-dropdown"],"editor":["sf-composition","sf-editor-inline","sf-editor-overlay"],"empty":["sf-empty-state"],"fab":["sf-fab"],"field-renderers":["sf-field-renderers"],"file":["sf-file-download","sf-file-preview","sf-file-upload"],"form":["sf-form"],"gallery":["sf-gallery"],"header":["sf-header-page","sf-header-site"],"help":["sf-help-mark"],"highlight":["sf-highlight"],"icon":["sf-icon"],"icon-search":["sf-icon-search"],"include":["sf-include"],"input":["sf-input","sf-input-choice","sf-input-code","sf-input-color","sf-input-country","sf-input-date","sf-input-image","sf-input-lookup","sf-input-quantity","sf-input-rich","sf-input-textarea"],"kbd":["sf-kbd"],"language":["sf-language"],"list":["sf-list","sf-list-attention","sf-list-description","sf-list-feed","sf-list-timeline"],"menu":["sf-menu","sf-menu-context"],"modal":["sf-modal"],"pager":["sf-pager"],"pagination":["sf-pagination"],"profile":["sf-profile-picker"],"progress":["sf-progress-bar","sf-progress-run","sf-progress-scale"],"quantity":["sf-quantity"],"radio":["sf-radio"],"reference":["sf-reference-link"],"resizer":["sf-resizer"],"scrollbar":["sf-scrollbar"],"search":["sf-search"],"segmented":["sf-segmented"],"settings":["sf-settings"],"slider":["sf-slider","sf-slider-range"],"sortable":["sf-sortable"],"spinner":["sf-spinner"],"steps":["sf-steps"],"swiper":["sf-swiper"],"switch":["sf-switch"],"tabs":["sf-tabs"],"tag":["sf-tag","sf-tag-group"],"theme":["sf-theme-generator"],"theme-button":["sf-theme-button"],"tile":["sf-tile-metric"],"time":["sf-time"],"toast":["sf-toast"],"tree":["sf-tree","sf-tree-item"],"wizard":["sf-wizard"]},"zh-hans":{"accordion":["sf-accordion"],"admin-menu":["sf-admin-menu"],"alert":["sf-alert","sf-alert-bar"],"avatar":["sf-avatar","sf-avatar-group"],"badge":["sf-badge"],"breadcrumbs":["sf-breadcrumbs"],"bulk":["sf-bulk-actions"],"button":["sf-button","sf-button-close","sf-button-copy","sf-button-icon"],"button-group":["sf-button-group"],"change":["sf-change"],"checkbox":["sf-checkbox"],"confirm":["sf-confirm","sf-confirm-change"],"contents":["sf-contents"],"core":["sf-button-copy","sf-composition","sf-display-settings","sf-file-download","sf-file-size","sf-fragment","sf-notify","sf-relative-day"],"display":["sf-display-settings"],"download-file":["download-file"],"drawer":["sf-drawer"],"dropdown":["sf-dropdown"],"editor":["sf-composition","sf-editor-inline","sf-editor-overlay"],"empty":["sf-empty-state"],"fab":["sf-fab"],"field-renderers":["sf-field-renderers"],"file":["sf-file-download","sf-file-preview","sf-file-upload"],"form":["sf-form"],"gallery":["sf-gallery"],"header":["sf-header-page","sf-header-site"],"help":["sf-help-mark"],"highlight":["sf-highlight"],"icon":["sf-icon"],"icon-search":["sf-icon-search"],"include":["sf-include"],"input":["sf-input","sf-input-choice","sf-input-code","sf-input-color","sf-input-country","sf-input-date","sf-input-image","sf-input-lookup","sf-input-quantity","sf-input-rich","sf-input-textarea"],"kbd":["sf-kbd"],"language":["sf-language"],"list":["sf-list","sf-list-attention","sf-list-description","sf-list-feed","sf-list-timeline"],"menu":["sf-menu","sf-menu-context"],"modal":["sf-modal"],"pager":["sf-pager"],"pagination":["sf-pagination"],"profile":["sf-profile-picker"],"progress":["sf-progress-bar","sf-progress-run","sf-progress-scale"],"quantity":["sf-quantity"],"radio":["sf-radio"],"reference":["sf-reference-link"],"resizer":["sf-resizer"],"scrollbar":["sf-scrollbar"],"search":["sf-search"],"segmented":["sf-segmented"],"settings":["sf-settings"],"slider":["sf-slider","sf-slider-range"],"sortable":["sf-sortable"],"spinner":["sf-spinner"],"steps":["sf-steps"],"swiper":["sf-swiper"],"switch":["sf-switch"],"tabs":["sf-tabs"],"tag":["sf-tag","sf-tag-group"],"theme":["sf-theme-generator"],"theme-button":["sf-theme-button"],"tile":["sf-tile-metric"],"time":["sf-time"],"toast":["sf-toast"],"tree":["sf-tree","sf-tree-item"],"wizard":["sf-wizard"]}},"coverage":{"ar":{"words":2364,"translated":2364,"share":100},"de":{"words":2364,"translated":2364,"share":100},"es":{"words":2364,"translated":2364,"share":100},"fr":{"words":2364,"translated":2364,"share":100},"it":{"words":2364,"translated":2364,"share":100},"ja":{"words":2364,"translated":2364,"share":100},"ko":{"words":2364,"translated":2364,"share":100},"pt-br":{"words":2364,"translated":2364,"share":100},"ru":{"words":2364,"translated":2364,"share":100},"zh-hans":{"words":2364,"translated":2364,"share":100}}}');
+module.exports = /*#__PURE__*/JSON.parse('{"schema":"simai.language-pack-index","schema_version":1,"delivery":"framework","languages":["ar","de","es","fr","it","ja","ko","pt-br","ru","zh-hans"],"aliases":{"pt":"pt-br","zh":"zh-hans","zh-cn":"zh-hans","zh-sg":"zh-hans"},"parts":{"ar":{"accordion":["sf-accordion"],"admin-menu":["sf-admin-menu"],"alert":["sf-alert","sf-alert-bar"],"avatar":["sf-avatar","sf-avatar-group"],"badge":["sf-badge"],"breadcrumbs":["sf-breadcrumbs"],"bulk":["sf-bulk-actions"],"button":["sf-button","sf-button-close","sf-button-copy","sf-button-icon"],"button-group":["sf-button-group"],"change":["sf-change"],"checkbox":["sf-checkbox"],"confirm":["sf-confirm","sf-confirm-change"],"contents":["sf-contents"],"core":["sf-button-copy","sf-composition","sf-display-settings","sf-file-download","sf-file-size","sf-fragment","sf-notify","sf-relative-day"],"display":["sf-display-settings"],"download-file":["download-file"],"drawer":["sf-drawer"],"dropdown":["sf-dropdown"],"editor":["sf-composition","sf-editor-inline","sf-editor-overlay"],"empty":["sf-empty-state"],"fab":["sf-fab"],"field-renderers":["sf-field-renderers"],"file":["sf-file-download","sf-file-preview","sf-file-upload"],"form":["sf-form"],"gallery":["sf-gallery"],"header":["sf-header-page","sf-header-site"],"help":["sf-help-mark"],"highlight":["sf-highlight"],"icon":["sf-icon"],"icon-search":["sf-icon-search"],"include":["sf-include"],"input":["sf-input","sf-input-choice","sf-input-code","sf-input-color","sf-input-country","sf-input-date","sf-input-image","sf-input-lookup","sf-input-quantity","sf-input-rich","sf-input-textarea"],"kbd":["sf-kbd"],"language":["sf-language"],"list":["sf-list","sf-list-attention","sf-list-description","sf-list-feed","sf-list-timeline"],"menu":["sf-menu","sf-menu-context"],"modal":["sf-modal"],"pager":["sf-pager"],"pagination":["sf-pagination"],"profile":["sf-profile-picker"],"progress":["sf-progress-bar","sf-progress-run","sf-progress-scale"],"quantity":["sf-quantity"],"radio":["sf-radio"],"reference":["sf-reference-link"],"resizer":["sf-resizer"],"scrollbar":["sf-scrollbar"],"search":["sf-search"],"segmented":["sf-segmented"],"settings":["sf-settings"],"slider":["sf-slider","sf-slider-range"],"sortable":["sf-sortable"],"spinner":["sf-spinner"],"steps":["sf-steps"],"swiper":["sf-swiper"],"switch":["sf-switch"],"tabs":["sf-tabs"],"tag":["sf-tag","sf-tag-group"],"theme":["sf-theme-generator"],"theme-button":["sf-theme-button"],"tile":["sf-tile-metric"],"time":["sf-time"],"toast":["sf-toast"],"tree":["sf-tree","sf-tree-item"],"wizard":["sf-wizard"]},"de":{"accordion":["sf-accordion"],"admin-menu":["sf-admin-menu"],"alert":["sf-alert","sf-alert-bar"],"avatar":["sf-avatar","sf-avatar-group"],"badge":["sf-badge"],"breadcrumbs":["sf-breadcrumbs"],"bulk":["sf-bulk-actions"],"button":["sf-button","sf-button-close","sf-button-copy","sf-button-icon"],"button-group":["sf-button-group"],"change":["sf-change"],"checkbox":["sf-checkbox"],"confirm":["sf-confirm","sf-confirm-change"],"contents":["sf-contents"],"core":["sf-button-copy","sf-composition","sf-display-settings","sf-file-download","sf-file-size","sf-fragment","sf-notify","sf-relative-day"],"display":["sf-display-settings"],"download-file":["download-file"],"drawer":["sf-drawer"],"dropdown":["sf-dropdown"],"editor":["sf-composition","sf-editor-inline","sf-editor-overlay"],"empty":["sf-empty-state"],"fab":["sf-fab"],"field-renderers":["sf-field-renderers"],"file":["sf-file-download","sf-file-preview","sf-file-upload"],"form":["sf-form"],"gallery":["sf-gallery"],"header":["sf-header-page","sf-header-site"],"help":["sf-help-mark"],"highlight":["sf-highlight"],"icon":["sf-icon"],"icon-search":["sf-icon-search"],"include":["sf-include"],"input":["sf-input","sf-input-choice","sf-input-code","sf-input-color","sf-input-country","sf-input-date","sf-input-image","sf-input-lookup","sf-input-quantity","sf-input-rich","sf-input-textarea"],"kbd":["sf-kbd"],"language":["sf-language"],"list":["sf-list","sf-list-attention","sf-list-description","sf-list-feed","sf-list-timeline"],"menu":["sf-menu","sf-menu-context"],"modal":["sf-modal"],"pager":["sf-pager"],"pagination":["sf-pagination"],"profile":["sf-profile-picker"],"progress":["sf-progress-bar","sf-progress-run","sf-progress-scale"],"quantity":["sf-quantity"],"radio":["sf-radio"],"reference":["sf-reference-link"],"resizer":["sf-resizer"],"scrollbar":["sf-scrollbar"],"search":["sf-search"],"segmented":["sf-segmented"],"settings":["sf-settings"],"slider":["sf-slider","sf-slider-range"],"sortable":["sf-sortable"],"spinner":["sf-spinner"],"steps":["sf-steps"],"swiper":["sf-swiper"],"switch":["sf-switch"],"tabs":["sf-tabs"],"tag":["sf-tag","sf-tag-group"],"theme":["sf-theme-generator"],"theme-button":["sf-theme-button"],"tile":["sf-tile-metric"],"time":["sf-time"],"toast":["sf-toast"],"tree":["sf-tree","sf-tree-item"],"wizard":["sf-wizard"]},"es":{"accordion":["sf-accordion"],"admin-menu":["sf-admin-menu"],"alert":["sf-alert","sf-alert-bar"],"avatar":["sf-avatar","sf-avatar-group"],"badge":["sf-badge"],"breadcrumbs":["sf-breadcrumbs"],"bulk":["sf-bulk-actions"],"button":["sf-button","sf-button-close","sf-button-copy","sf-button-icon"],"button-group":["sf-button-group"],"change":["sf-change"],"checkbox":["sf-checkbox"],"confirm":["sf-confirm","sf-confirm-change"],"contents":["sf-contents"],"core":["sf-button-copy","sf-composition","sf-display-settings","sf-file-download","sf-file-size","sf-fragment","sf-notify","sf-relative-day"],"display":["sf-display-settings"],"download-file":["download-file"],"drawer":["sf-drawer"],"dropdown":["sf-dropdown"],"editor":["sf-composition","sf-editor-inline","sf-editor-overlay"],"empty":["sf-empty-state"],"fab":["sf-fab"],"field-renderers":["sf-field-renderers"],"file":["sf-file-download","sf-file-preview","sf-file-upload"],"form":["sf-form"],"gallery":["sf-gallery"],"header":["sf-header-page","sf-header-site"],"help":["sf-help-mark"],"highlight":["sf-highlight"],"icon":["sf-icon"],"icon-search":["sf-icon-search"],"include":["sf-include"],"input":["sf-input","sf-input-choice","sf-input-code","sf-input-color","sf-input-country","sf-input-date","sf-input-image","sf-input-lookup","sf-input-quantity","sf-input-rich","sf-input-textarea"],"kbd":["sf-kbd"],"language":["sf-language"],"list":["sf-list","sf-list-attention","sf-list-description","sf-list-feed","sf-list-timeline"],"menu":["sf-menu","sf-menu-context"],"modal":["sf-modal"],"pager":["sf-pager"],"pagination":["sf-pagination"],"profile":["sf-profile-picker"],"progress":["sf-progress-bar","sf-progress-run","sf-progress-scale"],"quantity":["sf-quantity"],"radio":["sf-radio"],"reference":["sf-reference-link"],"resizer":["sf-resizer"],"scrollbar":["sf-scrollbar"],"search":["sf-search"],"segmented":["sf-segmented"],"settings":["sf-settings"],"slider":["sf-slider","sf-slider-range"],"sortable":["sf-sortable"],"spinner":["sf-spinner"],"steps":["sf-steps"],"swiper":["sf-swiper"],"switch":["sf-switch"],"tabs":["sf-tabs"],"tag":["sf-tag","sf-tag-group"],"theme":["sf-theme-generator"],"theme-button":["sf-theme-button"],"tile":["sf-tile-metric"],"time":["sf-time"],"toast":["sf-toast"],"tree":["sf-tree","sf-tree-item"],"wizard":["sf-wizard"]},"fr":{"accordion":["sf-accordion"],"admin-menu":["sf-admin-menu"],"alert":["sf-alert","sf-alert-bar"],"avatar":["sf-avatar","sf-avatar-group"],"badge":["sf-badge"],"breadcrumbs":["sf-breadcrumbs"],"bulk":["sf-bulk-actions"],"button":["sf-button","sf-button-close","sf-button-copy","sf-button-icon"],"button-group":["sf-button-group"],"change":["sf-change"],"checkbox":["sf-checkbox"],"confirm":["sf-confirm","sf-confirm-change"],"contents":["sf-contents"],"core":["sf-button-copy","sf-composition","sf-display-settings","sf-file-download","sf-file-size","sf-fragment","sf-notify","sf-relative-day"],"display":["sf-display-settings"],"download-file":["download-file"],"drawer":["sf-drawer"],"dropdown":["sf-dropdown"],"editor":["sf-composition","sf-editor-inline","sf-editor-overlay"],"empty":["sf-empty-state"],"fab":["sf-fab"],"field-renderers":["sf-field-renderers"],"file":["sf-file-download","sf-file-preview","sf-file-upload"],"form":["sf-form"],"gallery":["sf-gallery"],"header":["sf-header-page","sf-header-site"],"help":["sf-help-mark"],"highlight":["sf-highlight"],"icon":["sf-icon"],"icon-search":["sf-icon-search"],"include":["sf-include"],"input":["sf-input","sf-input-choice","sf-input-code","sf-input-color","sf-input-country","sf-input-date","sf-input-image","sf-input-lookup","sf-input-quantity","sf-input-rich","sf-input-textarea"],"kbd":["sf-kbd"],"language":["sf-language"],"list":["sf-list","sf-list-attention","sf-list-description","sf-list-feed","sf-list-timeline"],"menu":["sf-menu","sf-menu-context"],"modal":["sf-modal"],"pager":["sf-pager"],"pagination":["sf-pagination"],"profile":["sf-profile-picker"],"progress":["sf-progress-bar","sf-progress-run","sf-progress-scale"],"quantity":["sf-quantity"],"radio":["sf-radio"],"reference":["sf-reference-link"],"resizer":["sf-resizer"],"scrollbar":["sf-scrollbar"],"search":["sf-search"],"segmented":["sf-segmented"],"settings":["sf-settings"],"slider":["sf-slider","sf-slider-range"],"sortable":["sf-sortable"],"spinner":["sf-spinner"],"steps":["sf-steps"],"swiper":["sf-swiper"],"switch":["sf-switch"],"tabs":["sf-tabs"],"tag":["sf-tag","sf-tag-group"],"theme":["sf-theme-generator"],"theme-button":["sf-theme-button"],"tile":["sf-tile-metric"],"time":["sf-time"],"toast":["sf-toast"],"tree":["sf-tree","sf-tree-item"],"wizard":["sf-wizard"]},"it":{"accordion":["sf-accordion"],"admin-menu":["sf-admin-menu"],"alert":["sf-alert","sf-alert-bar"],"avatar":["sf-avatar","sf-avatar-group"],"badge":["sf-badge"],"breadcrumbs":["sf-breadcrumbs"],"bulk":["sf-bulk-actions"],"button":["sf-button","sf-button-close","sf-button-copy","sf-button-icon"],"button-group":["sf-button-group"],"change":["sf-change"],"checkbox":["sf-checkbox"],"confirm":["sf-confirm","sf-confirm-change"],"contents":["sf-contents"],"core":["sf-button-copy","sf-composition","sf-display-settings","sf-file-download","sf-file-size","sf-fragment","sf-notify","sf-relative-day"],"display":["sf-display-settings"],"download-file":["download-file"],"drawer":["sf-drawer"],"dropdown":["sf-dropdown"],"editor":["sf-composition","sf-editor-inline","sf-editor-overlay"],"empty":["sf-empty-state"],"fab":["sf-fab"],"field-renderers":["sf-field-renderers"],"file":["sf-file-download","sf-file-preview","sf-file-upload"],"form":["sf-form"],"gallery":["sf-gallery"],"header":["sf-header-page","sf-header-site"],"help":["sf-help-mark"],"highlight":["sf-highlight"],"icon":["sf-icon"],"icon-search":["sf-icon-search"],"include":["sf-include"],"input":["sf-input","sf-input-choice","sf-input-code","sf-input-color","sf-input-country","sf-input-date","sf-input-image","sf-input-lookup","sf-input-quantity","sf-input-rich","sf-input-textarea"],"kbd":["sf-kbd"],"language":["sf-language"],"list":["sf-list","sf-list-attention","sf-list-description","sf-list-feed","sf-list-timeline"],"menu":["sf-menu","sf-menu-context"],"modal":["sf-modal"],"pager":["sf-pager"],"pagination":["sf-pagination"],"profile":["sf-profile-picker"],"progress":["sf-progress-bar","sf-progress-run","sf-progress-scale"],"quantity":["sf-quantity"],"radio":["sf-radio"],"reference":["sf-reference-link"],"resizer":["sf-resizer"],"scrollbar":["sf-scrollbar"],"search":["sf-search"],"segmented":["sf-segmented"],"settings":["sf-settings"],"slider":["sf-slider","sf-slider-range"],"sortable":["sf-sortable"],"spinner":["sf-spinner"],"steps":["sf-steps"],"swiper":["sf-swiper"],"switch":["sf-switch"],"tabs":["sf-tabs"],"tag":["sf-tag","sf-tag-group"],"theme":["sf-theme-generator"],"theme-button":["sf-theme-button"],"tile":["sf-tile-metric"],"time":["sf-time"],"toast":["sf-toast"],"tree":["sf-tree","sf-tree-item"],"wizard":["sf-wizard"]},"ja":{"accordion":["sf-accordion"],"admin-menu":["sf-admin-menu"],"alert":["sf-alert","sf-alert-bar"],"avatar":["sf-avatar","sf-avatar-group"],"badge":["sf-badge"],"breadcrumbs":["sf-breadcrumbs"],"bulk":["sf-bulk-actions"],"button":["sf-button","sf-button-close","sf-button-copy","sf-button-icon"],"button-group":["sf-button-group"],"change":["sf-change"],"checkbox":["sf-checkbox"],"confirm":["sf-confirm","sf-confirm-change"],"contents":["sf-contents"],"core":["sf-button-copy","sf-composition","sf-display-settings","sf-file-download","sf-file-size","sf-fragment","sf-notify","sf-relative-day"],"display":["sf-display-settings"],"download-file":["download-file"],"drawer":["sf-drawer"],"dropdown":["sf-dropdown"],"editor":["sf-composition","sf-editor-inline","sf-editor-overlay"],"empty":["sf-empty-state"],"fab":["sf-fab"],"field-renderers":["sf-field-renderers"],"file":["sf-file-download","sf-file-preview","sf-file-upload"],"form":["sf-form"],"gallery":["sf-gallery"],"header":["sf-header-page","sf-header-site"],"help":["sf-help-mark"],"highlight":["sf-highlight"],"icon":["sf-icon"],"icon-search":["sf-icon-search"],"include":["sf-include"],"input":["sf-input","sf-input-choice","sf-input-code","sf-input-color","sf-input-country","sf-input-date","sf-input-image","sf-input-lookup","sf-input-quantity","sf-input-rich","sf-input-textarea"],"kbd":["sf-kbd"],"language":["sf-language"],"list":["sf-list","sf-list-attention","sf-list-description","sf-list-feed","sf-list-timeline"],"menu":["sf-menu","sf-menu-context"],"modal":["sf-modal"],"pager":["sf-pager"],"pagination":["sf-pagination"],"profile":["sf-profile-picker"],"progress":["sf-progress-bar","sf-progress-run","sf-progress-scale"],"quantity":["sf-quantity"],"radio":["sf-radio"],"reference":["sf-reference-link"],"resizer":["sf-resizer"],"scrollbar":["sf-scrollbar"],"search":["sf-search"],"segmented":["sf-segmented"],"settings":["sf-settings"],"slider":["sf-slider","sf-slider-range"],"sortable":["sf-sortable"],"spinner":["sf-spinner"],"steps":["sf-steps"],"swiper":["sf-swiper"],"switch":["sf-switch"],"tabs":["sf-tabs"],"tag":["sf-tag","sf-tag-group"],"theme":["sf-theme-generator"],"theme-button":["sf-theme-button"],"tile":["sf-tile-metric"],"time":["sf-time"],"toast":["sf-toast"],"tree":["sf-tree","sf-tree-item"],"wizard":["sf-wizard"]},"ko":{"accordion":["sf-accordion"],"admin-menu":["sf-admin-menu"],"alert":["sf-alert","sf-alert-bar"],"avatar":["sf-avatar","sf-avatar-group"],"badge":["sf-badge"],"breadcrumbs":["sf-breadcrumbs"],"bulk":["sf-bulk-actions"],"button":["sf-button","sf-button-close","sf-button-copy","sf-button-icon"],"button-group":["sf-button-group"],"change":["sf-change"],"checkbox":["sf-checkbox"],"confirm":["sf-confirm","sf-confirm-change"],"contents":["sf-contents"],"core":["sf-button-copy","sf-composition","sf-display-settings","sf-file-download","sf-file-size","sf-fragment","sf-notify","sf-relative-day"],"display":["sf-display-settings"],"download-file":["download-file"],"drawer":["sf-drawer"],"dropdown":["sf-dropdown"],"editor":["sf-composition","sf-editor-inline","sf-editor-overlay"],"empty":["sf-empty-state"],"fab":["sf-fab"],"field-renderers":["sf-field-renderers"],"file":["sf-file-download","sf-file-preview","sf-file-upload"],"form":["sf-form"],"gallery":["sf-gallery"],"header":["sf-header-page","sf-header-site"],"help":["sf-help-mark"],"highlight":["sf-highlight"],"icon":["sf-icon"],"icon-search":["sf-icon-search"],"include":["sf-include"],"input":["sf-input","sf-input-choice","sf-input-code","sf-input-color","sf-input-country","sf-input-date","sf-input-image","sf-input-lookup","sf-input-quantity","sf-input-rich","sf-input-textarea"],"kbd":["sf-kbd"],"language":["sf-language"],"list":["sf-list","sf-list-attention","sf-list-description","sf-list-feed","sf-list-timeline"],"menu":["sf-menu","sf-menu-context"],"modal":["sf-modal"],"pager":["sf-pager"],"pagination":["sf-pagination"],"profile":["sf-profile-picker"],"progress":["sf-progress-bar","sf-progress-run","sf-progress-scale"],"quantity":["sf-quantity"],"radio":["sf-radio"],"reference":["sf-reference-link"],"resizer":["sf-resizer"],"scrollbar":["sf-scrollbar"],"search":["sf-search"],"segmented":["sf-segmented"],"settings":["sf-settings"],"slider":["sf-slider","sf-slider-range"],"sortable":["sf-sortable"],"spinner":["sf-spinner"],"steps":["sf-steps"],"swiper":["sf-swiper"],"switch":["sf-switch"],"tabs":["sf-tabs"],"tag":["sf-tag","sf-tag-group"],"theme":["sf-theme-generator"],"theme-button":["sf-theme-button"],"tile":["sf-tile-metric"],"time":["sf-time"],"toast":["sf-toast"],"tree":["sf-tree","sf-tree-item"],"wizard":["sf-wizard"]},"pt-br":{"accordion":["sf-accordion"],"admin-menu":["sf-admin-menu"],"alert":["sf-alert","sf-alert-bar"],"avatar":["sf-avatar","sf-avatar-group"],"badge":["sf-badge"],"breadcrumbs":["sf-breadcrumbs"],"bulk":["sf-bulk-actions"],"button":["sf-button","sf-button-close","sf-button-copy","sf-button-icon"],"button-group":["sf-button-group"],"change":["sf-change"],"checkbox":["sf-checkbox"],"confirm":["sf-confirm","sf-confirm-change"],"contents":["sf-contents"],"core":["sf-button-copy","sf-composition","sf-display-settings","sf-file-download","sf-file-size","sf-fragment","sf-notify","sf-relative-day"],"display":["sf-display-settings"],"download-file":["download-file"],"drawer":["sf-drawer"],"dropdown":["sf-dropdown"],"editor":["sf-composition","sf-editor-inline","sf-editor-overlay"],"empty":["sf-empty-state"],"fab":["sf-fab"],"field-renderers":["sf-field-renderers"],"file":["sf-file-download","sf-file-preview","sf-file-upload"],"form":["sf-form"],"gallery":["sf-gallery"],"header":["sf-header-page","sf-header-site"],"help":["sf-help-mark"],"highlight":["sf-highlight"],"icon":["sf-icon"],"icon-search":["sf-icon-search"],"include":["sf-include"],"input":["sf-input","sf-input-choice","sf-input-code","sf-input-color","sf-input-country","sf-input-date","sf-input-image","sf-input-lookup","sf-input-quantity","sf-input-rich","sf-input-textarea"],"kbd":["sf-kbd"],"language":["sf-language"],"list":["sf-list","sf-list-attention","sf-list-description","sf-list-feed","sf-list-timeline"],"menu":["sf-menu","sf-menu-context"],"modal":["sf-modal"],"pager":["sf-pager"],"pagination":["sf-pagination"],"profile":["sf-profile-picker"],"progress":["sf-progress-bar","sf-progress-run","sf-progress-scale"],"quantity":["sf-quantity"],"radio":["sf-radio"],"reference":["sf-reference-link"],"resizer":["sf-resizer"],"scrollbar":["sf-scrollbar"],"search":["sf-search"],"segmented":["sf-segmented"],"settings":["sf-settings"],"slider":["sf-slider","sf-slider-range"],"sortable":["sf-sortable"],"spinner":["sf-spinner"],"steps":["sf-steps"],"swiper":["sf-swiper"],"switch":["sf-switch"],"tabs":["sf-tabs"],"tag":["sf-tag","sf-tag-group"],"theme":["sf-theme-generator"],"theme-button":["sf-theme-button"],"tile":["sf-tile-metric"],"time":["sf-time"],"toast":["sf-toast"],"tree":["sf-tree","sf-tree-item"],"wizard":["sf-wizard"]},"ru":{"accordion":["sf-accordion"],"admin-menu":["sf-admin-menu"],"alert":["sf-alert","sf-alert-bar"],"avatar":["sf-avatar","sf-avatar-group"],"badge":["sf-badge"],"breadcrumbs":["sf-breadcrumbs"],"bulk":["sf-bulk-actions"],"button":["sf-button","sf-button-close","sf-button-copy","sf-button-icon"],"button-group":["sf-button-group"],"change":["sf-change"],"checkbox":["sf-checkbox"],"confirm":["sf-confirm","sf-confirm-change"],"contents":["sf-contents"],"core":["sf-button-copy","sf-composition","sf-display-settings","sf-file-download","sf-file-size","sf-fragment","sf-notify","sf-relative-day"],"display":["sf-display-settings"],"download-file":["download-file"],"drawer":["sf-drawer"],"dropdown":["sf-dropdown"],"editor":["sf-composition","sf-editor-inline","sf-editor-overlay"],"empty":["sf-empty-state"],"fab":["sf-fab"],"field-renderers":["sf-field-renderers"],"file":["sf-file-download","sf-file-preview","sf-file-upload"],"form":["sf-form"],"gallery":["sf-gallery"],"header":["sf-header-page","sf-header-site"],"help":["sf-help-mark"],"highlight":["sf-highlight"],"icon":["sf-icon"],"icon-search":["sf-icon-search"],"include":["sf-include"],"input":["sf-input","sf-input-choice","sf-input-code","sf-input-color","sf-input-country","sf-input-date","sf-input-image","sf-input-lookup","sf-input-quantity","sf-input-rich","sf-input-textarea"],"kbd":["sf-kbd"],"language":["sf-language"],"list":["sf-list","sf-list-attention","sf-list-description","sf-list-feed","sf-list-timeline"],"menu":["sf-menu","sf-menu-context"],"modal":["sf-modal"],"pager":["sf-pager"],"pagination":["sf-pagination"],"profile":["sf-profile-picker"],"progress":["sf-progress-bar","sf-progress-run","sf-progress-scale"],"quantity":["sf-quantity"],"radio":["sf-radio"],"reference":["sf-reference-link"],"resizer":["sf-resizer"],"scrollbar":["sf-scrollbar"],"search":["sf-search"],"segmented":["sf-segmented"],"settings":["sf-settings"],"slider":["sf-slider","sf-slider-range"],"sortable":["sf-sortable"],"spinner":["sf-spinner"],"steps":["sf-steps"],"swiper":["sf-swiper"],"switch":["sf-switch"],"tabs":["sf-tabs"],"tag":["sf-tag","sf-tag-group"],"theme":["sf-theme-generator"],"theme-button":["sf-theme-button"],"tile":["sf-tile-metric"],"time":["sf-time"],"toast":["sf-toast"],"tree":["sf-tree","sf-tree-item"],"wizard":["sf-wizard"]},"zh-hans":{"accordion":["sf-accordion"],"admin-menu":["sf-admin-menu"],"alert":["sf-alert","sf-alert-bar"],"avatar":["sf-avatar","sf-avatar-group"],"badge":["sf-badge"],"breadcrumbs":["sf-breadcrumbs"],"bulk":["sf-bulk-actions"],"button":["sf-button","sf-button-close","sf-button-copy","sf-button-icon"],"button-group":["sf-button-group"],"change":["sf-change"],"checkbox":["sf-checkbox"],"confirm":["sf-confirm","sf-confirm-change"],"contents":["sf-contents"],"core":["sf-button-copy","sf-composition","sf-display-settings","sf-file-download","sf-file-size","sf-fragment","sf-notify","sf-relative-day"],"display":["sf-display-settings"],"download-file":["download-file"],"drawer":["sf-drawer"],"dropdown":["sf-dropdown"],"editor":["sf-composition","sf-editor-inline","sf-editor-overlay"],"empty":["sf-empty-state"],"fab":["sf-fab"],"field-renderers":["sf-field-renderers"],"file":["sf-file-download","sf-file-preview","sf-file-upload"],"form":["sf-form"],"gallery":["sf-gallery"],"header":["sf-header-page","sf-header-site"],"help":["sf-help-mark"],"highlight":["sf-highlight"],"icon":["sf-icon"],"icon-search":["sf-icon-search"],"include":["sf-include"],"input":["sf-input","sf-input-choice","sf-input-code","sf-input-color","sf-input-country","sf-input-date","sf-input-image","sf-input-lookup","sf-input-quantity","sf-input-rich","sf-input-textarea"],"kbd":["sf-kbd"],"language":["sf-language"],"list":["sf-list","sf-list-attention","sf-list-description","sf-list-feed","sf-list-timeline"],"menu":["sf-menu","sf-menu-context"],"modal":["sf-modal"],"pager":["sf-pager"],"pagination":["sf-pagination"],"profile":["sf-profile-picker"],"progress":["sf-progress-bar","sf-progress-run","sf-progress-scale"],"quantity":["sf-quantity"],"radio":["sf-radio"],"reference":["sf-reference-link"],"resizer":["sf-resizer"],"scrollbar":["sf-scrollbar"],"search":["sf-search"],"segmented":["sf-segmented"],"settings":["sf-settings"],"slider":["sf-slider","sf-slider-range"],"sortable":["sf-sortable"],"spinner":["sf-spinner"],"steps":["sf-steps"],"swiper":["sf-swiper"],"switch":["sf-switch"],"tabs":["sf-tabs"],"tag":["sf-tag","sf-tag-group"],"theme":["sf-theme-generator"],"theme-button":["sf-theme-button"],"tile":["sf-tile-metric"],"time":["sf-time"],"toast":["sf-toast"],"tree":["sf-tree","sf-tree-item"],"wizard":["sf-wizard"]}},"coverage":{"ar":{"words":2401,"translated":2401,"share":100},"de":{"words":2401,"translated":2401,"share":100},"es":{"words":2401,"translated":2401,"share":100},"fr":{"words":2401,"translated":2401,"share":100},"it":{"words":2401,"translated":2401,"share":100},"ja":{"words":2401,"translated":2401,"share":100},"ko":{"words":2401,"translated":2401,"share":100},"pt-br":{"words":2401,"translated":2401,"share":100},"ru":{"words":2401,"translated":2401,"share":100},"zh-hans":{"words":2401,"translated":2401,"share":100}}}');
 
 /***/ }
 

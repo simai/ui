@@ -3597,6 +3597,7 @@ __webpack_require__.r(__webpack_exports__);
 __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   connectDeclared: () => (/* binding */ connectDeclared),
+/* harmony export */   failedBinding: () => (/* binding */ failedBinding),
 /* harmony export */   followData: () => (/* binding */ followData),
 /* harmony export */   followFor: () => (/* binding */ followFor),
 /* harmony export */   nestByParent: () => (/* binding */ nestByParent)
@@ -3623,6 +3624,17 @@ __webpack_require__.r(__webpack_exports__);
 //     error with «Повторить» when the source is unavailable, no access when it
 //     is forbidden, the host's sentence for any other refusal; a ready answer
 //     with no records is the component's empty state, never a failure;
+//   - before the first answer the reader is on its way, never empty: the
+//     connect puts a reader of a first answer (one with the first-read
+//     contract, loading and load-failed) in its loading state at once,
+//     before its first render, so the first paint is the loading state,
+//     then the records (from a printed island too: its read needs the chunk
+//     core-data, which comes later), or the failure; the empty state is drawn
+//     only for a ready answer with no records;
+//   - a connect that made no binding (SF.Data never came, the chunk
+//     core-data did not load, no endpoint): the same failure state, an error
+//     with «Повторить», never the empty state; Retry connects again
+//     (failedBinding);
 //   - a request the component makes (Show more, an earlier page, a page
 //     change, a branch opened) drives the binding, unless a listener on the
 //     page cancelled the event; a continuation that is not applied tells the
@@ -3639,19 +3651,94 @@ __webpack_require__.r(__webpack_exports__);
 // of its own), and its first read is the pager's page (the pager adapter's
 // lead(): its page-size, its current page by number over an offset source).
 
-/** Connects the element to its data-sf-source once; null when it names none. */
+/**
+ * Connects the element to its data-sf-source once; null when it names none.
+ * The reader waits for its first answer in its loading state (waitingFor),
+ * set at once, before the connect is asked for, so a reader connected from
+ * onConnected never draws its empty state first (the connect and the first
+ * read, even of a printed island, are asynchronous: the chunk core-data
+ * comes later).
+ * A connect that makes no binding (no SF.Data on the page in time, the chunk
+ * core-data not loaded, no endpoint, the hook threw) is not silent: the
+ * element follows a binding that holds only that failure (failedBinding), so
+ * it draws its failure state, an error with «Повторить», and Retry connects
+ * again.
+ */
 function connectDeclared(element) {
   if (!element?.hasAttribute?.('data-sf-source') || typeof element.connectData !== 'function') return null;
   if (element.__sfDataEntry) return null;
   if (element.__sfDataPending) return element.__sfDataPending;
+  waitingFor(element);
   const pending = Promise.resolve()
     .then(() => element.connectData())
     .catch(() => ({outcome: 'refused', reason: 'data-unavailable'}))
-    .finally(() => {
+    .then((outcome) => {
       if (element.__sfDataPending === pending) element.__sfDataPending = null;
+      if (outcome?.outcome !== 'applied' && !element.__sfDataEntry && element.isConnected !== false) connectFailed(element, outcome);
+      return outcome;
     });
   element.__sfDataPending = pending;
   return pending;
+}
+
+// The reader's loading state until its first answer. Only a reader of a
+// first answer has one: the first-read contract (standard D5) is the setting
+// loading and the action load-failed (sf-list, sf-list-feed, sf-tree,
+// sf-menu, sf-gallery, sf-pagination); sf-search, which reads nothing until
+// the person searches, has neither and is left as it is. An element that
+// already shows something keeps it: rows or items given by property, a
+// gallery's slides given by the page. The adapter's start() sets the same
+// state once the binding is followed; this only moves it to the first render.
+function waitingFor(element) {
+  if (typeof element?.loadFailed !== 'function' || !('loading' in element) || element.loading) return;
+  const items = element.items;
+  if (Array.isArray(items) && items.length) return;
+  if (typeof element.getSlotContent === 'function' && element.getSlotContent('slide')?.length) return;
+  try { element.loading = true; } catch { /* the element keeps what it shows */ }
+}
+
+// The connect did not make a binding: the element follows one that holds the
+// failure alone, through its own hook (onDataConnected -> followData), so
+// each reader draws it with its own failure state.
+function connectFailed(element, outcome) {
+  if (typeof element.onDataConnected !== 'function') return;
+  const signal = element.sfScope ?? null;
+  if (signal?.aborted) return;
+  try {
+    element.onDataConnected(failedBinding(element, outcome), {signal, items: globalThis.SF?.Data?.items ?? null});
+  } catch { /* the element keeps what it shows */ }
+}
+
+/**
+ * A binding that holds only a failed connect: status unavailable, its
+ * reason the connect's (data-unavailable, no-endpoint, data-unsupported);
+ * nothing to read. Any request of the element (Retry, a page, more)
+ * connects again; the connect that follows replaces this binding, so the
+ * element follows the real one, or a new failed one.
+ */
+function failedBinding(element, outcome = null) {
+  const again = () => connectDeclared(element) ?? Promise.resolve(null);
+  return Object.freeze({
+    failedConnect: true,
+    status: 'unavailable',
+    reason: outcome?.reason ?? 'data-unavailable',
+    message: null,
+    records: Object.freeze([]),
+    schema: null,
+    view: null,
+    page: null,
+    olderPage: null,
+    query: Object.freeze({}),
+    describeEntry: null,
+    onChange: () => () => {},
+    describe: () => Promise.resolve(null),
+    read: again,
+    readAt: again,
+    more: again,
+    older: again,
+    retry: again,
+    close() {},
+  });
 }
 
 const applied = (result) => Boolean(result?.answer && result.answer.answer === 'applied');
@@ -3663,7 +3750,9 @@ const applied = (result) => Boolean(result?.answer && result.answer.answer === '
  */
 function followData(element, binding, {signal = null, items = null} = {}, adapter = {}) {
   const kit = items ?? globalThis.SF?.Data?.items ?? null;
-  if (!kit || typeof kit.itemOf !== 'function') throw new Error('data-unsupported');
+  // A failed connect has nothing to map: it needs no helper set (the chunk
+  // that carries it may be what did not load).
+  if (!binding?.failedConnect && (!kit || typeof kit.itemOf !== 'function')) throw new Error('data-unsupported');
   let shown = false;
   let stopped = false;
   // What a failed read with nothing shown is (SPEC §3.4): an unavailable
@@ -3780,6 +3869,11 @@ function followData(element, binding, {signal = null, items = null} = {}, adapte
       return adapter.first ? adapter.first(ctx) : ctx.read();
     });
   };
+  // A failed connect reads nothing: its failure is drawn at once.
+  if (binding.failedConnect) {
+    draw();
+    return controller;
+  }
   const waiting = binding.status === 'ready' ? null : pagerComing(element);
   if (binding.status === 'ready') draw();
   else if (waiting) waiting.then(firstRead).catch(() => {});
@@ -3848,6 +3942,9 @@ function followFor(element, adapter = {}) {
     };
     target.__sfDataFollow?.redraw?.();
     if (target.__sfDataFollow) take(target.__sfDataFollow);
+    // The target's first answer is on its way: the follower waits for it in
+    // its loading state, as the target does.
+    else if (target.hasAttribute?.('data-sf-source')) waitingFor(element);
     return true;
   };
   element.__sfDataFor = entry;

@@ -573,7 +573,7 @@ var __webpack_async_dependencies__ = __webpack_handle_async_dependencies__([_cor
 // title, settings and events stay in the language files for the Studio and the
 // docs (localization study LC-2).
 
-const COMPONENT_ATTRIBUTES = new Set(['template', 'kind', 'variant', 'size', 'height', 'appearance', 'type', 'scheme', 'status', 'icon', 'filled', 'spacing', 'tightness', 'radius', 'segment', 'root-class', 'loading', 'disabled', 'native-type', 'href', 'target', 'rel', 'download', 'pressed', 'label-pressed', 'tooltip', // The host's title is the name tooltip's text (C160 (1)), not forwarded.
+const COMPONENT_ATTRIBUTES = new Set(['template', 'kind', 'variant', 'size', 'height', 'appearance', 'type', 'scheme', 'status', 'icon', 'filled', 'spacing', 'tightness', 'radius', 'segment', 'root-class', 'loading', 'disabled', 'focusable-disabled', 'native-type', 'href', 'target', 'rel', 'download', 'pressed', 'label-pressed', 'tooltip', // The host's title is the name tooltip's text (C160 (1)), not forwarded.
 'title', 'cycle', 'theme-cycle', 'value', 'button-attributes', 'aria-label', ..._helpers_anchored_badge__WEBPACK_IMPORTED_MODULE_4__.ANCHORED_BADGE_ATTRIBUTES, 'class', 'style', 'id', 'slot']);
 
 function applyButtonAttributes(host, button) {
@@ -857,6 +857,7 @@ class SfIconButton extends IconButtonElement {
       linkTarget: this.getAttribute('target') || '',
       linkRel: linkRelation(this.getAttribute('target'), this.getAttribute('rel')),
       linkDownload: this.hasAttribute('download') ? this.getAttribute('download') : null,
+      focusableDisabled: Boolean(this.focusableDisabled),
       component: this
     });
   } // The count or dot on the button and what it says (simai/ui-source#12).
@@ -873,7 +874,7 @@ class SfIconButton extends IconButtonElement {
   resolveUpdateMode(changedAttributes = []) {
     // loading is drawn by the template, not patched: it puts the spinner in
     // place of the icon (simai/ui-source#10).
-    const directPatchAttributes = ['disabled', 'aria-label', 'icon', 'title', 'tooltip']; // A cycle's name and icon come from its item: drawn, not patched; a link
+    const directPatchAttributes = ['disabled', 'focusable-disabled', 'aria-label', 'icon', 'title', 'tooltip']; // A cycle's name and icon come from its item: drawn, not patched; a link
     // is drawn too (disabled takes its href away).
 
     if (this.cycleState() || this.hasAttribute('href')) return 'lit';
@@ -889,8 +890,12 @@ class SfIconButton extends IconButtonElement {
     const button = this.querySelector('.sf-icon-button');
     if (!button) return false;
 
-    if (changedAttributes.includes('disabled')) {
-      button.disabled = this.disabled || this.loading; // A loading one that is disabled as well wears the disabled look (C36
+    if (changedAttributes.includes('disabled') || changedAttributes.includes('focusable-disabled')) {
+      // focusable-disabled (1.15.0): off, the button keeps its focus and says
+      // aria-disabled; the template writes the same.
+      const soft = this.softDisabled();
+      button.disabled = Boolean(this.disabled && !soft || this.loading);
+      if (soft) button.setAttribute('aria-disabled', 'true');else if (button.getAttribute('aria-disabled') === 'true' && this.getAttribute('aria-disabled') !== 'true') button.removeAttribute('aria-disabled'); // A loading one that is disabled as well wears the disabled look (C36
       // follow-up); the template writes the same class.
 
       if (this.loading) button.classList.toggle('disabled', Boolean(this.disabled));
@@ -1059,6 +1064,14 @@ class SfIconButton extends IconButtonElement {
         targetStorageKey: '__sfIconButtonAttributeKeys'
       })._forwardHostAttributeObserver;
     }
+  } // focusable-disabled (1.15.0, APG «Focusability of disabled controls»): a
+  // disabled button that stays in the tab order, so its reason -- the
+  // tooltip, its name -- is reached by the keyboard and read by a screen
+  // reader. Loading keeps the native disabled.
+
+
+  softDisabled() {
+    return Boolean(this.disabled && this.focusableDisabled && !this.loading);
   } // The native button is what takes focus: the host lays out as
   // display:contents and takes none, so focus() on the host did nothing and
   // left document.activeElement where it was. A product that holds the host --
@@ -1091,6 +1104,7 @@ class SfIconButton extends IconButtonElement {
       rootClass: this.rootClass,
       loading: this.loading,
       disabled: this.disabled,
+      focusableDisabled: Boolean(this.focusableDisabled),
       nativeType: this.nativeType,
       ariaLabel: this.getAttribute('aria-label') || '',
       badgeCount: this.getProp('badgeCount'),
@@ -1163,6 +1177,25 @@ class SfIconButton extends IconButtonElement {
   }
 
   onConnected() {
+    if (!this._softDisabledGuard) {
+      // A press of a button that is off but keeps its focus
+      // (focusable-disabled) does nothing, as a natively disabled one: the
+      // click -- a pointer's, or Enter's and Space's on the native button --
+      // is stopped on the host before the page's listeners, the button's own
+      // and the cycle hear it, and a submit button sends no form. Capture on
+      // the host runs before the native button and the host's bubbling
+      // listeners. The tooltip stays (a press does not hide the reason).
+      this._softDisabledGuard = event => {
+        if (!this.softDisabled()) return;
+        const button = this.querySelector('.sf-icon-button');
+        if (!button || !(event.target instanceof Node) || !button.contains(event.target)) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      };
+
+      this.addEventListener('click', this._softDisabledGuard, true);
+    }
+
     if (!this._nameTipWake) {
       // Pointer enter does not bubble, but the host is the button's ancestor
       // and hears it; a finger counts only once it is a long press (the
@@ -1209,6 +1242,11 @@ class SfIconButton extends IconButtonElement {
   }
 
   onDisconnected() {
+    if (this._softDisabledGuard) {
+      this.removeEventListener('click', this._softDisabledGuard, true);
+      this._softDisabledGuard = null;
+    }
+
     if (this._nameTipWake) {
       this.removeEventListener('pointerenter', this._nameTipWake);
       this.removeEventListener('focusin', this._nameTipWake);
@@ -1326,7 +1364,14 @@ function renderIconButtonTemplate(context) {
   // that is disabled as well wears the disabled look, so it says so.
   loading && disabled ? 'disabled' : '', // A toggle that is on wears the pressed look (component.icon-buttons
   // 1.3.0, rule C12): the class carries it whether or not aria-pressed is said.
-  context.pressed || context.cycleView?.pressedLook ? 'sf-icon-button--pressed' : ''].filter(Boolean); // A toggle whose name changes (label-pressed, 1.5.0): «Добавить в избранное»
+  context.pressed || context.cycleView?.pressedLook ? 'sf-icon-button--pressed' : ''].filter(Boolean); // focusable-disabled (1.15.0): a disabled button that stays in the tab
+  // order and says aria-disabled in place of the native disabled, so a
+  // keyboard or screen-reader user reaches it and hears or sees why it is off
+  // (its tooltip). The host ignores its activation (index.js); the class
+  // sheet draws [aria-disabled="true"] with the disabled look. A loading
+  // button stays natively disabled.
+
+  const softDisabled = Boolean(disabled && context.focusableDisabled && !loading); // A toggle whose name changes (label-pressed, 1.5.0): «Добавить в избранное»
   // at rest, «Убрать из избранного» while on. The name then says the state,
   // so aria-pressed is not written as well (docs review R028, rule C12).
 
@@ -1359,6 +1404,7 @@ function renderIconButtonTemplate(context) {
                 download=${context.linkDownload === null || inactive ? lit__WEBPACK_IMPORTED_MODULE_0__.nothing : context.linkDownload}
                 class=${(inactive && !rootClasses.includes('disabled') ? [...rootClasses, 'disabled'] : rootClasses).join(' ')}
                 style=${context.rootStyle || lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
+                tabindex=${softDisabled ? '0' : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
                 role=${inactive ? 'link' : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
                 aria-disabled=${inactive ? 'true' : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
                 aria-label=${name ? (0,_helpers_anchored_badge__WEBPACK_IMPORTED_MODULE_3__.nameWithBadge)(name, badge?.phrase) : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
@@ -1374,7 +1420,8 @@ function renderIconButtonTemplate(context) {
                 type=${nativeType}
                 class=${rootClasses.join(' ')}
                 style=${context.rootStyle || lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
-                ?disabled=${disabled || loading}
+                ?disabled=${disabled && !softDisabled || loading}
+                aria-disabled=${softDisabled ? 'true' : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
                 aria-label=${name ? (0,_helpers_anchored_badge__WEBPACK_IMPORTED_MODULE_3__.nameWithBadge)(name, badge?.phrase) : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
                 aria-busy=${loading ? 'true' : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
                 aria-pressed=${announcesPressed ? String(Boolean(context.pressed)) : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
@@ -2180,7 +2227,7 @@ module.exports = /*#__PURE__*/JSON.parse('{"$comment":"Dated aliases of sf-butto
 /***/ "79f8b9b70d88"
 (module) {
 
-module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.button-icon","tag":"sf-button-icon","version":"1.14.3","kind":"leaf","settings":{"kind":{"type":"enum","values":["icon","close"],"default":"icon"},"size":{"type":"enum","values":["1/3","1/2","1","2","3"],"default":"1"},"height":{"type":"enum","values":["low","default","high","highest"],"default":"default"},"appearance":{"type":"enum","values":["default","tonal","outline","ghost","plain","toggle"],"default":"default"},"scheme":{"type":"enum","values":["primary","on-surface","on-surface-variant"],"default":"primary"},"status":{"type":"enum","values":["","danger"],"default":""},"segment":{"type":"enum","values":["","start","middle","end"],"default":""},"icon":{"type":"icon","default":"add"},"filled":{"type":"boolean","default":false},"spacing":{"type":"enum","values":["compact","normal","comfortable","spacious"],"default":"normal"},"radius":{"type":"enum","values":["","default","square","rounded"],"default":""},"loading":{"type":"boolean","default":false},"disabled":{"type":"boolean","default":false},"native-type":{"type":"enum","values":["button","submit","reset"],"default":"button"},"href":{"type":"string","default":""},"target":{"type":"string","default":""},"rel":{"type":"string","default":""},"download":{"type":"string","default":""},"badge-count":{"type":"string","default":""},"badge-dot":{"type":"boolean","default":false},"badge-cap":{"type":"number","integer":true,"min":1,"default":99},"badge-label":{"type":"string","default":""},"button-attributes":{"type":"object"},"pressed":{"type":"boolean","optional":true},"label-pressed":{"type":"string","default":""},"tooltip":{"type":"string","default":""},"cycle":{"type":"list","default":[],"of":{"value":"string","label":"string","icon":{"type":"icon","optional":true},"lang":{"type":"string","optional":true},"pressed":{"type":"boolean","optional":true}}},"theme-cycle":{"type":"string","optional":true},"value":{"type":"string","default":""}},"values":{},"events":{"change":{"carries":{"previous":"string","value":"string","item":{"type":"object","nullable":true}}}},"actions":{},"css-variables":{"--sf-icon-button-background-color":{"type":"color","state":"default"},"--sf-icon-button-color":{"type":"color","state":"default"},"--sf-icon-button-border-color":{"type":"color","state":"default"},"--sf-icon-button-border-width":{"type":"length","state":"default"},"--sf-icon-button-radius":{"type":"length","state":"default"},"--sf-icon-button-padding-inline":{"type":"length","state":"default"},"--sf-icon-button-padding-block":{"type":"length","state":"default"},"--sf-icon-button-pressed-background-color":{"type":"color","state":"pressed"},"--sf-icon-button-pressed-color":{"type":"color","state":"pressed"}}}');
+module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.button-icon","tag":"sf-button-icon","version":"1.15.0","kind":"leaf","settings":{"kind":{"type":"enum","values":["icon","close"],"default":"icon"},"size":{"type":"enum","values":["1/3","1/2","1","2","3"],"default":"1"},"height":{"type":"enum","values":["low","default","high","highest"],"default":"default"},"appearance":{"type":"enum","values":["default","tonal","outline","ghost","plain","toggle"],"default":"default"},"scheme":{"type":"enum","values":["primary","on-surface","on-surface-variant"],"default":"primary"},"status":{"type":"enum","values":["","danger"],"default":""},"segment":{"type":"enum","values":["","start","middle","end"],"default":""},"icon":{"type":"icon","default":"add"},"filled":{"type":"boolean","default":false},"spacing":{"type":"enum","values":["compact","normal","comfortable","spacious"],"default":"normal"},"radius":{"type":"enum","values":["","default","square","rounded"],"default":""},"loading":{"type":"boolean","default":false},"disabled":{"type":"boolean","default":false},"focusable-disabled":{"type":"boolean","default":false},"native-type":{"type":"enum","values":["button","submit","reset"],"default":"button"},"href":{"type":"string","default":""},"target":{"type":"string","default":""},"rel":{"type":"string","default":""},"download":{"type":"string","default":""},"badge-count":{"type":"string","default":""},"badge-dot":{"type":"boolean","default":false},"badge-cap":{"type":"number","integer":true,"min":1,"default":99},"badge-label":{"type":"string","default":""},"button-attributes":{"type":"object"},"pressed":{"type":"boolean","optional":true},"label-pressed":{"type":"string","default":""},"tooltip":{"type":"string","default":""},"cycle":{"type":"list","default":[],"of":{"value":"string","label":"string","icon":{"type":"icon","optional":true},"lang":{"type":"string","optional":true},"pressed":{"type":"boolean","optional":true}}},"theme-cycle":{"type":"string","optional":true},"value":{"type":"string","default":""}},"values":{},"events":{"change":{"carries":{"previous":"string","value":"string","item":{"type":"object","nullable":true}}}},"actions":{},"css-variables":{"--sf-icon-button-background-color":{"type":"color","state":"default"},"--sf-icon-button-color":{"type":"color","state":"default"},"--sf-icon-button-border-color":{"type":"color","state":"default"},"--sf-icon-button-border-width":{"type":"length","state":"default"},"--sf-icon-button-radius":{"type":"length","state":"default"},"--sf-icon-button-padding-inline":{"type":"length","state":"default"},"--sf-icon-button-padding-block":{"type":"length","state":"default"},"--sf-icon-button-pressed-background-color":{"type":"color","state":"pressed"},"--sf-icon-button-pressed-color":{"type":"color","state":"pressed"}}}');
 
 /***/ },
 
