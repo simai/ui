@@ -8,6 +8,16 @@
 
 ### Добавлено
 
+- Pair GB37 (group build 37, ui-source integration/gb37 over GB36 da14cfe92 (the pair ui-946b28292557); built with ui-builder 3a4debeb5).
+- core.runtime 1.106.0 (GB36 shipped 1.105.0; one number for the pair).
+- sf-cards 1.0.0 (new Smart element): site record cards - a list of .sf-card cards with a picture at one ratio (16:9 by default), the title holding the card's one link stretched over the card, the text, and the date beside a badge; grid or list, card size on the width ladder, loading / empty / failure states, records from the items attribute or a data source. The free area of the actions row opens the record.
+- sf-button 1.20.1: a button that says aria-disabled="true" (on the host, or a link that is off) does nothing when pressed: the click of a pointer, Enter or Space is stopped before the page's listeners and a submit button sends no form. Tab still reaches it.
+- core.runtime 1.106.0: a data-sf-source reader's failure is said in the page's language from its first frame; while the language pack is on its way the reader keeps its loading state (at most 2 s). New: wordsComing(node, components) in core/js/page-language.js.
+- sf-drawer 1.22.7: the edge observer answers in the next frame, so a floating panel's resize no longer causes "ResizeObserver loop completed with undelivered notifications"; the docked panel's and the dock host's observers still answer at once.
+- sf-segmented 1.8.9, sf-menu 1.18.1, sf-language 1.10.5: under dir="rtl" ArrowLeft and ArrowRight move the way they point (as core/js/roving.js and sf-tabs); Home/End keep the logical order; a vertical sf-segmented takes Up/Down only and leaves Left/Right to the page.
+- simai.document-port 1.1.0 (minor; 1.0.3 and earlier stay as released): a page is assembled from parts stored at different levels and the editor edits one part at a time where it is stored; a parent link never leaves the host.
+- simai.property-view-port 1.24.0 (additive): the attempt of a save - an optional client_key (32 hex) on record.create, record.save and group.save, kept at least 24 hours, so a save retried after a lost answer makes no second record.
+
 - Pair GB36 (group build 36, ui-source integration/gb36 over GB35 ed3ba142e (the pair ui-ed1ebcc48f9f); built with ui-builder 3a4debeb5).
 - core.runtime 1.105.0, sf-editor-overlay 1.12.15: a letter frame that runs no script (sandbox without allow-scripts, the WebKit mail preview) still takes clicks, keys and the wheel; the wheel scrolls such a frame when it scrolls inside itself, sideways for a right-to-left letter and to the end with scrollbars on both axes; hover and click find a frame the page has moved; the page's blocking wheel listener exists only while a scriptless frame is bound.
 - core.runtime 1.105.0: a Smart element's word that would be said in a fallback language waits for the page language's pack, so no English word shows on a Russian page before its pack is in; kept words follow the language redraw (sf-contents 1.9.1, smart-helpers 1.22.1).
