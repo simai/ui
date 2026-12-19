@@ -8,6 +8,12 @@
 
 ### Добавлено
 
+- Pair GB36 (group build 36, ui-source integration/gb36 over GB35 ed3ba142e (the pair ui-ed1ebcc48f9f); built with ui-builder 3a4debeb5).
+- core.runtime 1.105.0, sf-editor-overlay 1.12.15: a letter frame that runs no script (sandbox without allow-scripts, the WebKit mail preview) still takes clicks, keys and the wheel; the wheel scrolls such a frame when it scrolls inside itself, sideways for a right-to-left letter and to the end with scrollbars on both axes; hover and click find a frame the page has moved; the page's blocking wheel listener exists only while a scriptless frame is bound.
+- core.runtime 1.105.0: a Smart element's word that would be said in a fallback language waits for the page language's pack, so no English word shows on a Russian page before its pack is in; kept words follow the language redraw (sf-contents 1.9.1, smart-helpers 1.22.1).
+- component.slider 2.2.1: the carousel's thumbnails keep their names across binds (sf-slider takes it unchanged).
+- core.runtime 1.105.0, sf-tabs 1.7.5, component.tabs 1.6.2: a tab's or the «Ещё» trigger's resize alone is laid out in the next animation frame, once per frame, so the row no longer causes "ResizeObserver loop completed with undelivered notifications" (WebKit, ui-mail at 1440 with the Smart words wait); until that frame a tab the resize left past the row's room is hidden (sf-tabs-cut-pending), so no frame paints a tab cut. Settings, events, keys and the laid geometry unchanged.
+
 - Pair GB35 (group build 35, ui-source integration/gb35 over GB34 a8449c5d8 (the pair ui-56abd2750024); built with ui-builder 3a4debeb5).
 - core.runtime 1.98.0, in-place block actions (C468): a place declares its repeated parts and a type its run (type manifest schema 1.8.0: slot items, run, handles, placeholders); an editor inserts, moves, duplicates, renames, changes the kind of and removes parts beside them; a button without a label keeps its word and size on the editing canvas; content.step 1.4.0 takes an optional kind (done, current, default); the multiline@1 field kind (editor fields 1.7.0, form.textarea locked); composition edition 1.6.0, conformance kit 6.1.0.
 - core.runtime 1.98.0: set-error on sf-input 1.18.0 and sf-input-textarea 1.15.0 sets a custom error the form honours; sf-dropdown 1.26.0 openDropdown, closeDropdown and toggleDropdown answer an outcome instead of the element; sf-input-quantity 1.13.3, sf-input-image 1.10.9 words.
