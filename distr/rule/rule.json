@@ -986,6 +986,41 @@
     "type": "smart"
   },
   {
+    "name": "cl-cards",
+    "css": true,
+    "js": true,
+    "mode": "smart",
+    "relation": [
+      {
+        "name": "card"
+      },
+      {
+        "name": "figure"
+      },
+      {
+        "name": "cl-badge"
+      },
+      {
+        "name": "cl-button"
+      },
+      {
+        "name": "sr-only/default"
+      },
+      {
+        "lazy": true,
+        "name": "cl-skeleton"
+      },
+      {
+        "lazy": true,
+        "name": "cl-empty-state"
+      }
+    ],
+    "tags": [
+      "sf-cards"
+    ],
+    "type": "smart"
+  },
+  {
     "name": "cl-change",
     "css": true,
     "js": true,

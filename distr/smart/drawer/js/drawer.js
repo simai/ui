@@ -555,6 +555,14 @@ const drawerManager = {
     return list;
   },
 
+  // The dock observers (the docked panel's width, the host's) answer inside
+  // their callbacks, at once (1.22.7 keeps 1.22.6 here): the host's padding
+  // and the column state must follow a dragged panel and a host crossing its
+  // threshold in the same frame. Answered a frame late, a threshold crossing
+  // painted one frame with the old column and its padding (up to 320 px) and
+  // a dragged panel covered the page by up to 53 px (Приёмка return R1,
+  // 2026-12-16); no reproduction needed the delay to avoid a loop. Only the
+  // edge observer waits for the next frame (scheduleEdges).
   // Redraws only when some open docked drawer's answer changed: syncDock pads
   // the host, and the padding must not wake the host's observer into a loop.
   syncDockIfChanged() {
@@ -862,6 +870,8 @@ class SfDrawer extends DrawerElement {
     this._areaObserver = null;
     this._edgeObserver?.disconnect();
     this._edgeObserver = null;
+    if (this._edgeFrame) cancelAnimationFrame(this._edgeFrame);
+    this._edgeFrame = 0;
     globalThis.removeEventListener?.('resize', this.onWindowResize);
     this._dockObserver?.disconnect();
     this._dockObserver = null;
@@ -2129,14 +2139,35 @@ class SfDrawer extends DrawerElement {
     if (focused && document.activeElement !== focused) focused.focus?.({
       preventScroll: true
     });
+  } // A change of size seen by the edge observer is answered in the next frame
+  // (1.22.7): the answer moves the edge controls into the head or out of it,
+  // and pads the head to the opener's axis, which changes the boxes of the
+  // panel, its body and its edge -- the observed ones, delivered in this very
+  // frame -- and the browser reported a ResizeObserver loop (a floating panel
+  // whose width crossed the room its edge controls need, every time; ui-mail
+  // in WebKit, 1 load in 40). The first drawing still answers at once
+  // (observeScrollEdges, afterRender), as a window resize and a scroll do.
+
+
+  scheduleEdges() {
+    if (typeof requestAnimationFrame !== 'function') {
+      this.onPanelScroll();
+      this.placeCloseOnAxis();
+      return;
+    }
+
+    if (this._edgeFrame) return;
+    this._edgeFrame = requestAnimationFrame(() => {
+      this._edgeFrame = 0;
+      if (!this.isConnected) return;
+      this.onPanelScroll();
+      this.placeCloseOnAxis();
+    });
   }
 
   observeScrollEdges(root) {
     if (typeof ResizeObserver !== 'function') return;
-    if (!this._edgeObserver) this._edgeObserver = new ResizeObserver(() => {
-      this.onPanelScroll();
-      this.placeCloseOnAxis();
-    });
+    if (!this._edgeObserver) this._edgeObserver = new ResizeObserver(() => this.scheduleEdges());
 
     this._edgeObserver.disconnect();
 
@@ -2449,7 +2480,7 @@ module.exports = /*#__PURE__*/JSON.parse('{"$comment":"Dated aliases of sf-drawe
 /***/ "0dc7c163a2e8"
 (module) {
 
-module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.drawer","tag":"sf-drawer","version":"1.22.6","kind":"leaf","settings":{"placement":{"type":"enum","values":["left","right","inline-start","inline-end","bottom"],"default":"right"},"snap":{"type":"enum","values":["auto","half","full"],"default":"auto"},"overlay":{"type":"boolean","default":true},"modal":{"type":"boolean","default":true},"docked":{"type":"boolean","default":false},"size":{"type":"enum","values":["1/2","1","2","full"],"default":"1","x-scale":"width"},"close-on-esc":{"type":"boolean","default":true},"close-on-overlay":{"type":"boolean","default":true},"preserve-scroll-gap":{"type":"boolean","default":true},"show-close":{"type":"boolean","default":true},"controlled":{"type":"boolean","default":false},"close-placement":{"type":"enum","values":["inside","outside"],"default":"inside"},"heading":{"type":"string","default":""},"label":{"type":"string","default":""},"close-label":{"type":"string","default-from":"runtime.close-label"},"width":{"type":"string","default":""},"aside-width":{"type":"string","default":""},"stack-offset":{"type":"string","default":""},"dock-breakpoint":{"type":"string","default":""},"block-start":{"type":"string","default":""},"gutter":{"type":"string","default":""},"z-index":{"type":"string","default":""},"overlay-class":{"type":"string","default":""},"panel-class":{"type":"string","default":""},"panel-style":{"type":"string","default":""},"header-class":{"type":"string","default":""},"body-class":{"type":"string","default":""},"close-class":{"type":"string","default":""},"unsaved":{"type":"boolean","default":false},"dismissible":{"type":"boolean","default":true}},"values":{"open":{"type":"boolean","default":false}},"events":{"open":{"carries":{"drawer-id":"string"},"cancelable":true},"opened":{"carries":{"drawer-id":"string"}},"close":{"carries":{"drawer-id":"string","reason":{"type":"enum","values":["close","escape","outside","cancelled","api"]},"unsaved":"boolean"},"cancelable":true},"closed":{"carries":{"drawer-id":"string","reason":{"type":"enum","values":["close","escape","outside","cancelled","api"]}}},"snapped":{"carries":{"drawer-id":"string","snap":{"type":"enum","values":["auto","half","full"]}}}},"actions":{"open":{"emits":"open"},"close":{"with":{"reason":{"type":"enum","values":["close","escape","outside","cancelled","api"],"optional":true}},"emits":"close"},"toggle":{}},"layer":{"kind":"panel","locks-page":true,"traps-focus":true},"css-variables":{"--sf-drawer-background":{"type":"color","state":"default"},"--sf-drawer-color":{"type":"color","state":"default"},"--sf-drawer-overlay-background":{"type":"color","state":"overlay"},"--sf-drawer-gutter":{"type":"length","state":"default"},"--sf-drawer-block-start":{"type":"length","state":"default"},"--sf-drawer-dock-breakpoint":{"type":"length","state":"docked"},"--sf-drawer-z-index":{"type":"number","state":"default"}}}');
+module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.drawer","tag":"sf-drawer","version":"1.22.7","kind":"leaf","settings":{"placement":{"type":"enum","values":["left","right","inline-start","inline-end","bottom"],"default":"right"},"snap":{"type":"enum","values":["auto","half","full"],"default":"auto"},"overlay":{"type":"boolean","default":true},"modal":{"type":"boolean","default":true},"docked":{"type":"boolean","default":false},"size":{"type":"enum","values":["1/2","1","2","full"],"default":"1","x-scale":"width"},"close-on-esc":{"type":"boolean","default":true},"close-on-overlay":{"type":"boolean","default":true},"preserve-scroll-gap":{"type":"boolean","default":true},"show-close":{"type":"boolean","default":true},"controlled":{"type":"boolean","default":false},"close-placement":{"type":"enum","values":["inside","outside"],"default":"inside"},"heading":{"type":"string","default":""},"label":{"type":"string","default":""},"close-label":{"type":"string","default-from":"runtime.close-label"},"width":{"type":"string","default":""},"aside-width":{"type":"string","default":""},"stack-offset":{"type":"string","default":""},"dock-breakpoint":{"type":"string","default":""},"block-start":{"type":"string","default":""},"gutter":{"type":"string","default":""},"z-index":{"type":"string","default":""},"overlay-class":{"type":"string","default":""},"panel-class":{"type":"string","default":""},"panel-style":{"type":"string","default":""},"header-class":{"type":"string","default":""},"body-class":{"type":"string","default":""},"close-class":{"type":"string","default":""},"unsaved":{"type":"boolean","default":false},"dismissible":{"type":"boolean","default":true}},"values":{"open":{"type":"boolean","default":false}},"events":{"open":{"carries":{"drawer-id":"string"},"cancelable":true},"opened":{"carries":{"drawer-id":"string"}},"close":{"carries":{"drawer-id":"string","reason":{"type":"enum","values":["close","escape","outside","cancelled","api"]},"unsaved":"boolean"},"cancelable":true},"closed":{"carries":{"drawer-id":"string","reason":{"type":"enum","values":["close","escape","outside","cancelled","api"]}}},"snapped":{"carries":{"drawer-id":"string","snap":{"type":"enum","values":["auto","half","full"]}}}},"actions":{"open":{"emits":"open"},"close":{"with":{"reason":{"type":"enum","values":["close","escape","outside","cancelled","api"],"optional":true}},"emits":"close"},"toggle":{}},"layer":{"kind":"panel","locks-page":true,"traps-focus":true},"css-variables":{"--sf-drawer-background":{"type":"color","state":"default"},"--sf-drawer-color":{"type":"color","state":"default"},"--sf-drawer-overlay-background":{"type":"color","state":"overlay"},"--sf-drawer-gutter":{"type":"length","state":"default"},"--sf-drawer-block-start":{"type":"length","state":"default"},"--sf-drawer-dock-breakpoint":{"type":"length","state":"docked"},"--sf-drawer-z-index":{"type":"number","state":"default"}}}');
 
 /***/ },
 

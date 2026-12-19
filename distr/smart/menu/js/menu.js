@@ -3170,8 +3170,8 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var _component_json__WEBPACK_IMPORTED_MODULE_18__ = __webpack_require__("e0fa46ed075f");
 /* harmony import */ var _aliases_json__WEBPACK_IMPORTED_MODULE_19__ = __webpack_require__("97168578e30d");
 /* harmony import */ var _lang_index_mjs__WEBPACK_IMPORTED_MODULE_20__ = __webpack_require__("6524dc930b5f");
-var __webpack_async_dependencies__ = __webpack_handle_async_dependencies__([_core_js_smart_base__WEBPACK_IMPORTED_MODULE_0__, _core_js_element_manifest__WEBPACK_IMPORTED_MODULE_1__, _core_js_instance_path__WEBPACK_IMPORTED_MODULE_2__, _core_js_position_js__WEBPACK_IMPORTED_MODULE_3__, _core_js_open_surface_mark__WEBPACK_IMPORTED_MODULE_4__, _core_js_deprecations_js__WEBPACK_IMPORTED_MODULE_7__, _core_js_float_anchor_js__WEBPACK_IMPORTED_MODULE_8__, _core_js_layer_stack_js__WEBPACK_IMPORTED_MODULE_9__, _js_templates_default__WEBPACK_IMPORTED_MODULE_12__]);
-([_core_js_smart_base__WEBPACK_IMPORTED_MODULE_0__, _core_js_element_manifest__WEBPACK_IMPORTED_MODULE_1__, _core_js_instance_path__WEBPACK_IMPORTED_MODULE_2__, _core_js_position_js__WEBPACK_IMPORTED_MODULE_3__, _core_js_open_surface_mark__WEBPACK_IMPORTED_MODULE_4__, _core_js_deprecations_js__WEBPACK_IMPORTED_MODULE_7__, _core_js_float_anchor_js__WEBPACK_IMPORTED_MODULE_8__, _core_js_layer_stack_js__WEBPACK_IMPORTED_MODULE_9__, _js_templates_default__WEBPACK_IMPORTED_MODULE_12__] = __webpack_async_dependencies__.then ? (await __webpack_async_dependencies__)() : __webpack_async_dependencies__);
+var __webpack_async_dependencies__ = __webpack_handle_async_dependencies__([_core_js_smart_base__WEBPACK_IMPORTED_MODULE_0__, _core_js_element_manifest__WEBPACK_IMPORTED_MODULE_1__, _core_js_instance_path__WEBPACK_IMPORTED_MODULE_2__, _core_js_position_js__WEBPACK_IMPORTED_MODULE_3__, _core_js_open_surface_mark__WEBPACK_IMPORTED_MODULE_4__, _core_js_deprecations_js__WEBPACK_IMPORTED_MODULE_7__, _core_js_float_anchor_js__WEBPACK_IMPORTED_MODULE_8__, _core_js_layer_stack_js__WEBPACK_IMPORTED_MODULE_9__, _js_templates_default__WEBPACK_IMPORTED_MODULE_12__, _core_js_data_follow_mjs__WEBPACK_IMPORTED_MODULE_16__, _data_mjs__WEBPACK_IMPORTED_MODULE_17__]);
+([_core_js_smart_base__WEBPACK_IMPORTED_MODULE_0__, _core_js_element_manifest__WEBPACK_IMPORTED_MODULE_1__, _core_js_instance_path__WEBPACK_IMPORTED_MODULE_2__, _core_js_position_js__WEBPACK_IMPORTED_MODULE_3__, _core_js_open_surface_mark__WEBPACK_IMPORTED_MODULE_4__, _core_js_deprecations_js__WEBPACK_IMPORTED_MODULE_7__, _core_js_float_anchor_js__WEBPACK_IMPORTED_MODULE_8__, _core_js_layer_stack_js__WEBPACK_IMPORTED_MODULE_9__, _js_templates_default__WEBPACK_IMPORTED_MODULE_12__, _core_js_data_follow_mjs__WEBPACK_IMPORTED_MODULE_16__, _data_mjs__WEBPACK_IMPORTED_MODULE_17__] = __webpack_async_dependencies__.then ? (await __webpack_async_dependencies__)() : __webpack_async_dependencies__);
 /* harmony import */ var _core_js_smart_base__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(_core_js_smart_base__WEBPACK_IMPORTED_MODULE_0__);
 /* harmony import */ var _core_js_element_manifest__WEBPACK_IMPORTED_MODULE_1___default = /*#__PURE__*/__webpack_require__.n(_core_js_element_manifest__WEBPACK_IMPORTED_MODULE_1__);
 /* harmony import */ var _core_js_instance_path__WEBPACK_IMPORTED_MODULE_2___default = /*#__PURE__*/__webpack_require__.n(_core_js_instance_path__WEBPACK_IMPORTED_MODULE_2__);
@@ -4869,7 +4869,13 @@ class SfSmartMenu extends MenuElement {
     if (at < 0) return false;
 
     if (key === 'ArrowLeft' || key === 'ArrowRight') {
-      this.rowControl(items[(at + (key === 'ArrowRight' ? 1 : -1) + items.length) % items.length])?.focus();
+      // The arrows move the way they point (1.18.1; as core/js/roving.js and
+      // sf-segmented): under dir="rtl" the row's first item stands on the
+      // right, so ArrowLeft goes to the next item and ArrowRight to the
+      // previous one. Home and End keep the logical order.
+      const rtl = getComputedStyle(this.querySelector(':scope > nav') || this).direction === 'rtl';
+      const forward = rtl ? 'ArrowLeft' : 'ArrowRight';
+      this.rowControl(items[(at + (key === forward ? 1 : -1) + items.length) % items.length])?.focus();
       return true;
     }
 
@@ -6443,6 +6449,13 @@ module.exports = (globalThis.SF && globalThis.SF.runtimeModule ? globalThis.SF.r
 
 /***/ },
 
+/***/ "43090d1c8307"
+(module) {
+
+module.exports = (globalThis.SF && globalThis.SF.runtimeModule ? globalThis.SF.runtimeModule("page-language", 1) : new Promise((resolve, reject) => globalThis.addEventListener("sf-runtime-ready", () => globalThis.SF.runtimeModule("page-language", 1).then(resolve, reject), { once: true })));
+
+/***/ },
+
 /***/ "116963e5e31b"
 (module) {
 
@@ -6458,8 +6471,9 @@ module.exports = (globalThis.SF && globalThis.SF.runtimeModule ? globalThis.SF.r
 /***/ },
 
 /***/ "5a83de239957"
-(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+(__webpack_module__, __webpack_exports__, __webpack_require__) {
 
+__webpack_require__.a(__webpack_module__, async (__webpack_handle_async_dependencies__, __webpack_async_result__) => { try {
 __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   connectDeclared: () => (/* binding */ connectDeclared),
@@ -6468,11 +6482,16 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   followFor: () => (/* binding */ followFor),
 /* harmony export */   nestByParent: () => (/* binding */ nestByParent)
 /* harmony export */ });
+/* harmony import */ var _page_language_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("43090d1c8307");
+var __webpack_async_dependencies__ = __webpack_handle_async_dependencies__([_page_language_js__WEBPACK_IMPORTED_MODULE_0__]);
+var __webpack_async_dependencies_result__ = (__webpack_async_dependencies__.then ? (await __webpack_async_dependencies__)() : __webpack_async_dependencies__);
+_page_language_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_async_dependencies_result__[0];
 // The component side of page-fed lists (migration plan step D3, design
 // control/standards/backend-data/migration/d3/DESIGN.md): how sf-list,
 // sf-list-feed, sf-pagination, sf-tree, sf-menu and sf-gallery draw an sf.data
 // source named by data-sf-source. Imported by those components' bundles; it
-// imports nothing, so a page without data-sf-source loads no data chunk:
+// imports only page-language.js, which those bundles carry anyway, and no
+// part of SF.Data, so a page without data-sf-source loads no data chunk:
 // connectDeclared() asks for the chunk (through the element's connectData,
 // SF.Data) only when the attribute is there.
 //
@@ -6501,6 +6520,9 @@ __webpack_require__.r(__webpack_exports__);
 //     core-data did not load, no endpoint): the same failure state, an error
 //     with «Повторить», never the empty state; Retry connects again
 //     (failedBinding);
+//   - a failure is said in the page's language from its first frame: while
+//     that language's pack is on its way (core fetches it), the reader stays
+//     in its loading state and draws the failure once the words are here;
 //   - a request the component makes (Show more, an earlier page, a page
 //     change, a branch opened) drives the binding, unless a listener on the
 //     page cancelled the event; a continuation that is not applied tells the
@@ -6516,6 +6538,10 @@ __webpack_require__.r(__webpack_exports__);
 // (ctx.more() does nothing and reports no failure, the adapter draws no more
 // of its own), and its first read is the pager's page (the pager adapter's
 // lead(): its page-size, its current page by number over an offset source).
+
+// The one import: page-language.js is in every bundle that draws a reader
+// already (element-manifest.js reads its words), so nothing new is carried.
+
 
 /**
  * Connects the element to its data-sf-source once; null when it names none.
@@ -6621,6 +6647,7 @@ function followData(element, binding, {signal = null, items = null} = {}, adapte
   if (!binding?.failedConnect && (!kit || typeof kit.itemOf !== 'function')) throw new Error('data-unsupported');
   let shown = false;
   let stopped = false;
+  let waitingWords = false;
   // What a failed read with nothing shown is (SPEC §3.4): an unavailable
   // source offers to try again, a forbidden one says there is no access, any
   // other refusal is the host's sentence (its message) alone.
@@ -6650,7 +6677,27 @@ function followData(element, binding, {signal = null, items = null} = {}, adapte
     } else if (binding.status === 'stale') {
       adapter.stale?.(ctx, view());
     } else if ((binding.status === 'refused' || binding.status === 'unavailable') && !shown) {
-      adapter.empty?.(ctx, failure());
+      // Said in the page's language from its first frame: while that
+      // language's pack is on its way the reader keeps its loading state
+      // (at most WORDS_WAIT ms), and the failure is drawn once its words --
+      // the reader's and sf-empty-state's, which draws it -- are here.
+      if (waitingWords) return;
+      const coming = (0,_page_language_js__WEBPACK_IMPORTED_MODULE_0__.wordsComing)(element, [element.localName, 'sf-empty-state']);
+      if (!coming) {
+        adapter.empty?.(ctx, failure());
+        return;
+      }
+      waitingWords = true;
+      let timer = null;
+      const go = () => {
+        if (!waitingWords) return;
+        waitingWords = false;
+        globalThis.clearTimeout?.(timer);
+        if (stopped || shown || (binding.status !== 'refused' && binding.status !== 'unavailable')) return;
+        adapter.empty?.(ctx, failure());
+      };
+      timer = globalThis.setTimeout?.(go, WORDS_WAIT) ?? null;
+      coming.then(go, go);
     }
   };
   const off = binding.onChange((_binding, reason) => {
@@ -6746,6 +6793,10 @@ function followData(element, binding, {signal = null, items = null} = {}, adapte
   else Promise.resolve(firstRead()).catch(() => {});
   return controller;
 }
+
+// How long a failure waits for the words of the page's language (a pack on
+// its way, wordsComing): a pack that hangs does not keep the reader loading.
+const WORDS_WAIT = 2000;
 
 // A pager on the page that names this element (data-sf-for) and does not
 // follow it yet -- its element not defined or not connected: the first read
@@ -6849,12 +6900,15 @@ function nestByParent(items, of = (item) => ({...item})) {
   return roots.map((node) => build(node, seen));
 }
 
+__webpack_async_result__();
+} catch(e) { __webpack_async_result__(e); } });
 
 /***/ },
 
 /***/ "21b4758553cc"
-(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+(__webpack_module__, __webpack_exports__, __webpack_require__) {
 
+__webpack_require__.a(__webpack_module__, async (__webpack_handle_async_dependencies__, __webpack_async_result__) => { try {
 __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   menuData: () => (/* binding */ menuData),
@@ -6862,6 +6916,9 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   nestByParent: () => (/* reexport safe */ _core_js_data_follow_mjs__WEBPACK_IMPORTED_MODULE_0__.nestByParent)
 /* harmony export */ });
 /* harmony import */ var _core_js_data_follow_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("5a83de239957");
+var __webpack_async_dependencies__ = __webpack_handle_async_dependencies__([_core_js_data_follow_mjs__WEBPACK_IMPORTED_MODULE_0__]);
+var __webpack_async_dependencies_result__ = (__webpack_async_dependencies__.then ? (await __webpack_async_dependencies__)() : __webpack_async_dependencies__);
+_core_js_data_follow_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_async_dependencies_result__[0];
 // sf-menu over an sf.data source (migration plan step D3; core/js/data/
 // follow.mjs): a menu is small, so it is read whole (every page); a record's
 // `parent` nests it under that item. The link role is the item's href (the
@@ -6930,6 +6987,8 @@ const menuData = Object.freeze({
   },
 });
 
+__webpack_async_result__();
+} catch(e) { __webpack_async_result__(e); } });
 
 /***/ },
 
@@ -7404,7 +7463,7 @@ module.exports = /*#__PURE__*/JSON.parse('{"$comment":"Dated aliases of sf-menu 
 /***/ "e0fa46ed075f"
 (module) {
 
-module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.menu","tag":"sf-menu","version":"1.18.0","kind":"leaf","settings":{"items":{"type":"list","default":[],"of":{"id":"id","label":"string","href":{"type":"string","optional":true},"icon":{"type":"icon","optional":true},"badge":{"type":"string","optional":true},"count":{"type":"number","optional":true},"status":{"type":"enum","values":["success","warning","error","info","neutral"],"optional":true},"current":{"type":"boolean","optional":true},"disabled":{"type":"boolean","optional":true},"open":{"type":"boolean","optional":true},"children":{"type":"list","optional":true},"region":{"type":"string","optional":true},"target":{"type":"string","optional":true},"external":{"type":"boolean","optional":true},"group":{"type":"boolean","optional":true},"collapsible":{"type":"boolean","optional":true},"items":{"type":"list","optional":true}}},"loading":{"type":"boolean","default":false},"orientation":{"type":"enum","values":["vertical","horizontal"],"default":"vertical"},"appearance":{"type":"enum","values":["default","documentation-tree","rail","navigation","framed"],"default":"default"},"first-level":{"type":"enum","values":["expanded","overlay","rail"],"default":"expanded"},"panels":{"type":"enum","values":["one","two"],"default":"one"},"branches":{"type":"enum","values":["inline","flyout","drill"],"default":"inline"},"side":{"type":"enum","values":["start","end"],"default":"start"},"adapt":{"type":"enum","values":["auto","none"],"default":"auto"},"remember":{"type":"string","default":""},"current-from-location":{"type":"boolean","default":false},"collapse":{"type":"enum","values":["auto","always","narrow","none"],"default":"auto"},"overflow":{"type":"enum","values":["more","collapse","none"],"default":"collapse"},"more-label":{"type":"string","default-from":"runtime.more-label"},"keep-current":{"type":"boolean","default":true},"open-on":{"type":"enum","values":["click","hover"],"default":"hover"},"indicator":{"type":"enum","values":["line","fill"],"default":"line"},"label":{"type":"string","default":""},"toggle-label":{"type":"string","default-from":"runtime.toggle-label"},"sticky":{"type":"boolean","default":false},"bordered":{"type":"boolean","default":false},"search":{"type":"boolean","default":false},"search-placeholder":{"type":"string","default-from":"runtime.search-placeholder"}},"values":{"current":{"type":"string","default":""}},"events":{"navigate":{"carries":{"id":"id","href":"string","item":"object"},"cancelable":true},"toggle":{"carries":{"id":{"type":"id","nullable":true},"open":"boolean","source":{"type":"enum","values":["user","method","adapt"]},"item":{"type":"object","nullable":true},"layer":{"type":"enum","values":["overlay","drawer","flyout","panel","inline"],"optional":true}}},"retry":{"carries":{},"cancelable":true},"overflow":{"carries":{"hidden":{"type":"list","of":"id"},"fits":{"type":"boolean"}}},"search":{"carries":{"query":"string","count":"number"}},"layout":{"carries":{"firstLevel":{"type":"enum","values":["expanded","overlay","rail","drawer"]},"branches":{"type":"enum","values":["inline","flyout","drill","column","row"]},"panels":{"type":"enum","values":["one","two"]},"side":{"type":"enum","values":["start","end"]},"collapsed":"boolean","resolved":{"type":"list","of":"string"},"source":{"type":"enum","values":["user","adapt","method"]}}}},"actions":{"open":{"with":{"id":"id"}},"close":{"with":{"id":"id"}},"toggle":{"with":{"id":"id"}},"close-all":{},"toggle-collapsed":{},"load-failed":{"with":{"kind":{"type":"enum","values":["error","no-access","refused"]},"text":{"type":"string","nullable":true}}}},"presentation":{"skeleton":{"late":["items"]}},"css-variables":{"--sf-menu-background-color":{"type":"color","state":"default"},"--sf-menu-gap":{"type":"length","state":"default"},"--sf-menu-item-color":{"type":"color","state":"default"},"--sf-menu-item-background-color":{"type":"color","state":"default"},"--sf-menu-item-border-color":{"type":"color","state":"default"},"--sf-menu-item-radius":{"type":"length","state":"default"},"--sf-menu-submenu-background-color":{"type":"color","state":"open"},"--sf-menu-submenu-border-color":{"type":"color","state":"open"},"--sf-menu-submenu-radius":{"type":"length","state":"open"},"--sf-menu-sticky-top":{"type":"length","state":"default"}},"host-states":{"data-first-level":"string","data-branches":"string","data-side":"string","data-panels":"string","data-collapsed":"string","data-resolved":"string"}}');
+module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.menu","tag":"sf-menu","version":"1.18.1","kind":"leaf","settings":{"items":{"type":"list","default":[],"of":{"id":"id","label":"string","href":{"type":"string","optional":true},"icon":{"type":"icon","optional":true},"badge":{"type":"string","optional":true},"count":{"type":"number","optional":true},"status":{"type":"enum","values":["success","warning","error","info","neutral"],"optional":true},"current":{"type":"boolean","optional":true},"disabled":{"type":"boolean","optional":true},"open":{"type":"boolean","optional":true},"children":{"type":"list","optional":true},"region":{"type":"string","optional":true},"target":{"type":"string","optional":true},"external":{"type":"boolean","optional":true},"group":{"type":"boolean","optional":true},"collapsible":{"type":"boolean","optional":true},"items":{"type":"list","optional":true}}},"loading":{"type":"boolean","default":false},"orientation":{"type":"enum","values":["vertical","horizontal"],"default":"vertical"},"appearance":{"type":"enum","values":["default","documentation-tree","rail","navigation","framed"],"default":"default"},"first-level":{"type":"enum","values":["expanded","overlay","rail"],"default":"expanded"},"panels":{"type":"enum","values":["one","two"],"default":"one"},"branches":{"type":"enum","values":["inline","flyout","drill"],"default":"inline"},"side":{"type":"enum","values":["start","end"],"default":"start"},"adapt":{"type":"enum","values":["auto","none"],"default":"auto"},"remember":{"type":"string","default":""},"current-from-location":{"type":"boolean","default":false},"collapse":{"type":"enum","values":["auto","always","narrow","none"],"default":"auto"},"overflow":{"type":"enum","values":["more","collapse","none"],"default":"collapse"},"more-label":{"type":"string","default-from":"runtime.more-label"},"keep-current":{"type":"boolean","default":true},"open-on":{"type":"enum","values":["click","hover"],"default":"hover"},"indicator":{"type":"enum","values":["line","fill"],"default":"line"},"label":{"type":"string","default":""},"toggle-label":{"type":"string","default-from":"runtime.toggle-label"},"sticky":{"type":"boolean","default":false},"bordered":{"type":"boolean","default":false},"search":{"type":"boolean","default":false},"search-placeholder":{"type":"string","default-from":"runtime.search-placeholder"}},"values":{"current":{"type":"string","default":""}},"events":{"navigate":{"carries":{"id":"id","href":"string","item":"object"},"cancelable":true},"toggle":{"carries":{"id":{"type":"id","nullable":true},"open":"boolean","source":{"type":"enum","values":["user","method","adapt"]},"item":{"type":"object","nullable":true},"layer":{"type":"enum","values":["overlay","drawer","flyout","panel","inline"],"optional":true}}},"retry":{"carries":{},"cancelable":true},"overflow":{"carries":{"hidden":{"type":"list","of":"id"},"fits":{"type":"boolean"}}},"search":{"carries":{"query":"string","count":"number"}},"layout":{"carries":{"firstLevel":{"type":"enum","values":["expanded","overlay","rail","drawer"]},"branches":{"type":"enum","values":["inline","flyout","drill","column","row"]},"panels":{"type":"enum","values":["one","two"]},"side":{"type":"enum","values":["start","end"]},"collapsed":"boolean","resolved":{"type":"list","of":"string"},"source":{"type":"enum","values":["user","adapt","method"]}}}},"actions":{"open":{"with":{"id":"id"}},"close":{"with":{"id":"id"}},"toggle":{"with":{"id":"id"}},"close-all":{},"toggle-collapsed":{},"load-failed":{"with":{"kind":{"type":"enum","values":["error","no-access","refused"]},"text":{"type":"string","nullable":true}}}},"presentation":{"skeleton":{"late":["items"]}},"css-variables":{"--sf-menu-background-color":{"type":"color","state":"default"},"--sf-menu-gap":{"type":"length","state":"default"},"--sf-menu-item-color":{"type":"color","state":"default"},"--sf-menu-item-background-color":{"type":"color","state":"default"},"--sf-menu-item-border-color":{"type":"color","state":"default"},"--sf-menu-item-radius":{"type":"length","state":"default"},"--sf-menu-submenu-background-color":{"type":"color","state":"open"},"--sf-menu-submenu-border-color":{"type":"color","state":"open"},"--sf-menu-submenu-radius":{"type":"length","state":"open"},"--sf-menu-sticky-top":{"type":"length","state":"default"}},"host-states":{"data-first-level":"string","data-branches":"string","data-side":"string","data-panels":"string","data-collapsed":"string","data-resolved":"string"}}');
 
 /***/ },
 

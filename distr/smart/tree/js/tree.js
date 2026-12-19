@@ -1679,8 +1679,8 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var _component_json__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__("fb5cbd0ee7de");
 /* harmony import */ var _aliases_json__WEBPACK_IMPORTED_MODULE_12__ = __webpack_require__("d31d60a77b96");
 /* harmony import */ var _lang_index_mjs__WEBPACK_IMPORTED_MODULE_13__ = __webpack_require__("9bfaaf7443b9");
-var __webpack_async_dependencies__ = __webpack_handle_async_dependencies__([_core_js_smart_base__WEBPACK_IMPORTED_MODULE_0__, _core_js_element_manifest__WEBPACK_IMPORTED_MODULE_1__, _core_js_instance_path_js__WEBPACK_IMPORTED_MODULE_3__, _js_templates_default__WEBPACK_IMPORTED_MODULE_8__]);
-([_core_js_smart_base__WEBPACK_IMPORTED_MODULE_0__, _core_js_element_manifest__WEBPACK_IMPORTED_MODULE_1__, _core_js_instance_path_js__WEBPACK_IMPORTED_MODULE_3__, _js_templates_default__WEBPACK_IMPORTED_MODULE_8__] = __webpack_async_dependencies__.then ? (await __webpack_async_dependencies__)() : __webpack_async_dependencies__);
+var __webpack_async_dependencies__ = __webpack_handle_async_dependencies__([_core_js_smart_base__WEBPACK_IMPORTED_MODULE_0__, _core_js_element_manifest__WEBPACK_IMPORTED_MODULE_1__, _core_js_instance_path_js__WEBPACK_IMPORTED_MODULE_3__, _js_templates_default__WEBPACK_IMPORTED_MODULE_8__, _core_js_data_follow_mjs__WEBPACK_IMPORTED_MODULE_9__, _data_mjs__WEBPACK_IMPORTED_MODULE_10__]);
+([_core_js_smart_base__WEBPACK_IMPORTED_MODULE_0__, _core_js_element_manifest__WEBPACK_IMPORTED_MODULE_1__, _core_js_instance_path_js__WEBPACK_IMPORTED_MODULE_3__, _js_templates_default__WEBPACK_IMPORTED_MODULE_8__, _core_js_data_follow_mjs__WEBPACK_IMPORTED_MODULE_9__, _data_mjs__WEBPACK_IMPORTED_MODULE_10__] = __webpack_async_dependencies__.then ? (await __webpack_async_dependencies__)() : __webpack_async_dependencies__);
 /* harmony import */ var _core_js_smart_base__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(_core_js_smart_base__WEBPACK_IMPORTED_MODULE_0__);
 /* harmony import */ var _core_js_element_manifest__WEBPACK_IMPORTED_MODULE_1___default = /*#__PURE__*/__webpack_require__.n(_core_js_element_manifest__WEBPACK_IMPORTED_MODULE_1__);
 /* harmony import */ var _core_js_instance_path_js__WEBPACK_IMPORTED_MODULE_3___default = /*#__PURE__*/__webpack_require__.n(_core_js_instance_path_js__WEBPACK_IMPORTED_MODULE_3__);
@@ -3263,6 +3263,13 @@ module.exports = (globalThis.SF && globalThis.SF.runtimeModule ? globalThis.SF.r
 
 /***/ },
 
+/***/ "43090d1c8307"
+(module) {
+
+module.exports = (globalThis.SF && globalThis.SF.runtimeModule ? globalThis.SF.runtimeModule("page-language", 1) : new Promise((resolve, reject) => globalThis.addEventListener("sf-runtime-ready", () => globalThis.SF.runtimeModule("page-language", 1).then(resolve, reject), { once: true })));
+
+/***/ },
+
 /***/ "deb1a4d61565"
 (module) {
 
@@ -3271,8 +3278,9 @@ module.exports = (globalThis.SF && globalThis.SF.runtimeModule ? globalThis.SF.r
 /***/ },
 
 /***/ "5a83de239957"
-(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+(__webpack_module__, __webpack_exports__, __webpack_require__) {
 
+__webpack_require__.a(__webpack_module__, async (__webpack_handle_async_dependencies__, __webpack_async_result__) => { try {
 __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   connectDeclared: () => (/* binding */ connectDeclared),
@@ -3281,11 +3289,16 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   followFor: () => (/* binding */ followFor),
 /* harmony export */   nestByParent: () => (/* binding */ nestByParent)
 /* harmony export */ });
+/* harmony import */ var _page_language_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("43090d1c8307");
+var __webpack_async_dependencies__ = __webpack_handle_async_dependencies__([_page_language_js__WEBPACK_IMPORTED_MODULE_0__]);
+var __webpack_async_dependencies_result__ = (__webpack_async_dependencies__.then ? (await __webpack_async_dependencies__)() : __webpack_async_dependencies__);
+_page_language_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_async_dependencies_result__[0];
 // The component side of page-fed lists (migration plan step D3, design
 // control/standards/backend-data/migration/d3/DESIGN.md): how sf-list,
 // sf-list-feed, sf-pagination, sf-tree, sf-menu and sf-gallery draw an sf.data
 // source named by data-sf-source. Imported by those components' bundles; it
-// imports nothing, so a page without data-sf-source loads no data chunk:
+// imports only page-language.js, which those bundles carry anyway, and no
+// part of SF.Data, so a page without data-sf-source loads no data chunk:
 // connectDeclared() asks for the chunk (through the element's connectData,
 // SF.Data) only when the attribute is there.
 //
@@ -3314,6 +3327,9 @@ __webpack_require__.r(__webpack_exports__);
 //     core-data did not load, no endpoint): the same failure state, an error
 //     with «Повторить», never the empty state; Retry connects again
 //     (failedBinding);
+//   - a failure is said in the page's language from its first frame: while
+//     that language's pack is on its way (core fetches it), the reader stays
+//     in its loading state and draws the failure once the words are here;
 //   - a request the component makes (Show more, an earlier page, a page
 //     change, a branch opened) drives the binding, unless a listener on the
 //     page cancelled the event; a continuation that is not applied tells the
@@ -3329,6 +3345,10 @@ __webpack_require__.r(__webpack_exports__);
 // (ctx.more() does nothing and reports no failure, the adapter draws no more
 // of its own), and its first read is the pager's page (the pager adapter's
 // lead(): its page-size, its current page by number over an offset source).
+
+// The one import: page-language.js is in every bundle that draws a reader
+// already (element-manifest.js reads its words), so nothing new is carried.
+
 
 /**
  * Connects the element to its data-sf-source once; null when it names none.
@@ -3434,6 +3454,7 @@ function followData(element, binding, {signal = null, items = null} = {}, adapte
   if (!binding?.failedConnect && (!kit || typeof kit.itemOf !== 'function')) throw new Error('data-unsupported');
   let shown = false;
   let stopped = false;
+  let waitingWords = false;
   // What a failed read with nothing shown is (SPEC §3.4): an unavailable
   // source offers to try again, a forbidden one says there is no access, any
   // other refusal is the host's sentence (its message) alone.
@@ -3463,7 +3484,27 @@ function followData(element, binding, {signal = null, items = null} = {}, adapte
     } else if (binding.status === 'stale') {
       adapter.stale?.(ctx, view());
     } else if ((binding.status === 'refused' || binding.status === 'unavailable') && !shown) {
-      adapter.empty?.(ctx, failure());
+      // Said in the page's language from its first frame: while that
+      // language's pack is on its way the reader keeps its loading state
+      // (at most WORDS_WAIT ms), and the failure is drawn once its words --
+      // the reader's and sf-empty-state's, which draws it -- are here.
+      if (waitingWords) return;
+      const coming = (0,_page_language_js__WEBPACK_IMPORTED_MODULE_0__.wordsComing)(element, [element.localName, 'sf-empty-state']);
+      if (!coming) {
+        adapter.empty?.(ctx, failure());
+        return;
+      }
+      waitingWords = true;
+      let timer = null;
+      const go = () => {
+        if (!waitingWords) return;
+        waitingWords = false;
+        globalThis.clearTimeout?.(timer);
+        if (stopped || shown || (binding.status !== 'refused' && binding.status !== 'unavailable')) return;
+        adapter.empty?.(ctx, failure());
+      };
+      timer = globalThis.setTimeout?.(go, WORDS_WAIT) ?? null;
+      coming.then(go, go);
     }
   };
   const off = binding.onChange((_binding, reason) => {
@@ -3559,6 +3600,10 @@ function followData(element, binding, {signal = null, items = null} = {}, adapte
   else Promise.resolve(firstRead()).catch(() => {});
   return controller;
 }
+
+// How long a failure waits for the words of the page's language (a pack on
+// its way, wordsComing): a pack that hangs does not keep the reader loading.
+const WORDS_WAIT = 2000;
 
 // A pager on the page that names this element (data-sf-for) and does not
 // follow it yet -- its element not defined or not connected: the first read
@@ -3662,12 +3707,15 @@ function nestByParent(items, of = (item) => ({...item})) {
   return roots.map((node) => build(node, seen));
 }
 
+__webpack_async_result__();
+} catch(e) { __webpack_async_result__(e); } });
 
 /***/ },
 
 /***/ "259dc1e4a4a1"
-(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+(__webpack_module__, __webpack_exports__, __webpack_require__) {
 
+__webpack_require__.a(__webpack_module__, async (__webpack_handle_async_dependencies__, __webpack_async_result__) => { try {
 __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   loadLevel: () => (/* binding */ loadLevel),
@@ -3676,6 +3724,9 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   treeItemsOf: () => (/* binding */ treeItemsOf)
 /* harmony export */ });
 /* harmony import */ var _core_js_data_follow_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("5a83de239957");
+var __webpack_async_dependencies__ = __webpack_handle_async_dependencies__([_core_js_data_follow_mjs__WEBPACK_IMPORTED_MODULE_0__]);
+var __webpack_async_dependencies_result__ = (__webpack_async_dependencies__.then ? (await __webpack_async_dependencies__)() : __webpack_async_dependencies__);
+_core_js_data_follow_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_async_dependencies_result__[0];
 // sf-tree over an sf.data source (migration plan step D3; core/js/data/
 // follow.mjs; SPEC §9 tree): the roots are read with query.parent null; a
 // node whose record says has_children is a lazy branch, and opening it reads
@@ -3830,6 +3881,8 @@ const treeData = Object.freeze({
 
 
 
+__webpack_async_result__();
+} catch(e) { __webpack_async_result__(e); } });
 
 /***/ },
 
