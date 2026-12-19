@@ -8023,7 +8023,6 @@ SFLoaderPlugin.prototype.preloadScript = function (pluginURL) {
 
 
 const LANGUAGE_WAIT_MS = 800;
-const languageHoldSince = new WeakMap();
 
 function languageWaitLimit() {
   const configured = Number(globalThis.SF_BOOT_CONFIG?.languageWait);
@@ -8047,8 +8046,12 @@ function languageHold() {
   const waits = [...new Set([wanted, pack(wanted), base, pack(base)])].filter(Boolean).map(code => pending.get(code)).filter(Boolean);
   if (!waits.length) return null;
 
-  const now = () => globalThis.performance?.now?.() ?? Date.now();
+  const now = () => globalThis.performance?.now?.() ?? Date.now(); // The start of each fetch's wait is the store's, shared with the words a
+  // component waits for (core/js/page-language.js wordsOnTheirWay): a
+  // component the Loader held to the limit does not wait a second time.
 
+
+  const languageHoldSince = store.waitSince ??= new WeakMap();
   const holds = waits.map(words => {
     if (!languageHoldSince.has(words)) languageHoldSince.set(words, now());
     const left = limit - (now() - languageHoldSince.get(words));

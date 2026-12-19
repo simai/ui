@@ -1652,12 +1652,16 @@ function charCount(length, limit, {
 }
 /**
  * What the polite line says now: the count's words when its level changed
- * since `lastLevel`, else `lastSaid` as it was. Returns {level, said}; the
- * component keeps both for the next call.
+ * since `lastLevel`, else `lastSaid` as it was. A level kept with nothing
+ * said -- the words were not here yet: a Smart word says nothing while the
+ * page language's words are on their way (core/js/page-language.js) -- is
+ * said at the next call (ui-control evidence
+ * 2026-12-14-sf-data-loading-words-accept, B2: the line stayed empty).
+ * Returns {level, said}; the component keeps both for the next call.
  */
 
 function countAnnouncement(state, lastLevel, lastSaid, words) {
-  if (state.level === (lastLevel || '')) return {
+  if (state.level === (lastLevel || '') && (lastSaid || !state.level)) return {
     level: state.level,
     said: lastSaid || ''
   };

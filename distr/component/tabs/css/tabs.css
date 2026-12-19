@@ -779,6 +779,10 @@
   [data-sf-style-pending] > .sf-tabs--overflow-more:not(.sf-tabs--vertical) > .sf-tabs-top-container > .sf-tabs-top > * {
     visibility: hidden;
   }
+  .sf-tabs-top > .sf-tabs-cut-pending,
+  .sf-tabs-top > .sf-tabs-cut-pending > * {
+    visibility: hidden;
+  }
   .sf-tabs-top > .sf-tabs-overflowed,
   .sf-tabs-top > .sf-tabs-overflowed > *,
   .sf-tabs-top > [data-sf-tabs-out] {
