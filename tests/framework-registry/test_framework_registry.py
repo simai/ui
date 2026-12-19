@@ -116,9 +116,9 @@ class FrameworkContractRegistryTest(unittest.TestCase):
                 # 81 with sf-input-choice, sf-list-description and sf-list-timeline;
                 # 83 with sf-time and sf-change; 86 with sf-display-settings,
                 # sf-form and sf-tag-group; 87 with sf-bulk-actions.
-                "smart-component": 87,
+                "smart-component": 88,
                 "recipe": 1,
-                "total": 384,
+                "total": 385,
             },
         )
         # The id names the runtimes it was built from; that is the claim, not
