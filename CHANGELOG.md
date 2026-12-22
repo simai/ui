@@ -8,6 +8,11 @@
 
 ### Добавлено
 
+- Pair GB38 (group build 38, ui-source integration/gb38 over GB37 9818bf55d (the pair ui-c7171b8d176b); built with ui-builder 3a4debeb5).
+- simai.dataview-port 1.18.0 (additive; 1.17.0 and earlier stay as released): the list head's saved filters (filter.save, filter.update, filter.rename, filter.delete, the default filter, a shared filter the host may refuse) and the view document (data.view_config), announced by the capability saved-filters. A host without the capability is offered no saved filters.
+- Transition (journal behaviour-dataview-saved-filters-list-as-capability, compat, remove_after 2027-02-01): until 2027-02-01 a host that sends data.saved_filters (an empty list too) without announcing saved-filters is read as announcing it; after that only the capability counts.
+- core.runtime unchanged at 1.106.0; no component, sheet or runtime file changed.
+
 - Pair GB37 (group build 37, ui-source integration/gb37 over GB36 da14cfe92 (the pair ui-946b28292557); built with ui-builder 3a4debeb5).
 - core.runtime 1.106.0 (GB36 shipped 1.105.0; one number for the pair).
 - sf-cards 1.0.0 (new Smart element): site record cards - a list of .sf-card cards with a picture at one ratio (16:9 by default), the title holding the card's one link stretched over the card, the text, and the date beside a badge; grid or list, card size on the width ladder, loading / empty / failure states, records from the items attribute or a data source. The free area of the actions row opens the record.

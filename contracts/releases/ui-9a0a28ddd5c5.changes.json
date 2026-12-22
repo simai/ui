@@ -1,0 +1,25 @@
+{
+  "schema": "simai.framework.unit-change-report",
+  "schema_version": 1,
+  "source": "simai/ui-source",
+  "from": {
+    "revision": "9818bf55dab26f029712c9216cc546b89efa7793",
+    "release": "ui-c7171b8d176b"
+  },
+  "to": {
+    "revision": "995bf089c5ead706d0935f9d2ff10d5cb6e49d90",
+    "release": "ui-9a0a28ddd5c5"
+  },
+  "added": [],
+  "removed": [],
+  "changed": [
+    {
+      "id": "port.simai.dataview-port",
+      "from_version": "1.17.0",
+      "to_version": "1.18.0",
+      "step": "minor"
+    }
+  ],
+  "dependencies_changed": [],
+  "violations": []
+}
