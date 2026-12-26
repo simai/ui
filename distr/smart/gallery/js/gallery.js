@@ -1248,13 +1248,18 @@ const CLOSE_SWIPE = 96; // Two taps this close in time and place are a double ta
 const DOUBLE_TAP_MS = 300;
 const DOUBLE_TAP_SLOP = 24; // The zoom of a picture already shown at its own pixels or larger.
 
-const MIN_ZOOM_STEP = 2;
+const MIN_ZOOM_STEP = 2; // A page that opens the viewer without an sf-gallery on it (sf-file-preview,
+// SF.Gallery.view) asks for the gallery's words here for the first time, so
+// they come after the viewer is drawn: `wait` says nothing meanwhile instead
+// of English, for as long as a Smart element waits (C282), and the viewer
+// draws again when they are here (_sayAgain).
 
 function word(key, node, vars) {
   return (0,_core_js_page_language_js__WEBPACK_IMPORTED_MODULE_1__.pageWord)(_lang_index_mjs__WEBPACK_IMPORTED_MODULE_2__["default"], key, node || globalThis.document?.documentElement, {
     component: 'sf-gallery',
     source: 'ru',
-    vars
+    vars,
+    wait: true
   });
 }
 
@@ -1301,13 +1306,19 @@ class Viewer {
     };
     this.pointers = new Map();
     this.gesture = null;
-    this.lastTap = null;
+    this.lastTap = null; // Where the viewer was opened from: whose language it speaks.
+
+    this.wordsNode = null;
+    this._sayAgain = this._sayAgain.bind(this);
     this._onKeyDown = this._onKeyDown.bind(this);
     this._onClose = this._onClose.bind(this);
     this._onCancel = this._onCancel.bind(this);
     this._onPointerDown = this._onPointerDown.bind(this);
     this._onPointerMove = this._onPointerMove.bind(this);
-    this._onPointerUp = this._onPointerUp.bind(this);
+    this._onPointerUp = this._onPointerUp.bind(this); // One viewer for the page's life, so nothing to end: words that came from
+    // a language file, or SF.language.use().
+
+    _core_js_page_language_js__WEBPACK_IMPORTED_MODULE_1__.language.onChange(this._sayAgain);
   }
 
   get open() {
@@ -1331,6 +1342,8 @@ class Viewer {
     dialog.addEventListener('close', this._onClose);
     dialog.addEventListener('cancel', this._onCancel);
     document.body.append(dialog);
+    this._unfollowLanguage?.();
+    this._unfollowLanguage = (0,_core_js_page_language_js__WEBPACK_IMPORTED_MODULE_1__.followLanguage)(dialog, this._sayAgain);
     this.dialog = dialog;
     return dialog;
   }
@@ -1357,7 +1370,8 @@ class Viewer {
 
     this._resetZoom();
 
-    dialog.setAttribute('aria-label', options.label || word('viewer-label', this.returnTo));
+    const from = typeof this.returnTo === 'function' ? this.returnTo(this.current) : this.returnTo;
+    this.wordsNode = from instanceof Node ? from : null;
 
     this._draw();
 
@@ -1764,7 +1778,12 @@ class Viewer {
       this.close();
     }
   } // ── drawing ──
+  // The words again, in the picture, the zoom and the focus as they are.
 
+
+  _sayAgain() {
+    if (this.open) this._draw();
+  }
 
   _preload() {
     [this.index - 1, this.index + 1].forEach(at => {
@@ -1783,21 +1802,21 @@ class Viewer {
       n: this.current,
       total: this.items.length
     };
-    return this.options.counter === 'words' ? word('viewer-count-words', this.returnTo, vars) : word('viewer-count', this.returnTo, vars);
+    return word(this.options.counter === 'words' ? 'viewer-count-words' : 'viewer-count', this.wordsNode, vars);
   }
 
   _drawBar() {
     const bar = this.dialog?.querySelector('.sf-gallery-viewer-bar');
     if (!bar) return;
     const item = this.items[this.index] || {};
-    const node = this.returnTo instanceof Node ? this.returnTo : undefined;
+    const node = this.wordsNode;
     const zoomed = this.zoom.scale > 1;
     const named = Boolean(item.name);
     const downloadName = typeof item.download === 'string' ? item.download : '';
     (0,lit__WEBPACK_IMPORTED_MODULE_0__.render)((0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`
       <div class="sf-gallery-viewer-title">
         ${named ? (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<span class="sf-gallery-viewer-name">${item.name}</span>` : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
-        <span class="sf-gallery-viewer-count" aria-live="polite">${item.meta ? `${item.meta} · ` : ''}${this._counter()}</span>
+        <span class="sf-gallery-viewer-count" aria-live="polite">${[item.meta, this._counter()].filter(Boolean).join(' · ')}</span>
       </div>
       <div class="sf-gallery-viewer-actions">
         ${this._canZoom() ? (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<sf-button-icon class="sf-gallery-viewer-control" data-sf-gallery-viewer-zoom appearance="ghost" scheme="on-surface"
@@ -1824,7 +1843,7 @@ class Viewer {
     }
 
     if (item.kind === 'pdf') {
-      return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<iframe class="sf-gallery-viewer-frame" src=${item.src} title=${item.name || item.alt || word('viewer-document', this.returnTo)}></iframe>`;
+      return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<iframe class="sf-gallery-viewer-frame" src=${item.src} title=${item.name || item.alt || word('viewer-document', this.wordsNode)}></iframe>`;
     }
 
     return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<img src=${item.src} alt=${item.alt ?? ''} width=${item.width || lit__WEBPACK_IMPORTED_MODULE_0__.nothing} height=${item.height || lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
@@ -1835,12 +1854,13 @@ class Viewer {
     const dialog = this.dialog;
     if (!dialog) return;
     const item = this.items[this.index];
-    const node = this.returnTo instanceof Node ? this.returnTo : undefined;
+    const node = this.wordsNode;
     const labels = this.options.labels || {};
     const many = this.items.length > 1;
     const loop = Boolean(this.options.loop);
     const first = !loop && this.index === 0;
     const last = !loop && this.index === this.items.length - 1;
+    dialog.setAttribute('aria-label', this.options.label || word('viewer-label', node));
     (0,lit__WEBPACK_IMPORTED_MODULE_0__.render)((0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`
       <div class="sf-gallery-viewer-bar"></div>
       <div class="sf-gallery-viewer-stage"
@@ -2484,7 +2504,7 @@ module.exports = /*#__PURE__*/JSON.parse('{"$comment":"Dated aliases of sf-galle
 /***/ "a2bebed909d0"
 (module) {
 
-module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.gallery","tag":"sf-gallery","version":"1.6.0","kind":"leaf","settings":{"layout":{"type":"enum","values":["grid","thumbnails","masonry"],"default":"grid"},"loading":{"type":"boolean","default":false},"tile-size":{"type":"enum","values":["s","m","l"],"default":"m"},"ratio":{"type":"enum","values":["1/1","4/3","16/9","auto"],"default":"1/1"},"caption":{"type":"enum","values":["viewer","under"],"default":"viewer"},"selection":{"type":"enum","values":["none","many"],"default":"none"},"heading":{"type":"string","default-from":"runtime.heading"},"inline":{"type":"boolean","default":true},"lightbox":{"type":"boolean","default":true},"loop":{"type":"boolean","default":false},"modal-id":{"type":"id","default":""},"text":{"type":"string","default":""},"arrows":{"type":"boolean","default":true},"dots":{"type":"boolean","default":true},"thumbs":{"type":"boolean","default":true},"space-between":{"type":"number","default":null},"speed":{"type":"number","default":450},"button-type":{"type":"string","default":"secondary"},"button-size":{"type":"string","default":"1"},"dots-type":{"type":"string","default":"primary-container"},"dots-size":{"type":"string","default":"2"},"thumbs-class":{"type":"string","default":""},"thumb-class":{"type":"string","default":""},"slide-class":{"type":"string","default":""},"inline-class":{"type":"string","default":""},"lightbox-class":{"type":"string","default":""},"overlay":{"type":"boolean","default":true},"show-header":{"type":"boolean","default":true},"show-close":{"type":"boolean","default":true},"close-on-esc":{"type":"boolean","default":true},"close-on-overlay":{"type":"boolean","default":true},"preserve-scroll-gap":{"type":"boolean","default":true},"position":{"type":"enum","values":["center","left","right","top","bottom"],"default":"center"},"fullscreen":{"type":"boolean","default":false},"width":{"type":"string","default":""},"height":{"type":"string","default":""},"backdrop-blur":{"type":"boolean","default":false},"blur-type":{"type":"enum","values":["none","small","medium","large"],"default":"medium"},"overlay-class":{"type":"string","default":""},"close-class":{"type":"string","default":""},"surface-class":{"type":"string","default":""},"surface-padding":{"type":"string","default":""},"panel-class":{"type":"string","default":""},"header-class":{"type":"string","default":""},"body-class":{"type":"string","default":""},"content-class":{"type":"string","default":""},"footer-class":{"type":"string","default":""}},"values":{"open":{"type":"boolean","default":false,"reflect":true},"current":{"type":"number","default":1,"integer":true,"min":1},"selected":{"type":"list","default":[],"of":"number"}},"events":{"change":{"carries":{"previous":"number","current":"number","total":"number","from":{"type":"enum","values":["api","inline","lightbox"]}}},"opened":{"carries":{"current":"number","total":"number"}},"closed":{"carries":{"current":"number","total":"number"}},"select":{"carries":{"selected":{"type":"list","of":"number"},"count":"number","total":"number"}},"retry":{"carries":{},"cancelable":true}},"actions":{"open":{"with":{"index":{"type":"number","optional":true}}},"close":{},"toggle":{"with":{"index":{"type":"number","optional":true}}},"go-to":{"with":{"index":"number"}},"next":{},"prev":{},"clear-selection":{},"load-failed":{"with":{"kind":{"type":"enum","values":["error","no-access","refused"]},"text":{"type":"string","nullable":true}}}},"css-variables":{"--sf-gallery-min-inline-size":{"type":"length","state":"default"},"--sf-gallery-object-fit":{"type":"keyword","state":"default"},"--sf-gallery-media-max-height":{"type":"length","state":"default"},"--sf-gallery-slide-min-height":{"type":"length","state":"default"},"--sf-gallery-caption-color":{"type":"color","state":"default"}}}');
+module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.gallery","tag":"sf-gallery","version":"1.6.1","kind":"leaf","settings":{"layout":{"type":"enum","values":["grid","thumbnails","masonry"],"default":"grid"},"loading":{"type":"boolean","default":false},"tile-size":{"type":"enum","values":["s","m","l"],"default":"m"},"ratio":{"type":"enum","values":["1/1","4/3","16/9","auto"],"default":"1/1"},"caption":{"type":"enum","values":["viewer","under"],"default":"viewer"},"selection":{"type":"enum","values":["none","many"],"default":"none"},"heading":{"type":"string","default-from":"runtime.heading"},"inline":{"type":"boolean","default":true},"lightbox":{"type":"boolean","default":true},"loop":{"type":"boolean","default":false},"modal-id":{"type":"id","default":""},"text":{"type":"string","default":""},"arrows":{"type":"boolean","default":true},"dots":{"type":"boolean","default":true},"thumbs":{"type":"boolean","default":true},"space-between":{"type":"number","default":null},"speed":{"type":"number","default":450},"button-type":{"type":"string","default":"secondary"},"button-size":{"type":"string","default":"1"},"dots-type":{"type":"string","default":"primary-container"},"dots-size":{"type":"string","default":"2"},"thumbs-class":{"type":"string","default":""},"thumb-class":{"type":"string","default":""},"slide-class":{"type":"string","default":""},"inline-class":{"type":"string","default":""},"lightbox-class":{"type":"string","default":""},"overlay":{"type":"boolean","default":true},"show-header":{"type":"boolean","default":true},"show-close":{"type":"boolean","default":true},"close-on-esc":{"type":"boolean","default":true},"close-on-overlay":{"type":"boolean","default":true},"preserve-scroll-gap":{"type":"boolean","default":true},"position":{"type":"enum","values":["center","left","right","top","bottom"],"default":"center"},"fullscreen":{"type":"boolean","default":false},"width":{"type":"string","default":""},"height":{"type":"string","default":""},"backdrop-blur":{"type":"boolean","default":false},"blur-type":{"type":"enum","values":["none","small","medium","large"],"default":"medium"},"overlay-class":{"type":"string","default":""},"close-class":{"type":"string","default":""},"surface-class":{"type":"string","default":""},"surface-padding":{"type":"string","default":""},"panel-class":{"type":"string","default":""},"header-class":{"type":"string","default":""},"body-class":{"type":"string","default":""},"content-class":{"type":"string","default":""},"footer-class":{"type":"string","default":""}},"values":{"open":{"type":"boolean","default":false,"reflect":true},"current":{"type":"number","default":1,"integer":true,"min":1},"selected":{"type":"list","default":[],"of":"number"}},"events":{"change":{"carries":{"previous":"number","current":"number","total":"number","from":{"type":"enum","values":["api","inline","lightbox"]}}},"opened":{"carries":{"current":"number","total":"number"}},"closed":{"carries":{"current":"number","total":"number"}},"select":{"carries":{"selected":{"type":"list","of":"number"},"count":"number","total":"number"}},"retry":{"carries":{},"cancelable":true}},"actions":{"open":{"with":{"index":{"type":"number","optional":true}}},"close":{},"toggle":{"with":{"index":{"type":"number","optional":true}}},"go-to":{"with":{"index":"number"}},"next":{},"prev":{},"clear-selection":{},"load-failed":{"with":{"kind":{"type":"enum","values":["error","no-access","refused"]},"text":{"type":"string","nullable":true}}}},"css-variables":{"--sf-gallery-min-inline-size":{"type":"length","state":"default"},"--sf-gallery-object-fit":{"type":"keyword","state":"default"},"--sf-gallery-media-max-height":{"type":"length","state":"default"},"--sf-gallery-slide-min-height":{"type":"length","state":"default"},"--sf-gallery-caption-color":{"type":"color","state":"default"}}}');
 
 /***/ },
 

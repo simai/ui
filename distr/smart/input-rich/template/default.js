@@ -136,7 +136,7 @@ export function renderRichTextTemplate(context) {
   // the lists and the quote (2), then undo and redo (3). What does not fit one
   // row leaves for ⋯ «Ещё» at its end -- everywhere, not only on a phone
   // (R233, owner decision C155): whole groups with their separator, the
-  // highest data-sf-priority first; the groups of priority 1 stay
+  // highest data-sf-priority first, the levels never
   // (core/js/overflow-row.js, laid out by the element). overflow="wrap" keeps
   // the row that wraps.
   const separator = html`<span class="sf-rich-text-separator" aria-hidden="true"></span>`;
@@ -145,6 +145,10 @@ export function renderRichTextTemplate(context) {
   // menu (owner decision C155 (5)): «Абзац ▾», first in the row.
   const level = context.level || 'paragraph';
   const levelsUnavailable = Boolean(context.state?.inList);
+  // Its name, and its tooltip in the same words at every width: in a narrow
+  // field the word on the button is shortened, the pointer reads it whole
+  // (owner decision q-1d62dff32f).
+  const levelName = `${component.sfWord('text-level')}: ${component.sfWord(level)}`;
   const levels = html`<button
       type="button"
       class="sf-rich-text-tool sf-rich-text-levels sf-button sf-button--size-${buttonSize} sf-button--ghost sf-button--on-surface flex items-cross-center"
@@ -152,8 +156,8 @@ export function renderRichTextTemplate(context) {
       tabindex=${context.roving === 'levels' ? '0' : '-1'}
       aria-haspopup="menu"
       aria-expanded="false"
-      aria-label=${`${component.sfWord('text-level')}: ${component.sfWord(level)}`}
-      title=${component.sfWord('text-level')}
+      aria-label=${levelName}
+      title=${levelName}
       aria-disabled=${levelsUnavailable ? 'true' : nothing}
       ?disabled=${disabled || readonly}
     ><span class="sf-button-text-container" aria-hidden="true">${component.sfWord(level)}</span><i class="sf-icon" aria-hidden="true">expand_more</i></button>`;

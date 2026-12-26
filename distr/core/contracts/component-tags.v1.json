@@ -214,7 +214,7 @@
     {
       "tag": "sf-composition-scope",
       "package": "core",
-      "version": "1.106.0",
+      "version": "1.108.0",
       "loaded_by": "core",
       "rule": null,
       "id": "core.runtime"
@@ -246,7 +246,7 @@
     {
       "tag": "sf-context-menu",
       "package": "smart",
-      "version": "1.29.1",
+      "version": "1.29.6",
       "loaded_by": "loader",
       "rule": "cl-menu-context",
       "id": "smart.menu-context",
@@ -279,7 +279,7 @@
     {
       "tag": "sf-datepicker",
       "package": "smart",
-      "version": "1.18.2",
+      "version": "1.18.3",
       "loaded_by": "loader",
       "rule": "cl-input-date",
       "id": "smart.input-date",
@@ -309,7 +309,7 @@
     {
       "tag": "sf-drawer",
       "package": "smart",
-      "version": "1.22.7",
+      "version": "1.22.8",
       "loaded_by": "loader",
       "rule": "cl-drawer",
       "id": "smart.drawer"
@@ -317,7 +317,7 @@
     {
       "tag": "sf-dropdown",
       "package": "smart",
-      "version": "1.26.0",
+      "version": "1.26.2",
       "loaded_by": "loader",
       "rule": "cl-dropdown",
       "id": "smart.dropdown"
@@ -381,7 +381,7 @@
     {
       "tag": "sf-fragment",
       "package": "core",
-      "version": "1.106.0",
+      "version": "1.108.0",
       "loaded_by": "core",
       "rule": null,
       "id": "core.runtime"
@@ -389,7 +389,7 @@
     {
       "tag": "sf-gallery",
       "package": "smart",
-      "version": "1.6.0",
+      "version": "1.6.1",
       "loaded_by": "loader",
       "rule": "cl-gallery",
       "id": "smart.gallery"
@@ -510,7 +510,7 @@
     {
       "tag": "sf-input-date",
       "package": "smart",
-      "version": "1.18.2",
+      "version": "1.18.3",
       "loaded_by": "loader",
       "rule": "cl-input-date",
       "id": "smart.input-date"
@@ -534,7 +534,7 @@
     {
       "tag": "sf-input-quantity",
       "package": "smart",
-      "version": "1.13.3",
+      "version": "1.13.5",
       "loaded_by": "loader",
       "rule": "cl-input-quantity",
       "id": "smart.input-quantity"
@@ -542,7 +542,7 @@
     {
       "tag": "sf-input-rich",
       "package": "smart",
-      "version": "1.11.3",
+      "version": "1.11.5",
       "loaded_by": "loader",
       "rule": "cl-input-rich",
       "id": "smart.input-rich"
@@ -633,7 +633,7 @@
     {
       "tag": "sf-menu-context",
       "package": "smart",
-      "version": "1.29.1",
+      "version": "1.29.6",
       "loaded_by": "loader",
       "rule": "cl-menu-context",
       "id": "smart.menu-context"
@@ -660,7 +660,7 @@
     {
       "tag": "sf-page-host",
       "package": "core",
-      "version": "1.106.0",
+      "version": "1.108.0",
       "loaded_by": "core",
       "rule": null,
       "id": "core.runtime"
@@ -732,7 +732,7 @@
     {
       "tag": "sf-quantity",
       "package": "smart",
-      "version": "1.13.3",
+      "version": "1.13.5",
       "loaded_by": "loader",
       "rule": "cl-input-quantity",
       "id": "smart.input-quantity",
@@ -778,7 +778,7 @@
     {
       "tag": "sf-rich-text",
       "package": "smart",
-      "version": "1.11.3",
+      "version": "1.11.5",
       "loaded_by": "loader",
       "rule": "cl-input-rich",
       "id": "smart.input-rich",
@@ -971,7 +971,7 @@
     {
       "tag": "sf-wizard",
       "package": "smart",
-      "version": "1.5.5",
+      "version": "1.5.7",
       "loaded_by": "loader",
       "rule": "cl-wizard",
       "id": "smart.wizard"

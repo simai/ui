@@ -533,6 +533,9 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   anchorFloating: () => (/* binding */ anchorFloating),
 /* harmony export */   floatEngine: () => (/* binding */ floatEngine),
+/* harmony export */   followRows: () => (/* binding */ followRows),
+/* harmony export */   holdScroll: () => (/* binding */ holdScroll),
+/* harmony export */   rowsArea: () => (/* binding */ rowsArea),
 /* harmony export */   supportsCssAnchoring: () => (/* binding */ supportsCssAnchoring)
 /* harmony export */ });
 /* harmony import */ var _position_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("116963e5e31b");
@@ -880,7 +883,34 @@ function plan(side, align, settings, geometry) {
 const CSS_WRITTEN = ['position', 'top', 'right', 'bottom', 'left', 'margin', 'max-width', 'max-height', 'position-anchor', 'position-area', 'position-try-fallbacks', 'position-try-order', 'justify-self', 'align-self'];
 const ARROW_WRITTEN = ['--sf-position-arrow-x', '--sf-position-arrow-y']; // A scroll that has not ended: no event for this long, or a scrollend.
 
-const SETTLE_MS = 120;
+const SETTLE_MS = 120; // The part of a panel whose rows scroll, now: a menu's level with a search
+// scrolls its list where the level before it scrolled the whole content.
+
+const scrollsRows = one => one.isConnected && one.scrollHeight > one.clientHeight + 1;
+
+function rowsArea(floating) {
+  return [...floating.querySelectorAll('*')].find(one => scrollsRows(one) && /^(?:auto|scroll)$/u.test(getComputedStyle(one).overflowY));
+} // Whether a fitted panel still has rows to scroll. `kept.area` follows them to
+// another part of the panel; false when nothing in it scrolls any more.
+
+function followRows(kept, floating) {
+  if (!scrollsRows(kept.area)) kept.area = rowsArea(floating) ?? kept.area;
+  return scrollsRows(kept.area);
+} // Where everything inside a panel stands scrolled, read before its height cap
+// is taken off or changed; the returned function puts it back.
+
+function holdScroll(floating) {
+  const held = [floating, ...floating.querySelectorAll('*')].filter(one => one.scrollTop || one.scrollLeft).map(one => [one, one.scrollTop, one.scrollLeft]);
+  return () => {
+    for (const [one, top, left] of held) {
+      if (one.scrollTop !== top || one.scrollLeft !== left) one.scrollTo({
+        top,
+        left,
+        behavior: 'instant'
+      });
+    }
+  };
+}
 /**
  * Keeps `floating` anchored to `reference`, by CSS where it can and by
  * SF.Position.anchor() where it cannot. options: SF.Position.anchor()'s
@@ -943,7 +973,10 @@ function anchorFloating(reference, floating, options = {}) {
   // width and inline place, the window, and the panel's own size changes.
 
   let natural = NaN;
-  let measuredFor = '';
+  let measuredFor = ''; // The plan last written, and the fitted placement the panel keeps (below).
+
+  let planned = null;
+  let kept = null;
 
   const writeArrow = (box, panel) => {
     if (!settings.arrow) return;
@@ -965,7 +998,12 @@ function anchorFloating(reference, floating, options = {}) {
   // and its rules are still released from the sheet that holds them.
 
 
-  let nameSheet = null;
+  let nameSheet = null; // Written only when it changes: a panel rewritten while the compositor
+  // scrolls is drawn off its anchor for a frame.
+
+  const put = (name, value) => {
+    if (style.getPropertyValue(name) !== value) style.setProperty(name, value);
+  };
 
   const holdAnchorName = () => {
     const entry = anchorName ? nameSheet : anchorSheet(anchorBox.getRootNode());
@@ -1000,16 +1038,20 @@ function anchorFloating(reference, floating, options = {}) {
     anchorName = '';
     written_ = '';
     natural = NaN;
+    kept = null;
   }; // The script: SF.Position.anchor(), which writes data-sf-side itself; the
   // arrow is read after each placement. It is the fallback: the panel was
   // lifted here, so it does not lift it again.
 
 
-  const startScript = () => {
+  const startScript = (putBack = null) => {
     controller.engine = 'script';
     script = Position.anchor(reference, floating, { ...settings,
       topLayer: false,
       onPosition: position => {
+        // Its first placement gives the panel a height again.
+        putBack?.();
+        putBack = null;
         controller.side = position.side;
         writeArrow(Position.referenceRect(reference), floating.getBoundingClientRect());
         settings.onPosition?.({ ...position,
@@ -1123,6 +1165,10 @@ function anchorFloating(reference, floating, options = {}) {
 
     const maxHeight = settings.fitHeight && !across ? `min(${Number.isFinite(heightCap) ? `${heightCap}px` : '100vh'}, max(0px, ${height}px - 2 * ${padding}))` : '';
     const widthRule = settings.matchWidth ? `min(anchor-size(width), max(0px, ${crossRoom}))` : '';
+    planned = {
+      tries,
+      metrics
+    };
     const signature = JSON.stringify([base, tries, metrics, maxWidth, maxHeight, widthRule, measure]);
     holdAnchorName();
     const entry = nameSheet;
@@ -1132,16 +1178,16 @@ function anchorFloating(reference, floating, options = {}) {
     const rules = tries.map((tactic, index) => `@position-try ${names[index]} { ${placementDeclarations(tactic, metrics).map(([name, value]) => `${name}: ${value};`).join(' ')} }`);
     entry.rules.set(`${anchorName}|try`, rules.join('\n'));
     writeAnchorRules(entry);
-    style.position = 'fixed';
+    put('position', 'fixed');
 
-    for (const [name, value] of placementDeclarations(base, metrics)) style.setProperty(name, value);
+    for (const [name, value] of placementDeclarations(base, metrics)) put(name, value);
 
-    style.setProperty('position-anchor', anchorName);
-    style.setProperty('position-try-fallbacks', names.length ? names.join(', ') : 'none');
-    style.setProperty('position-try-order', 'normal');
-    style.maxWidth = maxWidth;
-    if (maxHeight) style.maxHeight = maxHeight;else style.removeProperty('max-height');
-    if (settings.matchWidth === 'min') style.minWidth = widthRule;else if (settings.matchWidth) style.width = widthRule;
+    put('position-anchor', anchorName);
+    put('position-try-fallbacks', names.length ? names.join(', ') : 'none');
+    put('position-try-order', 'normal');
+    put('max-width', maxWidth);
+    if (maxHeight) put('max-height', maxHeight);else style.removeProperty('max-height');
+    if (settings.matchWidth === 'min') put('min-width', widthRule);else if (settings.matchWidth) put('width', widthRule);
   }; // Measured, then written: the panel's natural width says whether it keeps
   // its alignment or shifts (or, beside its anchor, which side has the room).
   // Both in one task: no frame shows the measuring. The width is measured
@@ -1151,8 +1197,7 @@ function anchorFloating(reference, floating, options = {}) {
   // end of each wheel step re-wrote it, and every popup was 20 px off).
 
 
-  const placeCss = () => {
-    const box = anchorBox.getBoundingClientRect();
+  const planCss = box => {
     const key = [box.left, box.right, box.height].map(Math.round).concat([document.documentElement.clientWidth, document.documentElement.clientHeight]).join(' ');
 
     if (!Number.isFinite(natural) || key !== measuredFor) {
@@ -1162,6 +1207,73 @@ function anchorFloating(reference, floating, options = {}) {
     }
 
     writeCss(box, natural);
+  }; // A panel fitted to its room keeps the tactic the browser chose as its own
+  // placement, the others its fallbacks as before. Left among the tries it was
+  // laid out after placements without a height cap, in which its rows need no
+  // scrollbar, and the rows lost their scroll on every layout: in WebKit
+  // always, in Chromium in rtl and whenever the panel was written again. The
+  // browser still places and moves the panel (C452).
+  //
+  // Kept while the choice would come out the same: the rows still overflow,
+  // the side is still the roomier one and the whole panel fits on neither. The
+  // whole height is the panel's and what its rows overflow by. The panel's
+  // height is not compared with its room: with that comparison Chrome wrote the
+  // panel again while the page scrolled.
+
+
+  const keepsFitted = box => {
+    const {
+      side,
+      width,
+      place
+    } = kept;
+    if (place !== placeOf(box) || !followRows(kept, floating)) return false;
+    const {
+      area
+    } = kept;
+    const panel = floating.getBoundingClientRect();
+    if (Math.abs(panel.width - width) > 0.5) return false;
+    const rooms = {
+      top: box.top,
+      bottom: document.documentElement.clientHeight - box.bottom
+    };
+    const other = settings.flip ? rooms[OPPOSITE[side]] : -Infinity;
+    return rooms[side] >= other && Math.max(rooms[side], other) - lengthsNow().gap < panel.height + area.scrollHeight - area.clientHeight;
+  };
+
+  const placeOf = box => `${Math.round(box.left)} ${Math.round(box.right)} ${lengthsNow().key}`;
+
+  const placeCss = () => {
+    const box = anchorBox.getBoundingClientRect();
+    if (kept && keepsFitted(box)) return; // The choice is the browser's again, for this task: the panel is laid out
+    // without a height cap, so where its rows stood is put back.
+
+    const putBack = holdScroll(floating);
+
+    if (kept) {
+      kept = null;
+      written_ = '';
+    }
+
+    planCss(box);
+    const fitted = planned?.tries.find(one => one.height === 'fit');
+
+    if (fitted && getComputedStyle(floating).maxHeight === planned.metrics.stretch) {
+      const area = rowsArea(floating);
+
+      if (area) {
+        for (const [name, value] of placementDeclarations(fitted, planned.metrics)) put(name, value);
+
+        kept = {
+          area,
+          side: fitted.side,
+          width: floating.getBoundingClientRect().width,
+          place: placeOf(box)
+        };
+      }
+    }
+
+    putBack();
   }; // Where the browser put it: the side, the arrow, and whether it stayed in
   // the window clear of its trigger. Read only at rest, where the boxes are
   // the ones drawn.
@@ -1204,13 +1316,14 @@ function anchorFloating(reference, floating, options = {}) {
       engine: 'css'
     });
   }; // Hands the panel to the script: no tactic keeps it in the window clear of
-  // its trigger. Floating UI shifts and narrows it.
+  // its trigger. Floating UI shifts and narrows it. Between the two the panel
+  // has no height cap, so where its rows stood is put back.
 
 
-  const toScript = () => {
+  const toScript = (putBack = holdScroll(floating)) => {
     restore(written);
     releaseAnchorName();
-    startScript();
+    startScript(putBack);
   };
 
   const scrolling = () => view.performance.now() - lastScroll < SETTLE_MS;
@@ -1253,11 +1366,15 @@ function anchorFloating(reference, floating, options = {}) {
 
   const retryCss = () => {
     if (forced || !script || !anchorBox || floatEngine(reference, floating, settings) !== 'css') return;
+    const putBack = holdScroll(floating);
     stopScript();
     controller.engine = 'css';
     placeCss();
     const read = readCss();
-    if (read.bad) toScript();else report(read);
+    if (read.bad) toScript(putBack);else {
+      putBack();
+      report(read);
+    }
   };
 
   const settle = () => {
@@ -2626,10 +2743,7 @@ const submenuOf = entry => Array.isArray(entry?.submenu) && entry.submenu.length
 // is no level to open, so the row stays the quiet one.
 
 
-const optionsOf = entry => entry?.type === "choice" && entry.view === "drill" && Array.isArray(entry.options) && entry.options.length > 0 ? entry.options : null; // What a drilling panel opens one level into.
-
-
-const drillable = entry => Boolean(submenuOf(entry) || optionsOf(entry)); // ─── value rows (1.5.0) ──────────────────────────────────────────────────────
+const optionsOf = entry => entry?.type === "choice" && entry.view === "drill" && Array.isArray(entry.options) && entry.options.length > 0 ? entry.options : null; // ─── value rows (1.5.0) ──────────────────────────────────────────────────────
 // A setting's value lives in its entry and nowhere else: a value with two homes
 // is a value that can disagree with itself. These three rows carry one.
 
@@ -2812,7 +2926,8 @@ class SfContextMenu extends ContextMenuElement {
     this.addEventListener("keydown", this.handleOwnedKeyDown);
     this.addEventListener("keydown", this.handleLinkRowKeyDown);
     this.addEventListener("click", this.handleEntryClick);
-    this.addEventListener("pointerover", this.handleEntryHover); // A drilling row's cut value (TT-11): its tooltip, made on the first
+    this.addEventListener("pointerover", this.handleEntryHover);
+    this.addEventListener("pointermove", this.handleEntryHover); // A drilling row's cut value (TT-11): its tooltip, made on the first
     // hover or keyboard focus.
 
     this.addEventListener("pointerover", event => this.syncValueTooltip(event));
@@ -2829,7 +2944,11 @@ class SfContextMenu extends ContextMenuElement {
     }; // The way down a drilling panel: the paths of the rows it was opened
     // through, the last of them the level it shows. Empty is the top level.
 
-    this._drill = [];
+    this._drill = []; // What each open level was opened from, one record a level: `top`, where
+    // its list stood scrolled (1.29.3), and the row's `id` and `text`, by which
+    // it is found again among other entries (1.29.4).
+
+    this._levelFrom = [];
     this._afterRender = null;
 
     if (Object.prototype.hasOwnProperty.call(this, "search")) {
@@ -2920,12 +3039,14 @@ class SfContextMenu extends ContextMenuElement {
 
     this._itemObserver.disconnect();
 
-    this.syncMenuItems(); // What a drilling step asked to do once its level was drawn.
+    this.syncMenuItems();
+    this.watchScrollbar(); // What a drilling step asked to do once its level was drawn. After the
+    // scrollbar's mark: the mark moves the area's padding, and Chromium may put
+    // an area scrolled before it back to its top.
 
     const run = this._afterRender;
     this._afterRender = null;
-    run?.();
-    this.watchScrollbar(); // An icon option names itself by the Framework's tooltip (C160 (1)):
+    run?.(); // An icon option names itself by the Framework's tooltip (C160 (1)):
     // the controller is a lazy plugin, asked for once a menu draws one.
 
     if (!this._tipsAsked && this.querySelector(".sf-context-menu-choice-option[data-tooltip]")) {
@@ -3199,7 +3320,55 @@ class SfContextMenu extends ContextMenuElement {
 
     this._declared = null;
     this._rangeFrom = null;
+    if (this._drill?.length) this.followLevels();
     this.requestComponentUpdate("entries");
+  } // The open levels among the entries just set. A level is known by its row's
+  // path, and a row put above it moves the path: the person was thrown to the
+  // top level, or shown another row's submenu (1.29.4). So the row is looked
+  // for by its id, inside the level before it. A row without an id, or one
+  // whose id was made anew under the same text, is the one at its old place;
+  // a row that is gone closes its level.
+
+
+  followLevels() {
+    const levels = [];
+    const from = [];
+    let was = "";
+    let now = "";
+
+    for (const [index, path] of this._drill.entries()) {
+      const {
+        id,
+        text,
+        top
+      } = this._levelFrom[index] ?? {};
+      const place = `${now}${path.slice(was.length)}`;
+      const there = entryAt(this.entries, place);
+      let found = place;
+
+      if (id != null && there?.id !== id) {
+        const list = now ? inside(entryAt(this.entries, now.slice(0, -1))) : this.entries;
+        found = pathOf(list, id, now) || (there && there.text === text ? place : "");
+      }
+
+      if (!found) break;
+      levels.push(found);
+      from.push(this.levelRecord(found, top));
+      was = `${path}/`;
+      now = `${found}/`;
+    }
+
+    this._drill = levels;
+    this._levelFrom = from;
+  }
+
+  levelRecord(path, top) {
+    const entry = entryAt(this.entries, path);
+    return {
+      id: entry?.id,
+      text: entry?.text,
+      top
+    };
   } // The entry a row was drawn from, found by the path in its markup.
 
 
@@ -3422,20 +3591,22 @@ class SfContextMenu extends ContextMenuElement {
 
     for (const [, step, at] of path.matchAll(/([/]?)(\d+)/gu)) {
       walked = walked ? `${walked}${step}${at}` : `${at}`;
-      if (walked !== path && drillable(entryAt(this.entries, walked))) stack.push(walked);
+      if (walked !== path && this.opensLevel(entryAt(this.entries, walked))) stack.push(walked);
     }
 
-    const into = drillable(entry);
-    if (into) stack.push(path);
+    const into = this.opensLevel(entry);
+    if (into) stack.push(path); // A row of the level already on show: the list moves only as far as the row
+    // needs.
+
+    const same = stack.join() === this._drill.join();
+
+    const top = same && !this.query ? this.scrollArea()?.scrollTop : undefined;
     this._drill = stack;
+    if (!same) this._levelFrom = stack.map(level => this.levelRecord(level));
     this.clearQuery();
-    this._afterRender = into ? () => this.focusLevelStart() : () => {
-      this.syncMenuItems();
-      const row = this.menuItems().find(item => item.dataset.sfEntry === path);
-      (row ?? this.availableMenuItems()[0])?.focus({
-        preventScroll: true
-      });
-    };
+    this._afterRender = into ? () => this.showLevelStart() : () => this.showLevelRow(path, {
+      top
+    });
     this.requestComponentUpdate("drill");
     return {
       outcome: "applied"
@@ -3445,10 +3616,24 @@ class SfContextMenu extends ContextMenuElement {
   // a second panel beside it, so the width never grows with the depth -- the
   // complaint behind the 400px reader panel on ui.simai.io (owner, 2026-10-30).
   // The default stays flyout, so no shipped menu changes.
+  //
+  // The one answer to "does this menu drill now" (1.29.2): the setting, or the
+  // sheet a flyout menu became on a phone -- there is no side to open a panel
+  // at, so its levels open inside the same sheet with the way back in its head
+  // (owner decision C157 (6)) -- or a level already open: a sheet widened into
+  // an anchored menu keeps the level the person is on, and its way back.
+  // How the rows look is the setting's alone (templateContext).
 
 
   get drill() {
-    return this.submenu === "drill";
+    return this.submenu === "drill" || Boolean(this._owned?.sheet) || this._drill?.length > 0;
+  } // Whether a row opens a level, a panel beside it or one deeper in place: a
+  // submenu always, a choice row's options where the setting drills (its row
+  // draws them in place otherwise).
+
+
+  opensLevel(entry) {
+    return Boolean(submenuOf(entry) || this.submenu === "drill" && optionsOf(entry));
   } // The level the panel shows: its entries, the path they are drawn under, how
   // deep it is and the label of the row it was opened through. A path that no
   // longer leads anywhere (the host set other entries) is dropped, so the
@@ -3473,7 +3658,7 @@ class SfContextMenu extends ContextMenuElement {
 
     for (const path of this._drill) {
       const entry = entryAt(this.entries, path);
-      if (!drillable(entry)) break;
+      if (!this.opensLevel(entry)) break;
       kept.push(path);
       label = entry.text ?? "";
       prefix = `${path}/`; // The option list of a choice row: the level holds no entries of its own,
@@ -3512,10 +3697,18 @@ class SfContextMenu extends ContextMenuElement {
     focus = true
   } = {}) {
     const asked = typeof path === "string" ? path : path?.dataset?.sfEntry;
-    if (!this.drill || !drillable(entryAt(this.entries, asked))) return false;
+    if (!this.drill || !this.opensLevel(entryAt(this.entries, asked))) return false; // Where the list stands, for the way back; one a search narrowed is drawn
+    // whole then, so its place says nothing.
+
+    const top = this.query ? undefined : this.scrollArea()?.scrollTop;
+    this._levelFrom = [...this._levelFrom.slice(0, this._drill.length), this.levelRecord(asked, top)];
     this._drill = [...this._drill, asked];
     this.clearQuery();
-    if (focus) this._afterRender = () => this.focusLevelStart();
+
+    this._afterRender = () => this.showLevelStart({
+      focus
+    });
+
     this.requestComponentUpdate("drill");
     return true;
   } // One level back. The focus returns to the row the level was opened from.
@@ -3527,14 +3720,17 @@ class SfContextMenu extends ContextMenuElement {
     if (!this._drill.length) return false;
     const from = this._drill[this._drill.length - 1];
     this._drill = this._drill.slice(0, -1);
+    const {
+      top
+    } = this._levelFrom[this._drill.length] ?? {};
+    this._levelFrom = this._levelFrom.slice(0, this._drill.length);
     this.clearQuery();
-    if (focus) this._afterRender = () => {
-      this.syncMenuItems();
-      const row = this.menuItems().find(item => item.dataset.sfEntry === from);
-      (row ?? this.availableMenuItems()[0])?.focus({
-        preventScroll: true
-      });
-    };
+
+    this._afterRender = () => this.showLevelRow(from, {
+      top,
+      focus
+    });
+
     this.requestComponentUpdate("drill");
     return true;
   } // A level change clears what was typed, without telling a host-searched
@@ -3545,6 +3741,46 @@ class SfContextMenu extends ContextMenuElement {
     if (!this._query) return;
     this._query = "";
     this.requestComponentUpdate("query");
+  } // The panel is one scroll area for every level, so a level drawn into it
+  // stood where the list before it was scrolled to: its title, the way back
+  // and the focused row above what is seen (1.29.3). Only a step between
+  // levels moves it; rows that arrive or change in an open level do not.
+  //
+  // A level just entered: from its top.
+
+
+  showLevelStart({
+    focus = true
+  } = {}) {
+    const area = this.scrollArea();
+    if (area) area.scrollTop = 0;
+    if (focus) this.focusLevelStart();
+  } // A list come back to: where it stood, and the row the level was opened from
+  // in view whatever has changed meanwhile (its rows, the text's size, the
+  // screen). The menu's own area is moved, never the page.
+
+
+  showLevelRow(path, {
+    top = 0,
+    focus = true
+  } = {}) {
+    this.syncMenuItems();
+    const area = this.scrollArea();
+    const row = this.menuItems().find(item => item.dataset.sfEntry === path) ?? this.availableMenuItems()[0];
+
+    if (area) {
+      area.scrollTop = top;
+
+      if (row) {
+        const seen = area.getBoundingClientRect(),
+              box = row.getBoundingClientRect();
+        if (box.top < seen.top) area.scrollTop -= seen.top - box.top;else if (box.bottom > seen.bottom) area.scrollTop += box.bottom - seen.bottom;
+      }
+    }
+
+    if (focus) row?.focus({
+      preventScroll: true
+    });
   }
 
   focusLevelStart() {
@@ -3670,7 +3906,7 @@ class SfContextMenu extends ContextMenuElement {
       return;
     }
 
-    if (this.drill ? drillable(entry) : submenuOf(entry)) {
+    if (this.opensLevel(entry)) {
       event.preventDefault();
 
       if (this.drill) {
@@ -3806,12 +4042,54 @@ class SfContextMenu extends ContextMenuElement {
     if (typeof loader?.ready === "function") loader.ready("Tooltip", handOver);else globalThis.addEventListener?.("Tooltip:ready", handOver, {
       once: true
     });
-  } // A pointer resting on a row with a submenu opens it; resting on another
-  // row of this menu closes the one that was open.
+  } // Whether the pointer itself moved. A browser also says pointerover when the
+  // page moved under a pointer at rest: a window resized, the page scrolled.
+  // Heard on the document before the rows hear it, for the pointer may last
+  // have moved over the submenu. A wheel over this menu is the person's own
+  // move along its rows, so the row it brings under the pointer counts.
+  // Returns what stops the watch.
+
+
+  watchPointer() {
+    const page = this.ownerDocument;
+    let at = "";
+
+    const onPointer = event => {
+      const now = `${event.clientX} ${event.clientY}`;
+      this._pointerMoved = now !== at;
+      at = now;
+    };
+
+    const onWheel = event => {
+      if (event.composedPath().includes(this)) at = "";
+    };
+
+    const kinds = ["pointerdown", "pointerover", "pointermove"];
+
+    for (const kind of kinds) page.addEventListener(kind, onPointer, {
+      capture: true,
+      passive: true
+    });
+
+    page.addEventListener("wheel", onWheel, {
+      capture: true,
+      passive: true
+    });
+    return () => {
+      for (const kind of kinds) page.removeEventListener(kind, onPointer, {
+        capture: true
+      });
+
+      page.removeEventListener("wheel", onWheel, {
+        capture: true
+      });
+    };
+  } // A pointer moved to a row with a submenu and resting there opens it;
+  // resting on another row of this menu closes the one that was open.
 
 
   handleEntryHover(event) {
-    if (!this._owned || event.pointerType === "touch") return;
+    if (!this._owned || this.drill || event.pointerType === "touch" || !this._pointerMoved) return;
     const row = event.target?.closest?.(".sf-context-menu-item");
     if (!row || !this.contains(row) || row === this._hoverRow) return;
     this._hoverRow = row;
@@ -4345,6 +4623,7 @@ class SfContextMenu extends ContextMenuElement {
 
 
     const owned = this._owned;
+    owned.unwatchPointer = this.watchPointer();
 
     const placeAt = asSheet => {
       owned.position?.stop();
@@ -4353,6 +4632,7 @@ class SfContextMenu extends ContextMenuElement {
 
       if (asSheet) {
         surface.setAttribute("data-sf-sheet", "");
+        this.foldSubmenus();
         return;
       }
 
@@ -4462,6 +4742,7 @@ class SfContextMenu extends ContextMenuElement {
 
     if (this._drill.length) {
       this._drill = [];
+      this._levelFrom = [];
       this.requestComponentUpdate("drill");
     } // Cleared for the next opening, without telling a host-searched list:
     // closing is not a search.
@@ -4476,6 +4757,7 @@ class SfContextMenu extends ContextMenuElement {
     this._stopLayout?.();
     this._stopLayout = null;
     owned.position?.stop();
+    owned.unwatchPointer?.();
     if (owned.onResize) window.removeEventListener("resize", owned.onResize);
 
     for (const name of ["--sf-context-menu--min-inline-size", "--sf-context-menu--max-inline-size", "inline-size"]) {
@@ -4543,11 +4825,53 @@ class SfContextMenu extends ContextMenuElement {
       restoreFocus,
       reason
     });
+  } // An anchored menu that becomes the sheet with submenus open beside it (a
+  // window narrowed to a phone): they become the sheet's levels, the deepest
+  // on show with what was typed in its search, the focus where it was in it.
+
+
+  foldSubmenus() {
+    const levels = [];
+    const from = [];
+    let prefix = "";
+    let deepest = null;
+
+    for (let child = this._submenu; child?._owned; child = child._submenu) {
+      const path = `${prefix}${child._owned.anchor.dataset.sfEntry}`;
+      levels.push(path);
+      from.push(this.levelRecord(path, (deepest ?? this).scrollArea()?.scrollTop));
+      prefix = `${path}/`;
+      deepest = child;
+    }
+
+    const active = deepest?.contains(deepActive()) ? deepActive() : null;
+    const at = active?.dataset?.sfEntry ? `${prefix}${active.dataset.sfEntry}` : "";
+    const query = deepest?.query ?? "";
+    const top = deepest?.scrollArea()?.scrollTop;
+    if (!this.closeSubmenu({
+      restoreFocus: false
+    }) || !levels.length) return;
+    this._drill = levels;
+    this._levelFrom = from;
+    this._query = query;
+
+    this._afterRender = () => at ? this.showLevelRow(at, {
+      top
+    }) : this.showLevelStart();
+
+    this.requestComponentUpdate("drill");
   }
 
   async openSubmenu(row, entry, {
     focus = "first"
   } = {}) {
+    if (this.drill) {
+      this.drillInto(row, {
+        focus: focus !== "none"
+      });
+      return this;
+    }
+
     if (this._submenu?._owned?.anchor === row) {
       if (focus !== "none") this._submenu.focus();
       return this._submenu;
@@ -4717,7 +5041,7 @@ class SfContextMenu extends ContextMenuElement {
 
     const entry = this.entryOf(event.target);
 
-    if (event.key === inward && (this.drill ? drillable(entry) : submenuOf(entry)) && event.target.getAttribute?.("aria-disabled") !== "true") {
+    if (event.key === inward && this.opensLevel(entry) && event.target.getAttribute?.("aria-disabled") !== "true") {
       event.preventDefault();
       const row = event.target.closest(".sf-context-menu-item");
       if (this.drill) this.drillInto(row);else this.openSubmenu(row, entry, {
@@ -5002,7 +5326,10 @@ class SfContextMenu extends ContextMenuElement {
       // What a switch tile says it is set to, in the menu's language.
       onLabel: this.sfWord("on"),
       offLabel: this.sfWord("off"),
-      drill: this.drill,
+      // The look of a drilling panel (a fixed width, wrapped names, a value
+      // under its name) is the setting's: a flyout menu that is a sheet keeps
+      // its rows as they are, and only its levels open in place.
+      drill: this.submenu === "drill",
       // The ids of the icon options' name tooltips (C160 (1)): one prefix per menu.
       tipPrefix: this._tipPrefix ??= `sf-menu-tip-${++menuTips}`,
       level,
@@ -6267,7 +6594,7 @@ module.exports = /*#__PURE__*/JSON.parse('{"$comment":"Dated aliases of sf-menu-
 /***/ "4ff97a05802b"
 (module) {
 
-module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.menu-context","tag":"sf-menu-context","version":"1.29.1","kind":"leaf","settings":{"position":{"type":"enum","values":["","inline-start","inline-start-top","inline-start-bottom","inline-end","inline-end-top","inline-end-bottom","top","top-inline-start","top-inline-end","bottom","bottom-inline-start","bottom-inline-end","start","end","top-start","top-end","bottom-start","bottom-end","left","left-top","left-bottom","right","right-top","right-bottom","top-left","top-center","top-right","bottom-left","bottom-center","bottom-right","left-start","left-end","right-start","right-end","inline-start-start","inline-start-end","inline-end-start","inline-end-end"],"default":""},"tooltip":{"type":"boolean","default":true},"text":{"type":"string","default":""},"items":{"type":"list","default":[],"of":{"text":"string","value":"string"}},"content-class":{"type":"string","default":""},"entries":{"type":"list","default":[],"of":{"id":"string","text":"string","caption":{"type":"string","optional":true},"icon":{"type":"icon","optional":true},"avatar":{"type":"string","optional":true},"initials":{"type":"string","optional":true},"shortcut":{"type":"string","optional":true},"kind":{"type":"string","optional":true},"type":{"type":"string","optional":true},"value":{"type":"string","optional":true},"lang":{"type":"string","optional":true},"keywords":{"type":"string","optional":true},"checked":{"type":"boolean","optional":true},"disabled":{"type":"boolean","optional":true},"danger":{"type":"boolean","optional":true},"status":{"type":"string","optional":true},"current":{"type":"boolean","optional":true},"href":{"type":"string","optional":true},"hreflang":{"type":"string","optional":true},"keep-open":{"type":"boolean","optional":true},"submenu":{"type":"list","optional":true},"search":{"type":"object","optional":true},"width":{"type":"string","optional":true},"options":{"type":"list","optional":true},"items":{"type":"list","optional":true},"min":{"type":"number","optional":true},"max":{"type":"number","optional":true},"step":{"type":"number","optional":true},"unit":{"type":"string","optional":true},"view":{"type":"string","optional":true},"value-text":{"type":"string","optional":true},"warning-at":{"type":"number","optional":true},"error-at":{"type":"number","optional":true},"devices":{"type":"list","optional":true}}},"popup":{"type":"boolean","default":false},"search":{"type":"object","optional":true},"submenu":{"type":"enum","values":["flyout","drill"],"default":"flyout"},"size":{"type":"enum","values":["1/2","1"],"default":"1/2"},"width":{"type":"string","default":"content"},"tabs":{"type":"string","default":""},"active-tab":{"type":"string","default":""},"closable":{"type":"boolean","default":false},"for":{"type":"string","default":""}},"values":{},"events":{"select":{"carries":{"id":{"type":"string","nullable":true},"entry":"object","checked":{"type":"boolean","nullable":true},"group":{"type":"string","nullable":true}},"cancelable":true},"change":{"x-native":false,"carries":{"id":{"type":"string","nullable":true},"value":{"type":"id"},"previous":{"type":"id"},"entry":"object"},"cancelable":true},"changed":{"x-native":false,"carries":{"id":{"type":"string","nullable":true},"value":{"type":"id"},"previous":{"type":"id"},"entry":"object"}},"reset":{"carries":{},"cancelable":true,"own-verb":true},"open":{"carries":{"target":{"type":"object","nullable":true},"targets":{"type":"list"}},"cancelable":true},"opened":{"carries":{}},"close":{"carries":{"reason":{"type":"enum","values":["close","escape","outside","cancelled","api"]},"unsaved":"boolean"},"cancelable":true},"closed":{"carries":{"reason":{"type":"enum","values":["close","escape","outside","cancelled","api"]}}},"search":{"carries":{"query":"string"},"own-verb":true},"tab":{"carries":{"id":"string","index":"number"},"own-verb":true}},"actions":{"open-for":{"with":{"anchor":"object","options":{"type":"object","optional":true,"schema":{"properties":{"side":{"type":"string","default":"block-end"},"align":{"type":"string","default":"start"},"focus":{"type":"string","enum":["first","last","none"],"default":"first"},"offset":{"type":"string"}}}}},"waits":true,"emits":"open"},"toggle-for":{"with":{"anchor":"object","options":{"type":"object","optional":true}},"waits":true},"open-at":{"with":{"x":"number","y":"number","options":{"type":"object","optional":true,"schema":{"properties":{"target":{"type":"object"},"focus":{"type":"string","enum":["first","last","none"],"default":"first"}}}}},"waits":true,"emits":"open"},"close":{"with":{"reason":{"type":"enum","values":["close","escape","outside","cancelled","api"]}},"emits":"close"},"choose-tab":{"with":{"index":"number"}},"request-close":{},"set-value":{"with":{"id":"string","value":{"type":"id"}}},"set-all":{"with":{"values":"object"}},"show":{"with":{"id":"string"}},"reset":{"emits":"reset"}},"layer":{"kind":"surface","locks-page":false,"traps-focus":false},"css-variables":{"--sf-context-menu-background-color":{"type":"color","state":"default"},"--sf-context-menu-color":{"type":"color","state":"default"},"--sf-context-menu-border-color":{"type":"color","state":"default"},"--sf-context-menu-border-width":{"type":"length","state":"default"},"--sf-context-menu-radius":{"type":"length","state":"default"},"--sf-context-menu-padding-inline":{"type":"length","state":"default"},"--sf-context-menu-padding-block":{"type":"length","state":"default"},"--sf-context-menu-gap":{"type":"length","state":"default"},"--sf-context-menu-inline-size":{"type":"length","state":"default"}}}');
+module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.menu-context","tag":"sf-menu-context","version":"1.29.6","kind":"leaf","settings":{"position":{"type":"enum","values":["","inline-start","inline-start-top","inline-start-bottom","inline-end","inline-end-top","inline-end-bottom","top","top-inline-start","top-inline-end","bottom","bottom-inline-start","bottom-inline-end","start","end","top-start","top-end","bottom-start","bottom-end","left","left-top","left-bottom","right","right-top","right-bottom","top-left","top-center","top-right","bottom-left","bottom-center","bottom-right","left-start","left-end","right-start","right-end","inline-start-start","inline-start-end","inline-end-start","inline-end-end"],"default":""},"tooltip":{"type":"boolean","default":true},"text":{"type":"string","default":""},"items":{"type":"list","default":[],"of":{"text":"string","value":"string"}},"content-class":{"type":"string","default":""},"entries":{"type":"list","default":[],"of":{"id":"string","text":"string","caption":{"type":"string","optional":true},"icon":{"type":"icon","optional":true},"avatar":{"type":"string","optional":true},"initials":{"type":"string","optional":true},"shortcut":{"type":"string","optional":true},"kind":{"type":"string","optional":true},"type":{"type":"string","optional":true},"value":{"type":"string","optional":true},"lang":{"type":"string","optional":true},"keywords":{"type":"string","optional":true},"checked":{"type":"boolean","optional":true},"disabled":{"type":"boolean","optional":true},"danger":{"type":"boolean","optional":true},"status":{"type":"string","optional":true},"current":{"type":"boolean","optional":true},"href":{"type":"string","optional":true},"hreflang":{"type":"string","optional":true},"keep-open":{"type":"boolean","optional":true},"submenu":{"type":"list","optional":true},"search":{"type":"object","optional":true},"width":{"type":"string","optional":true},"options":{"type":"list","optional":true},"items":{"type":"list","optional":true},"min":{"type":"number","optional":true},"max":{"type":"number","optional":true},"step":{"type":"number","optional":true},"unit":{"type":"string","optional":true},"view":{"type":"string","optional":true},"value-text":{"type":"string","optional":true},"warning-at":{"type":"number","optional":true},"error-at":{"type":"number","optional":true},"devices":{"type":"list","optional":true}}},"popup":{"type":"boolean","default":false},"search":{"type":"object","optional":true},"submenu":{"type":"enum","values":["flyout","drill"],"default":"flyout"},"size":{"type":"enum","values":["1/2","1"],"default":"1/2"},"width":{"type":"string","default":"content"},"tabs":{"type":"string","default":""},"active-tab":{"type":"string","default":""},"closable":{"type":"boolean","default":false},"for":{"type":"string","default":""}},"values":{},"events":{"select":{"carries":{"id":{"type":"string","nullable":true},"entry":"object","checked":{"type":"boolean","nullable":true},"group":{"type":"string","nullable":true}},"cancelable":true},"change":{"x-native":false,"carries":{"id":{"type":"string","nullable":true},"value":{"type":"id"},"previous":{"type":"id"},"entry":"object"},"cancelable":true},"changed":{"x-native":false,"carries":{"id":{"type":"string","nullable":true},"value":{"type":"id"},"previous":{"type":"id"},"entry":"object"}},"reset":{"carries":{},"cancelable":true,"own-verb":true},"open":{"carries":{"target":{"type":"object","nullable":true},"targets":{"type":"list"}},"cancelable":true},"opened":{"carries":{}},"close":{"carries":{"reason":{"type":"enum","values":["close","escape","outside","cancelled","api"]},"unsaved":"boolean"},"cancelable":true},"closed":{"carries":{"reason":{"type":"enum","values":["close","escape","outside","cancelled","api"]}}},"search":{"carries":{"query":"string"},"own-verb":true},"tab":{"carries":{"id":"string","index":"number"},"own-verb":true}},"actions":{"open-for":{"with":{"anchor":"object","options":{"type":"object","optional":true,"schema":{"properties":{"side":{"type":"string","default":"block-end"},"align":{"type":"string","default":"start"},"focus":{"type":"string","enum":["first","last","none"],"default":"first"},"offset":{"type":"string"}}}}},"waits":true,"emits":"open"},"toggle-for":{"with":{"anchor":"object","options":{"type":"object","optional":true}},"waits":true},"open-at":{"with":{"x":"number","y":"number","options":{"type":"object","optional":true,"schema":{"properties":{"target":{"type":"object"},"focus":{"type":"string","enum":["first","last","none"],"default":"first"}}}}},"waits":true,"emits":"open"},"close":{"with":{"reason":{"type":"enum","values":["close","escape","outside","cancelled","api"]}},"emits":"close"},"choose-tab":{"with":{"index":"number"}},"request-close":{},"set-value":{"with":{"id":"string","value":{"type":"id"}}},"set-all":{"with":{"values":"object"}},"show":{"with":{"id":"string"}},"reset":{"emits":"reset"}},"layer":{"kind":"surface","locks-page":false,"traps-focus":false},"css-variables":{"--sf-context-menu-background-color":{"type":"color","state":"default"},"--sf-context-menu-color":{"type":"color","state":"default"},"--sf-context-menu-border-color":{"type":"color","state":"default"},"--sf-context-menu-border-width":{"type":"length","state":"default"},"--sf-context-menu-radius":{"type":"length","state":"default"},"--sf-context-menu-padding-inline":{"type":"length","state":"default"},"--sf-context-menu-padding-block":{"type":"length","state":"default"},"--sf-context-menu-gap":{"type":"length","state":"default"},"--sf-context-menu-inline-size":{"type":"length","state":"default"}}}');
 
 /***/ },
 

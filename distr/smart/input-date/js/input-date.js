@@ -230,6 +230,9 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   anchorFloating: () => (/* binding */ anchorFloating),
 /* harmony export */   floatEngine: () => (/* binding */ floatEngine),
+/* harmony export */   followRows: () => (/* binding */ followRows),
+/* harmony export */   holdScroll: () => (/* binding */ holdScroll),
+/* harmony export */   rowsArea: () => (/* binding */ rowsArea),
 /* harmony export */   supportsCssAnchoring: () => (/* binding */ supportsCssAnchoring)
 /* harmony export */ });
 /* harmony import */ var _position_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("116963e5e31b");
@@ -577,7 +580,34 @@ function plan(side, align, settings, geometry) {
 const CSS_WRITTEN = ['position', 'top', 'right', 'bottom', 'left', 'margin', 'max-width', 'max-height', 'position-anchor', 'position-area', 'position-try-fallbacks', 'position-try-order', 'justify-self', 'align-self'];
 const ARROW_WRITTEN = ['--sf-position-arrow-x', '--sf-position-arrow-y']; // A scroll that has not ended: no event for this long, or a scrollend.
 
-const SETTLE_MS = 120;
+const SETTLE_MS = 120; // The part of a panel whose rows scroll, now: a menu's level with a search
+// scrolls its list where the level before it scrolled the whole content.
+
+const scrollsRows = one => one.isConnected && one.scrollHeight > one.clientHeight + 1;
+
+function rowsArea(floating) {
+  return [...floating.querySelectorAll('*')].find(one => scrollsRows(one) && /^(?:auto|scroll)$/u.test(getComputedStyle(one).overflowY));
+} // Whether a fitted panel still has rows to scroll. `kept.area` follows them to
+// another part of the panel; false when nothing in it scrolls any more.
+
+function followRows(kept, floating) {
+  if (!scrollsRows(kept.area)) kept.area = rowsArea(floating) ?? kept.area;
+  return scrollsRows(kept.area);
+} // Where everything inside a panel stands scrolled, read before its height cap
+// is taken off or changed; the returned function puts it back.
+
+function holdScroll(floating) {
+  const held = [floating, ...floating.querySelectorAll('*')].filter(one => one.scrollTop || one.scrollLeft).map(one => [one, one.scrollTop, one.scrollLeft]);
+  return () => {
+    for (const [one, top, left] of held) {
+      if (one.scrollTop !== top || one.scrollLeft !== left) one.scrollTo({
+        top,
+        left,
+        behavior: 'instant'
+      });
+    }
+  };
+}
 /**
  * Keeps `floating` anchored to `reference`, by CSS where it can and by
  * SF.Position.anchor() where it cannot. options: SF.Position.anchor()'s
@@ -640,7 +670,10 @@ function anchorFloating(reference, floating, options = {}) {
   // width and inline place, the window, and the panel's own size changes.
 
   let natural = NaN;
-  let measuredFor = '';
+  let measuredFor = ''; // The plan last written, and the fitted placement the panel keeps (below).
+
+  let planned = null;
+  let kept = null;
 
   const writeArrow = (box, panel) => {
     if (!settings.arrow) return;
@@ -662,7 +695,12 @@ function anchorFloating(reference, floating, options = {}) {
   // and its rules are still released from the sheet that holds them.
 
 
-  let nameSheet = null;
+  let nameSheet = null; // Written only when it changes: a panel rewritten while the compositor
+  // scrolls is drawn off its anchor for a frame.
+
+  const put = (name, value) => {
+    if (style.getPropertyValue(name) !== value) style.setProperty(name, value);
+  };
 
   const holdAnchorName = () => {
     const entry = anchorName ? nameSheet : anchorSheet(anchorBox.getRootNode());
@@ -697,16 +735,20 @@ function anchorFloating(reference, floating, options = {}) {
     anchorName = '';
     written_ = '';
     natural = NaN;
+    kept = null;
   }; // The script: SF.Position.anchor(), which writes data-sf-side itself; the
   // arrow is read after each placement. It is the fallback: the panel was
   // lifted here, so it does not lift it again.
 
 
-  const startScript = () => {
+  const startScript = (putBack = null) => {
     controller.engine = 'script';
     script = Position.anchor(reference, floating, { ...settings,
       topLayer: false,
       onPosition: position => {
+        // Its first placement gives the panel a height again.
+        putBack?.();
+        putBack = null;
         controller.side = position.side;
         writeArrow(Position.referenceRect(reference), floating.getBoundingClientRect());
         settings.onPosition?.({ ...position,
@@ -820,6 +862,10 @@ function anchorFloating(reference, floating, options = {}) {
 
     const maxHeight = settings.fitHeight && !across ? `min(${Number.isFinite(heightCap) ? `${heightCap}px` : '100vh'}, max(0px, ${height}px - 2 * ${padding}))` : '';
     const widthRule = settings.matchWidth ? `min(anchor-size(width), max(0px, ${crossRoom}))` : '';
+    planned = {
+      tries,
+      metrics
+    };
     const signature = JSON.stringify([base, tries, metrics, maxWidth, maxHeight, widthRule, measure]);
     holdAnchorName();
     const entry = nameSheet;
@@ -829,16 +875,16 @@ function anchorFloating(reference, floating, options = {}) {
     const rules = tries.map((tactic, index) => `@position-try ${names[index]} { ${placementDeclarations(tactic, metrics).map(([name, value]) => `${name}: ${value};`).join(' ')} }`);
     entry.rules.set(`${anchorName}|try`, rules.join('\n'));
     writeAnchorRules(entry);
-    style.position = 'fixed';
+    put('position', 'fixed');
 
-    for (const [name, value] of placementDeclarations(base, metrics)) style.setProperty(name, value);
+    for (const [name, value] of placementDeclarations(base, metrics)) put(name, value);
 
-    style.setProperty('position-anchor', anchorName);
-    style.setProperty('position-try-fallbacks', names.length ? names.join(', ') : 'none');
-    style.setProperty('position-try-order', 'normal');
-    style.maxWidth = maxWidth;
-    if (maxHeight) style.maxHeight = maxHeight;else style.removeProperty('max-height');
-    if (settings.matchWidth === 'min') style.minWidth = widthRule;else if (settings.matchWidth) style.width = widthRule;
+    put('position-anchor', anchorName);
+    put('position-try-fallbacks', names.length ? names.join(', ') : 'none');
+    put('position-try-order', 'normal');
+    put('max-width', maxWidth);
+    if (maxHeight) put('max-height', maxHeight);else style.removeProperty('max-height');
+    if (settings.matchWidth === 'min') put('min-width', widthRule);else if (settings.matchWidth) put('width', widthRule);
   }; // Measured, then written: the panel's natural width says whether it keeps
   // its alignment or shifts (or, beside its anchor, which side has the room).
   // Both in one task: no frame shows the measuring. The width is measured
@@ -848,8 +894,7 @@ function anchorFloating(reference, floating, options = {}) {
   // end of each wheel step re-wrote it, and every popup was 20 px off).
 
 
-  const placeCss = () => {
-    const box = anchorBox.getBoundingClientRect();
+  const planCss = box => {
     const key = [box.left, box.right, box.height].map(Math.round).concat([document.documentElement.clientWidth, document.documentElement.clientHeight]).join(' ');
 
     if (!Number.isFinite(natural) || key !== measuredFor) {
@@ -859,6 +904,73 @@ function anchorFloating(reference, floating, options = {}) {
     }
 
     writeCss(box, natural);
+  }; // A panel fitted to its room keeps the tactic the browser chose as its own
+  // placement, the others its fallbacks as before. Left among the tries it was
+  // laid out after placements without a height cap, in which its rows need no
+  // scrollbar, and the rows lost their scroll on every layout: in WebKit
+  // always, in Chromium in rtl and whenever the panel was written again. The
+  // browser still places and moves the panel (C452).
+  //
+  // Kept while the choice would come out the same: the rows still overflow,
+  // the side is still the roomier one and the whole panel fits on neither. The
+  // whole height is the panel's and what its rows overflow by. The panel's
+  // height is not compared with its room: with that comparison Chrome wrote the
+  // panel again while the page scrolled.
+
+
+  const keepsFitted = box => {
+    const {
+      side,
+      width,
+      place
+    } = kept;
+    if (place !== placeOf(box) || !followRows(kept, floating)) return false;
+    const {
+      area
+    } = kept;
+    const panel = floating.getBoundingClientRect();
+    if (Math.abs(panel.width - width) > 0.5) return false;
+    const rooms = {
+      top: box.top,
+      bottom: document.documentElement.clientHeight - box.bottom
+    };
+    const other = settings.flip ? rooms[OPPOSITE[side]] : -Infinity;
+    return rooms[side] >= other && Math.max(rooms[side], other) - lengthsNow().gap < panel.height + area.scrollHeight - area.clientHeight;
+  };
+
+  const placeOf = box => `${Math.round(box.left)} ${Math.round(box.right)} ${lengthsNow().key}`;
+
+  const placeCss = () => {
+    const box = anchorBox.getBoundingClientRect();
+    if (kept && keepsFitted(box)) return; // The choice is the browser's again, for this task: the panel is laid out
+    // without a height cap, so where its rows stood is put back.
+
+    const putBack = holdScroll(floating);
+
+    if (kept) {
+      kept = null;
+      written_ = '';
+    }
+
+    planCss(box);
+    const fitted = planned?.tries.find(one => one.height === 'fit');
+
+    if (fitted && getComputedStyle(floating).maxHeight === planned.metrics.stretch) {
+      const area = rowsArea(floating);
+
+      if (area) {
+        for (const [name, value] of placementDeclarations(fitted, planned.metrics)) put(name, value);
+
+        kept = {
+          area,
+          side: fitted.side,
+          width: floating.getBoundingClientRect().width,
+          place: placeOf(box)
+        };
+      }
+    }
+
+    putBack();
   }; // Where the browser put it: the side, the arrow, and whether it stayed in
   // the window clear of its trigger. Read only at rest, where the boxes are
   // the ones drawn.
@@ -901,13 +1013,14 @@ function anchorFloating(reference, floating, options = {}) {
       engine: 'css'
     });
   }; // Hands the panel to the script: no tactic keeps it in the window clear of
-  // its trigger. Floating UI shifts and narrows it.
+  // its trigger. Floating UI shifts and narrows it. Between the two the panel
+  // has no height cap, so where its rows stood is put back.
 
 
-  const toScript = () => {
+  const toScript = (putBack = holdScroll(floating)) => {
     restore(written);
     releaseAnchorName();
-    startScript();
+    startScript(putBack);
   };
 
   const scrolling = () => view.performance.now() - lastScroll < SETTLE_MS;
@@ -950,11 +1063,15 @@ function anchorFloating(reference, floating, options = {}) {
 
   const retryCss = () => {
     if (forced || !script || !anchorBox || floatEngine(reference, floating, settings) !== 'css') return;
+    const putBack = holdScroll(floating);
     stopScript();
     controller.engine = 'css';
     placeCss();
     const read = readCss();
-    if (read.bad) toScript();else report(read);
+    if (read.bad) toScript(putBack);else {
+      putBack();
+      report(read);
+    }
   };
 
   const settle = () => {
@@ -1773,23 +1890,25 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var lit__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__("2a080a730149");
 /* harmony import */ var _js_templates_default__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__("292f5fe79a22");
 /* harmony import */ var _js_templates_ribbon_js__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__("d8c852b40b52");
-/* harmony import */ var _js_locale_calendar_js__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__("c4779e51fee1");
-/* harmony import */ var _core_js_float_anchor_js__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__("4dcf76c21762");
-/* harmony import */ var _core_js_breakpoints_js__WEBPACK_IMPORTED_MODULE_12__ = __webpack_require__("1373e294ec38");
-/* harmony import */ var _core_js_page_language__WEBPACK_IMPORTED_MODULE_13__ = __webpack_require__("43090d1c8307");
-/* harmony import */ var _component_json__WEBPACK_IMPORTED_MODULE_14__ = __webpack_require__("d7180f8fbd98");
-/* harmony import */ var _aliases_json__WEBPACK_IMPORTED_MODULE_15__ = __webpack_require__("881c6d727a36");
-/* harmony import */ var _lang_index_mjs__WEBPACK_IMPORTED_MODULE_16__ = __webpack_require__("ddad1383de99");
-/* harmony import */ var _core_js_open_surface_mark__WEBPACK_IMPORTED_MODULE_17__ = __webpack_require__("bf0cea966575");
-var __webpack_async_dependencies__ = __webpack_handle_async_dependencies__([_core_js_smart_base__WEBPACK_IMPORTED_MODULE_0__, _core_js_element_manifest__WEBPACK_IMPORTED_MODULE_1__, _core_js_deprecations_js__WEBPACK_IMPORTED_MODULE_2__, _helpers_field_appearance_js__WEBPACK_IMPORTED_MODULE_3__, _core_js_instance_path__WEBPACK_IMPORTED_MODULE_4__, _component_field_size__WEBPACK_IMPORTED_MODULE_5__, lit__WEBPACK_IMPORTED_MODULE_7__, _js_templates_default__WEBPACK_IMPORTED_MODULE_8__, _js_templates_ribbon_js__WEBPACK_IMPORTED_MODULE_9__, _core_js_float_anchor_js__WEBPACK_IMPORTED_MODULE_11__, _core_js_page_language__WEBPACK_IMPORTED_MODULE_13__, _core_js_open_surface_mark__WEBPACK_IMPORTED_MODULE_17__]);
-([_core_js_smart_base__WEBPACK_IMPORTED_MODULE_0__, _core_js_element_manifest__WEBPACK_IMPORTED_MODULE_1__, _core_js_deprecations_js__WEBPACK_IMPORTED_MODULE_2__, _helpers_field_appearance_js__WEBPACK_IMPORTED_MODULE_3__, _core_js_instance_path__WEBPACK_IMPORTED_MODULE_4__, _component_field_size__WEBPACK_IMPORTED_MODULE_5__, lit__WEBPACK_IMPORTED_MODULE_7__, _js_templates_default__WEBPACK_IMPORTED_MODULE_8__, _js_templates_ribbon_js__WEBPACK_IMPORTED_MODULE_9__, _core_js_float_anchor_js__WEBPACK_IMPORTED_MODULE_11__, _core_js_page_language__WEBPACK_IMPORTED_MODULE_13__, _core_js_open_surface_mark__WEBPACK_IMPORTED_MODULE_17__] = __webpack_async_dependencies__.then ? (await __webpack_async_dependencies__)() : __webpack_async_dependencies__);
+/* harmony import */ var _js_form_entry_js__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__("4d258a2ac59f");
+/* harmony import */ var _js_locale_calendar_js__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__("c4779e51fee1");
+/* harmony import */ var _core_js_float_anchor_js__WEBPACK_IMPORTED_MODULE_12__ = __webpack_require__("4dcf76c21762");
+/* harmony import */ var _core_js_breakpoints_js__WEBPACK_IMPORTED_MODULE_13__ = __webpack_require__("1373e294ec38");
+/* harmony import */ var _core_js_page_language__WEBPACK_IMPORTED_MODULE_14__ = __webpack_require__("43090d1c8307");
+/* harmony import */ var _component_json__WEBPACK_IMPORTED_MODULE_15__ = __webpack_require__("d7180f8fbd98");
+/* harmony import */ var _aliases_json__WEBPACK_IMPORTED_MODULE_16__ = __webpack_require__("881c6d727a36");
+/* harmony import */ var _lang_index_mjs__WEBPACK_IMPORTED_MODULE_17__ = __webpack_require__("ddad1383de99");
+/* harmony import */ var _core_js_open_surface_mark__WEBPACK_IMPORTED_MODULE_18__ = __webpack_require__("bf0cea966575");
+var __webpack_async_dependencies__ = __webpack_handle_async_dependencies__([_core_js_smart_base__WEBPACK_IMPORTED_MODULE_0__, _core_js_element_manifest__WEBPACK_IMPORTED_MODULE_1__, _core_js_deprecations_js__WEBPACK_IMPORTED_MODULE_2__, _helpers_field_appearance_js__WEBPACK_IMPORTED_MODULE_3__, _core_js_instance_path__WEBPACK_IMPORTED_MODULE_4__, _component_field_size__WEBPACK_IMPORTED_MODULE_5__, lit__WEBPACK_IMPORTED_MODULE_7__, _js_templates_default__WEBPACK_IMPORTED_MODULE_8__, _js_templates_ribbon_js__WEBPACK_IMPORTED_MODULE_9__, _core_js_float_anchor_js__WEBPACK_IMPORTED_MODULE_12__, _core_js_page_language__WEBPACK_IMPORTED_MODULE_14__, _core_js_open_surface_mark__WEBPACK_IMPORTED_MODULE_18__]);
+([_core_js_smart_base__WEBPACK_IMPORTED_MODULE_0__, _core_js_element_manifest__WEBPACK_IMPORTED_MODULE_1__, _core_js_deprecations_js__WEBPACK_IMPORTED_MODULE_2__, _helpers_field_appearance_js__WEBPACK_IMPORTED_MODULE_3__, _core_js_instance_path__WEBPACK_IMPORTED_MODULE_4__, _component_field_size__WEBPACK_IMPORTED_MODULE_5__, lit__WEBPACK_IMPORTED_MODULE_7__, _js_templates_default__WEBPACK_IMPORTED_MODULE_8__, _js_templates_ribbon_js__WEBPACK_IMPORTED_MODULE_9__, _core_js_float_anchor_js__WEBPACK_IMPORTED_MODULE_12__, _core_js_page_language__WEBPACK_IMPORTED_MODULE_14__, _core_js_open_surface_mark__WEBPACK_IMPORTED_MODULE_18__] = __webpack_async_dependencies__.then ? (await __webpack_async_dependencies__)() : __webpack_async_dependencies__);
 /* harmony import */ var _core_js_smart_base__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(_core_js_smart_base__WEBPACK_IMPORTED_MODULE_0__);
 /* harmony import */ var _core_js_element_manifest__WEBPACK_IMPORTED_MODULE_1___default = /*#__PURE__*/__webpack_require__.n(_core_js_element_manifest__WEBPACK_IMPORTED_MODULE_1__);
 /* harmony import */ var _core_js_deprecations_js__WEBPACK_IMPORTED_MODULE_2___default = /*#__PURE__*/__webpack_require__.n(_core_js_deprecations_js__WEBPACK_IMPORTED_MODULE_2__);
 /* harmony import */ var _core_js_instance_path__WEBPACK_IMPORTED_MODULE_4___default = /*#__PURE__*/__webpack_require__.n(_core_js_instance_path__WEBPACK_IMPORTED_MODULE_4__);
 /* harmony import */ var lit__WEBPACK_IMPORTED_MODULE_7___default = /*#__PURE__*/__webpack_require__.n(lit__WEBPACK_IMPORTED_MODULE_7__);
-/* harmony import */ var _core_js_page_language__WEBPACK_IMPORTED_MODULE_13___default = /*#__PURE__*/__webpack_require__.n(_core_js_page_language__WEBPACK_IMPORTED_MODULE_13__);
-/* harmony import */ var _core_js_open_surface_mark__WEBPACK_IMPORTED_MODULE_17___default = /*#__PURE__*/__webpack_require__.n(_core_js_open_surface_mark__WEBPACK_IMPORTED_MODULE_17__);
+/* harmony import */ var _core_js_page_language__WEBPACK_IMPORTED_MODULE_14___default = /*#__PURE__*/__webpack_require__.n(_core_js_page_language__WEBPACK_IMPORTED_MODULE_14__);
+/* harmony import */ var _core_js_open_surface_mark__WEBPACK_IMPORTED_MODULE_18___default = /*#__PURE__*/__webpack_require__.n(_core_js_open_surface_mark__WEBPACK_IMPORTED_MODULE_18__);
+
 
 
 
@@ -2163,7 +2282,7 @@ function normalizeLocale(value = '', node = null) {
   // is the opposite of the rule (peer session, 2026-10-11).
 
 
-  return (0,_core_js_page_language__WEBPACK_IMPORTED_MODULE_13__.pageLocale)(node ?? globalThis.document?.documentElement ?? null);
+  return (0,_core_js_page_language__WEBPACK_IMPORTED_MODULE_14__.pageLocale)(node ?? globalThis.document?.documentElement ?? null);
 }
 
 function capitalizeFirstLetter(value = '') {
@@ -2319,11 +2438,11 @@ function getLabels(node) {
 // ElementInternals.
 
 
-const DatepickerElement = (0,_core_js_element_manifest__WEBPACK_IMPORTED_MODULE_1__.elementFromManifest)(_component_json__WEBPACK_IMPORTED_MODULE_14__, {
+const DatepickerElement = (0,_core_js_element_manifest__WEBPACK_IMPORTED_MODULE_1__.elementFromManifest)(_component_json__WEBPACK_IMPORTED_MODULE_15__, {
   base: (_core_js_smart_base__WEBPACK_IMPORTED_MODULE_0___default()),
-  lang: _lang_index_mjs__WEBPACK_IMPORTED_MODULE_16__.files,
+  lang: _lang_index_mjs__WEBPACK_IMPORTED_MODULE_17__.files,
   source: 'ru',
-  aliases: _aliases_json__WEBPACK_IMPORTED_MODULE_15__,
+  aliases: _aliases_json__WEBPACK_IMPORTED_MODULE_16__,
   actions: {
     'open-panel'({
       options
@@ -3186,7 +3305,11 @@ class SfDatepicker extends (0,_helpers_form_field__WEBPACK_IMPORTED_MODULE_6__.S
         year: date.getFullYear(),
         month: date.getMonth()
       });
-    }
+    } // A new form name holds at once, as a native control's does; the first
+    // names wait for the element to connect and draw.
+
+
+    if ((name === 'input-name' || name === 'name') && oldValue !== newValue && this._written) this.sfSyncForm();
   }
 
   get value() {
@@ -3363,7 +3486,7 @@ class SfDatepicker extends (0,_helpers_form_field__WEBPACK_IMPORTED_MODULE_6__.S
   get placeholder() {
     const written = this.getAttribute('placeholder') || '';
     if (written || !this.typed) return written;
-    return (0,_js_locale_calendar_js__WEBPACK_IMPORTED_MODULE_10__.formatPlaceholder)(this.format, this.locale);
+    return (0,_js_locale_calendar_js__WEBPACK_IMPORTED_MODULE_11__.formatPlaceholder)(this.format, this.locale);
   } // What the form gets (§17.1): the ISO date, never the display text; a
   // range as start/end (an ISO 8601 interval); nothing while disabled.
 
@@ -3377,6 +3500,18 @@ class SfDatepicker extends (0,_helpers_form_field__WEBPACK_IMPORTED_MODULE_6__.S
     } = this;
     if (startValue && endValue) return `${startValue}/${endValue}`;
     return startValue || '';
+  } // The value under input-name when that is not the host's own name
+  // (js/form-entry.js). sfFormValue() stays the bare value.
+
+
+  sfSyncForm() {
+    if (!this.sfInternals) return;
+
+    try {
+      this.sfInternals.setFormValue(...(0,_js_form_entry_js__WEBPACK_IMPORTED_MODULE_10__.formEntry)(this.sfFormValue(), this.getAttribute('input-name') || '', this.getAttribute('name') || ''));
+    } catch (error) {
+      this.reportComponentError?.(error, 'form');
+    }
   }
 
   fieldValidity() {
@@ -3506,7 +3641,7 @@ class SfDatepicker extends (0,_helpers_form_field__WEBPACK_IMPORTED_MODULE_6__.S
       return Number.isInteger(day) && day >= 0 && day <= 7 ? day % 7 : 1;
     }
 
-    return (0,_js_locale_calendar_js__WEBPACK_IMPORTED_MODULE_10__.localeWeekStart)(this.locale);
+    return (0,_js_locale_calendar_js__WEBPACK_IMPORTED_MODULE_11__.localeWeekStart)(this.locale);
   }
 
   get locale() {
@@ -3523,7 +3658,7 @@ class SfDatepicker extends (0,_helpers_form_field__WEBPACK_IMPORTED_MODULE_6__.S
 
 
   get weekendDays() {
-    return (0,_js_locale_calendar_js__WEBPACK_IMPORTED_MODULE_10__.weekendDays)(this.weekend, this.locale);
+    return (0,_js_locale_calendar_js__WEBPACK_IMPORTED_MODULE_11__.weekendDays)(this.weekend, this.locale);
   } // The display format of the mode. A written format the mode cannot use is
   // completed: datetime adds « HH:mm» to a date format, time takes HH:mm.
   // Without one the date's format is the locale's (owner decision C62): the
@@ -3536,10 +3671,10 @@ class SfDatepicker extends (0,_helpers_form_field__WEBPACK_IMPORTED_MODULE_6__.S
   get format() {
     const written = this.getAttribute('format') || '';
     const mode = this.mode;
-    if (mode === 'date') return written || (0,_js_locale_calendar_js__WEBPACK_IMPORTED_MODULE_10__.localeDateFormat)(this.locale);
+    if (mode === 'date') return written || (0,_js_locale_calendar_js__WEBPACK_IMPORTED_MODULE_11__.localeDateFormat)(this.locale);
     if (mode === 'time') return written && formatPattern(written, 'time') ? written : 'HH:mm';
     if (written && formatPattern(written, 'datetime')) return written;
-    return `${written && formatPattern(written, 'date') ? written : (0,_js_locale_calendar_js__WEBPACK_IMPORTED_MODULE_10__.localeDateFormat)(this.locale)} HH:mm`;
+    return `${written && formatPattern(written, 'date') ? written : (0,_js_locale_calendar_js__WEBPACK_IMPORTED_MODULE_11__.localeDateFormat)(this.locale)} HH:mm`;
   } // The name for a field whose label is drawn outside it -- a record panel
   // prints the label itself, and passing it to the control printed it twice.
 
@@ -4017,7 +4152,7 @@ class SfDatepicker extends (0,_helpers_form_field__WEBPACK_IMPORTED_MODULE_6__.S
 
   get usesRibbon() {
     if (!this.range || !this.input || this._ribbonUnavailable) return false;
-    return (0,_core_js_breakpoints_js__WEBPACK_IMPORTED_MODULE_12__.matchesBreakpoint)('lg', {
+    return (0,_core_js_breakpoints_js__WEBPACK_IMPORTED_MODULE_13__.matchesBreakpoint)('lg', {
       below: true
     });
   }
@@ -4901,7 +5036,7 @@ class SfDatepicker extends (0,_helpers_form_field__WEBPACK_IMPORTED_MODULE_6__.S
       return;
     }
 
-    if (!(0,_core_js_open_surface_mark__WEBPACK_IMPORTED_MODULE_17__.isTopOpenSurface)(this)) {
+    if (!(0,_core_js_open_surface_mark__WEBPACK_IMPORTED_MODULE_18__.isTopOpenSurface)(this)) {
       return;
     }
 
@@ -4921,7 +5056,7 @@ class SfDatepicker extends (0,_helpers_form_field__WEBPACK_IMPORTED_MODULE_6__.S
 
   syncOverlayListeners() {
     const open = Boolean(this.input && this.open);
-    (0,_core_js_open_surface_mark__WEBPACK_IMPORTED_MODULE_17__.holdOpenSurfaceMark)(this, open);
+    (0,_core_js_open_surface_mark__WEBPACK_IMPORTED_MODULE_18__.holdOpenSurfaceMark)(this, open);
 
     if (open) {
       document.addEventListener('click', this._documentClickHandler);
@@ -4933,7 +5068,7 @@ class SfDatepicker extends (0,_helpers_form_field__WEBPACK_IMPORTED_MODULE_6__.S
   }
 
   removeOverlayListeners() {
-    (0,_core_js_open_surface_mark__WEBPACK_IMPORTED_MODULE_17__.holdOpenSurfaceMark)(this, false);
+    (0,_core_js_open_surface_mark__WEBPACK_IMPORTED_MODULE_18__.holdOpenSurfaceMark)(this, false);
     document.removeEventListener('click', this._documentClickHandler);
     document.removeEventListener('keydown', this._documentKeydownHandler, true);
     this.stopPanelPosition();
@@ -4964,7 +5099,7 @@ class SfDatepicker extends (0,_helpers_form_field__WEBPACK_IMPORTED_MODULE_6__.S
       });
       this._panelAnchorPanel = panel;
       this._panelAnchorTrigger = trigger;
-      this._panelAnchor = (0,_core_js_float_anchor_js__WEBPACK_IMPORTED_MODULE_11__.anchorFloating)(trigger, panel, {
+      this._panelAnchor = (0,_core_js_float_anchor_js__WEBPACK_IMPORTED_MODULE_12__.anchorFloating)(trigger, panel, {
         side: 'block-end',
         align: 'start',
         fitHeight: true,
@@ -5614,6 +5749,39 @@ class SfDatepicker extends (0,_helpers_form_field__WEBPACK_IMPORTED_MODULE_6__.S
 SfDatepicker.define('sf-input-date');
 __webpack_async_result__();
 } catch(e) { __webpack_async_result__(e); } });
+
+/***/ },
+
+/***/ "4d258a2ac59f"
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   formEntry: () => (/* binding */ formEntry)
+/* harmony export */ });
+// The form name of the value (1.18.3). The browser names a form-associated
+// element's entry after the host's own `name` attribute and leaves the element
+// out of the form when there is none, so `input-name` -- which wins over `name`
+// -- has to reach the form as an entry of its own. No DOM, so the rule is
+// unit-tested as it is (tests/input-date-input-name.contract.test.mjs).
+
+/**
+ * The arguments of ElementInternals.setFormValue() for a value. Under the
+ * host's own name: the value alone, and the browser names it. Under another
+ * name: one entry with that name, which the browser submits instead of the
+ * host's, and the bare value as the state it keeps for the element.
+ *
+ * @param {string|null} value sfFormValue(): null submits nothing.
+ * @param {string} inputName the input-name attribute.
+ * @param {string} hostName the host's name attribute.
+ * @returns {[value: string|FormData|null, state?: string]}
+ */
+function formEntry(value, inputName, hostName) {
+  if (value === null || value === undefined || !inputName || inputName === hostName) return [value];
+  const entry = new FormData();
+  entry.append(inputName, value);
+  return [entry, value];
+}
 
 /***/ },
 
@@ -6344,7 +6512,7 @@ module.exports = /*#__PURE__*/JSON.parse('{"$comment":"Dated aliases for the shi
 /***/ "d7180f8fbd98"
 (module) {
 
-module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.input-date","tag":"sf-input-date","version":"1.18.2","kind":"leaf","settings":{"date":{"type":"string","default":""},"start-value":{"type":"string","default":""},"end-value":{"type":"string","default":""},"max-date":{"type":"string","default":""},"min-date":{"type":"string","default":""},"mode":{"type":"enum","values":["date","datetime","time"],"default":"date"},"min-time":{"type":"string","default":""},"max-time":{"type":"string","default":""},"minute-step":{"type":"number","default":1,"integer":true,"min":1,"max":60},"range":{"type":"boolean","default":false},"month":{"type":"number","optional":true,"integer":true,"min":0,"max":11},"year":{"type":"number","optional":true,"integer":true},"context":{"type":"enum","values":["","month","year"],"default":""},"week-start":{"type":"number","optional":true,"integer":true,"min":0,"max":6},"weekend":{"type":"string","default":""},"locale":{"type":"string","default":""},"format":{"type":"string","default":""},"close-on-select":{"type":"boolean","default":true},"input":{"type":"boolean","default":true},"portal":{"type":"boolean","default":true},"appearance":{"type":"enum","values":["bordered","filled"],"default":"bordered"},"input-type":{"type":"string","default":"bordered"},"size":{"type":"enum","values":["1/3","1/2","1","2","3"],"default":"1"},"width":{"type":"enum","values":["","short","medium","long"],"default":""},"input-size":{"type":"enum","values":["1/3","1/2","1","2","3"],"default":"1"},"input-name":{"type":"string","default":""},"placeholder":{"type":"string","default":""},"label":{"type":"string","default":""},"disabled":{"type":"boolean","default":false},"required":{"type":"boolean","default":false},"invalid":{"type":"boolean","default":false},"error-message":{"type":"string","default":""},"hint":{"type":"string","default":""},"help":{"type":"string","default":""},"icon-start":{"type":"icon","default":""},"left-icon":{"type":"icon","default":""},"hint-icon":{"type":"icon","default":""},"input-root-class":{"type":"string","default":""},"mask":{"type":"boolean","default":false},"mask-pattern":{"type":"string","default":""},"mask-lazy":{"type":"boolean","default":false},"mask-placeholder-char":{"type":"string","default":"_"},"mask-options":{"type":"string","default":""},"name":{"type":"string","default":""},"preset":{"type":"string","default":""},"readonly":{"type":"boolean","default":false},"presets":{"type":"list","default":[],"of":{"id":"id","label":{"type":"string","optional":true},"relative":{"type":"enum","values":["today","yesterday","last-7-days","last-30-days","this-week","last-week","this-month","last-month","this-year","tomorrow","next-week","next-month"],"optional":true},"range":{"type":"list","optional":true}}},"holidays":{"type":"list","default":[],"of":{"date":"string","kind":{"type":"enum","values":["holiday","day-off","working-day"]},"name":{"type":"string","optional":true}}},"day-marks":{"type":"object","default":{},"of":{"count":{"type":"number","integer":true,"optional":true},"tone":{"type":"enum","values":["primary","error","warning","success","tertiary","neutral"],"optional":true},"label":{"type":"string","optional":true}}}},"values":{"value":{"type":"string","default":""},"open":{"type":"boolean","default":false}},"events":{"change":{"carries":{"value":"object","date":"string","start-value":"string","end-value":"string","formatted-value":"string","iso-value":"string","range":"boolean","format":"string","preset":"object","mode":"string","time":"string"}}},"actions":{"open-panel":{"with":{"options":"object"}},"close-panel":{"with":{"options":"object"}},"toggle-panel":{},"choose-preset":{"with":{"item":"object"}},"choose-custom-range":{},"refresh":{}},"form":{"value":"value","name":"name","default":"value","submits":"value","reset":"default","required":"required","disabled":"disabled","readonly":"readonly","validity":["value-missing","custom-error"]},"layer":{"kind":"surface","traps-focus":false},"css-variables":{"--sf-datepicker-background-color":{"type":"color","state":"open"},"--sf-datepicker-day-color":{"type":"color","state":"rest"},"--sf-datepicker-selected-background-color":{"type":"color","state":"selected"},"--sf-datepicker-selected-color":{"type":"color","state":"selected"},"--sf-datepicker-range-background-color":{"type":"color","state":"in-range"},"--sf-datepicker-weekday-color":{"type":"color","state":"rest"},"--sf-datepicker-day-off":{"type":"color","state":"rest"}}}');
+module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.input-date","tag":"sf-input-date","version":"1.18.3","kind":"leaf","settings":{"date":{"type":"string","default":""},"start-value":{"type":"string","default":""},"end-value":{"type":"string","default":""},"max-date":{"type":"string","default":""},"min-date":{"type":"string","default":""},"mode":{"type":"enum","values":["date","datetime","time"],"default":"date"},"min-time":{"type":"string","default":""},"max-time":{"type":"string","default":""},"minute-step":{"type":"number","default":1,"integer":true,"min":1,"max":60},"range":{"type":"boolean","default":false},"month":{"type":"number","optional":true,"integer":true,"min":0,"max":11},"year":{"type":"number","optional":true,"integer":true},"context":{"type":"enum","values":["","month","year"],"default":""},"week-start":{"type":"number","optional":true,"integer":true,"min":0,"max":6},"weekend":{"type":"string","default":""},"locale":{"type":"string","default":""},"format":{"type":"string","default":""},"close-on-select":{"type":"boolean","default":true},"input":{"type":"boolean","default":true},"portal":{"type":"boolean","default":true},"appearance":{"type":"enum","values":["bordered","filled"],"default":"bordered"},"input-type":{"type":"string","default":"bordered"},"size":{"type":"enum","values":["1/3","1/2","1","2","3"],"default":"1"},"width":{"type":"enum","values":["","short","medium","long"],"default":""},"input-size":{"type":"enum","values":["1/3","1/2","1","2","3"],"default":"1"},"input-name":{"type":"string","default":""},"placeholder":{"type":"string","default":""},"label":{"type":"string","default":""},"disabled":{"type":"boolean","default":false},"required":{"type":"boolean","default":false},"invalid":{"type":"boolean","default":false},"error-message":{"type":"string","default":""},"hint":{"type":"string","default":""},"help":{"type":"string","default":""},"icon-start":{"type":"icon","default":""},"left-icon":{"type":"icon","default":""},"hint-icon":{"type":"icon","default":""},"input-root-class":{"type":"string","default":""},"mask":{"type":"boolean","default":false},"mask-pattern":{"type":"string","default":""},"mask-lazy":{"type":"boolean","default":false},"mask-placeholder-char":{"type":"string","default":"_"},"mask-options":{"type":"string","default":""},"name":{"type":"string","default":""},"preset":{"type":"string","default":""},"readonly":{"type":"boolean","default":false},"presets":{"type":"list","default":[],"of":{"id":"id","label":{"type":"string","optional":true},"relative":{"type":"enum","values":["today","yesterday","last-7-days","last-30-days","this-week","last-week","this-month","last-month","this-year","tomorrow","next-week","next-month"],"optional":true},"range":{"type":"list","optional":true}}},"holidays":{"type":"list","default":[],"of":{"date":"string","kind":{"type":"enum","values":["holiday","day-off","working-day"]},"name":{"type":"string","optional":true}}},"day-marks":{"type":"object","default":{},"of":{"count":{"type":"number","integer":true,"optional":true},"tone":{"type":"enum","values":["primary","error","warning","success","tertiary","neutral"],"optional":true},"label":{"type":"string","optional":true}}}},"values":{"value":{"type":"string","default":""},"open":{"type":"boolean","default":false}},"events":{"change":{"carries":{"value":"object","date":"string","start-value":"string","end-value":"string","formatted-value":"string","iso-value":"string","range":"boolean","format":"string","preset":"object","mode":"string","time":"string"}}},"actions":{"open-panel":{"with":{"options":"object"}},"close-panel":{"with":{"options":"object"}},"toggle-panel":{},"choose-preset":{"with":{"item":"object"}},"choose-custom-range":{},"refresh":{}},"form":{"value":"value","name":"name","default":"value","submits":"value","reset":"default","required":"required","disabled":"disabled","readonly":"readonly","validity":["value-missing","custom-error"]},"layer":{"kind":"surface","traps-focus":false},"css-variables":{"--sf-datepicker-background-color":{"type":"color","state":"open"},"--sf-datepicker-day-color":{"type":"color","state":"rest"},"--sf-datepicker-selected-background-color":{"type":"color","state":"selected"},"--sf-datepicker-selected-color":{"type":"color","state":"selected"},"--sf-datepicker-range-background-color":{"type":"color","state":"in-range"},"--sf-datepicker-weekday-color":{"type":"color","state":"rest"},"--sf-datepicker-day-off":{"type":"color","state":"rest"}}}');
 
 /***/ },
 

@@ -518,6 +518,9 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   anchorFloating: () => (/* binding */ anchorFloating),
 /* harmony export */   floatEngine: () => (/* binding */ floatEngine),
+/* harmony export */   followRows: () => (/* binding */ followRows),
+/* harmony export */   holdScroll: () => (/* binding */ holdScroll),
+/* harmony export */   rowsArea: () => (/* binding */ rowsArea),
 /* harmony export */   supportsCssAnchoring: () => (/* binding */ supportsCssAnchoring)
 /* harmony export */ });
 /* harmony import */ var _position_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("116963e5e31b");
@@ -865,7 +868,34 @@ function plan(side, align, settings, geometry) {
 const CSS_WRITTEN = ['position', 'top', 'right', 'bottom', 'left', 'margin', 'max-width', 'max-height', 'position-anchor', 'position-area', 'position-try-fallbacks', 'position-try-order', 'justify-self', 'align-self'];
 const ARROW_WRITTEN = ['--sf-position-arrow-x', '--sf-position-arrow-y']; // A scroll that has not ended: no event for this long, or a scrollend.
 
-const SETTLE_MS = 120;
+const SETTLE_MS = 120; // The part of a panel whose rows scroll, now: a menu's level with a search
+// scrolls its list where the level before it scrolled the whole content.
+
+const scrollsRows = one => one.isConnected && one.scrollHeight > one.clientHeight + 1;
+
+function rowsArea(floating) {
+  return [...floating.querySelectorAll('*')].find(one => scrollsRows(one) && /^(?:auto|scroll)$/u.test(getComputedStyle(one).overflowY));
+} // Whether a fitted panel still has rows to scroll. `kept.area` follows them to
+// another part of the panel; false when nothing in it scrolls any more.
+
+function followRows(kept, floating) {
+  if (!scrollsRows(kept.area)) kept.area = rowsArea(floating) ?? kept.area;
+  return scrollsRows(kept.area);
+} // Where everything inside a panel stands scrolled, read before its height cap
+// is taken off or changed; the returned function puts it back.
+
+function holdScroll(floating) {
+  const held = [floating, ...floating.querySelectorAll('*')].filter(one => one.scrollTop || one.scrollLeft).map(one => [one, one.scrollTop, one.scrollLeft]);
+  return () => {
+    for (const [one, top, left] of held) {
+      if (one.scrollTop !== top || one.scrollLeft !== left) one.scrollTo({
+        top,
+        left,
+        behavior: 'instant'
+      });
+    }
+  };
+}
 /**
  * Keeps `floating` anchored to `reference`, by CSS where it can and by
  * SF.Position.anchor() where it cannot. options: SF.Position.anchor()'s
@@ -928,7 +958,10 @@ function anchorFloating(reference, floating, options = {}) {
   // width and inline place, the window, and the panel's own size changes.
 
   let natural = NaN;
-  let measuredFor = '';
+  let measuredFor = ''; // The plan last written, and the fitted placement the panel keeps (below).
+
+  let planned = null;
+  let kept = null;
 
   const writeArrow = (box, panel) => {
     if (!settings.arrow) return;
@@ -950,7 +983,12 @@ function anchorFloating(reference, floating, options = {}) {
   // and its rules are still released from the sheet that holds them.
 
 
-  let nameSheet = null;
+  let nameSheet = null; // Written only when it changes: a panel rewritten while the compositor
+  // scrolls is drawn off its anchor for a frame.
+
+  const put = (name, value) => {
+    if (style.getPropertyValue(name) !== value) style.setProperty(name, value);
+  };
 
   const holdAnchorName = () => {
     const entry = anchorName ? nameSheet : anchorSheet(anchorBox.getRootNode());
@@ -985,16 +1023,20 @@ function anchorFloating(reference, floating, options = {}) {
     anchorName = '';
     written_ = '';
     natural = NaN;
+    kept = null;
   }; // The script: SF.Position.anchor(), which writes data-sf-side itself; the
   // arrow is read after each placement. It is the fallback: the panel was
   // lifted here, so it does not lift it again.
 
 
-  const startScript = () => {
+  const startScript = (putBack = null) => {
     controller.engine = 'script';
     script = Position.anchor(reference, floating, { ...settings,
       topLayer: false,
       onPosition: position => {
+        // Its first placement gives the panel a height again.
+        putBack?.();
+        putBack = null;
         controller.side = position.side;
         writeArrow(Position.referenceRect(reference), floating.getBoundingClientRect());
         settings.onPosition?.({ ...position,
@@ -1108,6 +1150,10 @@ function anchorFloating(reference, floating, options = {}) {
 
     const maxHeight = settings.fitHeight && !across ? `min(${Number.isFinite(heightCap) ? `${heightCap}px` : '100vh'}, max(0px, ${height}px - 2 * ${padding}))` : '';
     const widthRule = settings.matchWidth ? `min(anchor-size(width), max(0px, ${crossRoom}))` : '';
+    planned = {
+      tries,
+      metrics
+    };
     const signature = JSON.stringify([base, tries, metrics, maxWidth, maxHeight, widthRule, measure]);
     holdAnchorName();
     const entry = nameSheet;
@@ -1117,16 +1163,16 @@ function anchorFloating(reference, floating, options = {}) {
     const rules = tries.map((tactic, index) => `@position-try ${names[index]} { ${placementDeclarations(tactic, metrics).map(([name, value]) => `${name}: ${value};`).join(' ')} }`);
     entry.rules.set(`${anchorName}|try`, rules.join('\n'));
     writeAnchorRules(entry);
-    style.position = 'fixed';
+    put('position', 'fixed');
 
-    for (const [name, value] of placementDeclarations(base, metrics)) style.setProperty(name, value);
+    for (const [name, value] of placementDeclarations(base, metrics)) put(name, value);
 
-    style.setProperty('position-anchor', anchorName);
-    style.setProperty('position-try-fallbacks', names.length ? names.join(', ') : 'none');
-    style.setProperty('position-try-order', 'normal');
-    style.maxWidth = maxWidth;
-    if (maxHeight) style.maxHeight = maxHeight;else style.removeProperty('max-height');
-    if (settings.matchWidth === 'min') style.minWidth = widthRule;else if (settings.matchWidth) style.width = widthRule;
+    put('position-anchor', anchorName);
+    put('position-try-fallbacks', names.length ? names.join(', ') : 'none');
+    put('position-try-order', 'normal');
+    put('max-width', maxWidth);
+    if (maxHeight) put('max-height', maxHeight);else style.removeProperty('max-height');
+    if (settings.matchWidth === 'min') put('min-width', widthRule);else if (settings.matchWidth) put('width', widthRule);
   }; // Measured, then written: the panel's natural width says whether it keeps
   // its alignment or shifts (or, beside its anchor, which side has the room).
   // Both in one task: no frame shows the measuring. The width is measured
@@ -1136,8 +1182,7 @@ function anchorFloating(reference, floating, options = {}) {
   // end of each wheel step re-wrote it, and every popup was 20 px off).
 
 
-  const placeCss = () => {
-    const box = anchorBox.getBoundingClientRect();
+  const planCss = box => {
     const key = [box.left, box.right, box.height].map(Math.round).concat([document.documentElement.clientWidth, document.documentElement.clientHeight]).join(' ');
 
     if (!Number.isFinite(natural) || key !== measuredFor) {
@@ -1147,6 +1192,73 @@ function anchorFloating(reference, floating, options = {}) {
     }
 
     writeCss(box, natural);
+  }; // A panel fitted to its room keeps the tactic the browser chose as its own
+  // placement, the others its fallbacks as before. Left among the tries it was
+  // laid out after placements without a height cap, in which its rows need no
+  // scrollbar, and the rows lost their scroll on every layout: in WebKit
+  // always, in Chromium in rtl and whenever the panel was written again. The
+  // browser still places and moves the panel (C452).
+  //
+  // Kept while the choice would come out the same: the rows still overflow,
+  // the side is still the roomier one and the whole panel fits on neither. The
+  // whole height is the panel's and what its rows overflow by. The panel's
+  // height is not compared with its room: with that comparison Chrome wrote the
+  // panel again while the page scrolled.
+
+
+  const keepsFitted = box => {
+    const {
+      side,
+      width,
+      place
+    } = kept;
+    if (place !== placeOf(box) || !followRows(kept, floating)) return false;
+    const {
+      area
+    } = kept;
+    const panel = floating.getBoundingClientRect();
+    if (Math.abs(panel.width - width) > 0.5) return false;
+    const rooms = {
+      top: box.top,
+      bottom: document.documentElement.clientHeight - box.bottom
+    };
+    const other = settings.flip ? rooms[OPPOSITE[side]] : -Infinity;
+    return rooms[side] >= other && Math.max(rooms[side], other) - lengthsNow().gap < panel.height + area.scrollHeight - area.clientHeight;
+  };
+
+  const placeOf = box => `${Math.round(box.left)} ${Math.round(box.right)} ${lengthsNow().key}`;
+
+  const placeCss = () => {
+    const box = anchorBox.getBoundingClientRect();
+    if (kept && keepsFitted(box)) return; // The choice is the browser's again, for this task: the panel is laid out
+    // without a height cap, so where its rows stood is put back.
+
+    const putBack = holdScroll(floating);
+
+    if (kept) {
+      kept = null;
+      written_ = '';
+    }
+
+    planCss(box);
+    const fitted = planned?.tries.find(one => one.height === 'fit');
+
+    if (fitted && getComputedStyle(floating).maxHeight === planned.metrics.stretch) {
+      const area = rowsArea(floating);
+
+      if (area) {
+        for (const [name, value] of placementDeclarations(fitted, planned.metrics)) put(name, value);
+
+        kept = {
+          area,
+          side: fitted.side,
+          width: floating.getBoundingClientRect().width,
+          place: placeOf(box)
+        };
+      }
+    }
+
+    putBack();
   }; // Where the browser put it: the side, the arrow, and whether it stayed in
   // the window clear of its trigger. Read only at rest, where the boxes are
   // the ones drawn.
@@ -1189,13 +1301,14 @@ function anchorFloating(reference, floating, options = {}) {
       engine: 'css'
     });
   }; // Hands the panel to the script: no tactic keeps it in the window clear of
-  // its trigger. Floating UI shifts and narrows it.
+  // its trigger. Floating UI shifts and narrows it. Between the two the panel
+  // has no height cap, so where its rows stood is put back.
 
 
-  const toScript = () => {
+  const toScript = (putBack = holdScroll(floating)) => {
     restore(written);
     releaseAnchorName();
-    startScript();
+    startScript(putBack);
   };
 
   const scrolling = () => view.performance.now() - lastScroll < SETTLE_MS;
@@ -1238,11 +1351,15 @@ function anchorFloating(reference, floating, options = {}) {
 
   const retryCss = () => {
     if (forced || !script || !anchorBox || floatEngine(reference, floating, settings) !== 'css') return;
+    const putBack = holdScroll(floating);
     stopScript();
     controller.engine = 'css';
     placeCss();
     const read = readCss();
-    if (read.bad) toScript();else report(read);
+    if (read.bad) toScript(putBack);else {
+      putBack();
+      report(read);
+    }
   };
 
   const settle = () => {

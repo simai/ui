@@ -15190,9 +15190,17 @@ function anchor(reference, floating, options = {}) {
       frame = 0;
       request(false);
     });
-  };
+  }; // @internal autoUpdate 'move': only a reference the layout moved is followed,
+  // for sf-dropdown, which hears the scroll and the resizes itself. Not part of
+  // the public settings of anchor(); it may change without notice.
 
-  const cleanups = settings.autoUpdate ? [// Resize of the window or an overflow ancestor, and of the panel or its
+
+  const onlyMove = settings.autoUpdate === 'move';
+  const cleanups = onlyMove ? [(0,_floating_ui_dom__WEBPACK_IMPORTED_MODULE_0__.autoUpdate)(measured, floating, follow, {
+    ancestorScroll: false,
+    ancestorResize: false,
+    elementResize: false
+  })] : settings.autoUpdate ? [// Resize of the window or an overflow ancestor, and of the panel or its
   // reference: a full fit (also the first one).
   (0,_floating_ui_dom__WEBPACK_IMPORTED_MODULE_0__.autoUpdate)(measured, floating, controller.update, {
     ancestorScroll: false,
@@ -15220,7 +15228,7 @@ function anchor(reference, floating, options = {}) {
     }
   };
 
-  if (!settings.autoUpdate) controller.update();
+  if (!settings.autoUpdate || onlyMove) controller.update();
   return controller;
 }
 const Position = Object.freeze({
@@ -17641,7 +17649,7 @@ __webpack_require__.r(__webpack_exports__);
 // core.runtime.json). A set's release says the lowest version it needs, and
 // the index lookup keeps the releases this Core satisfies. Moved by hand with
 // the passport; tests/component-set-loader.contract.test.mjs holds them equal.
-const CORE_RUNTIME = '1.106.0';
+const CORE_RUNTIME = '1.108.0';
 const SET_NAME = /^[a-z][a-z0-9-]*$/u;
 const SET_INDEX_FORMAT = 'simai.framework.set-index';
 const SET_INDEX_URL = 'https://cdn.jsdelivr.net/npm/@simai-studio/sets@1/index.json';
@@ -29465,7 +29473,7 @@ const PRINTED_ELEMENT_TABLE = Object.freeze({
     },
     "kind": "custom-element",
     "manifest": "smart.dropdown",
-    "version": "1.26.0"
+    "version": "1.26.2"
   },
   "sf-icon": {
     "inputs": {
@@ -33046,7 +33054,8 @@ function renderTable(node, marks = NO_MARKS) {
   const table = `${caption}${head}${body}`;
   // No frame, with stripes (owner 2026-12-12, Larena msg-30c0accb): the
   // look Docara gives its tables, in a block that scrolls sideways when the
-  // columns do not fit; the table's own margin is the flow's gap.
+  // columns do not fit. The table has no margin in either look; the space
+  // under the block is the composition sheet's, on this wrapper.
   if (stripe) return `<div class="overflow-x-auto"${id(node)}><table class="table table-stripe m-0"${marks.table('rows')}>${table}</table></div>`;
   return `<div class="table-frame"${id(node)}><table class="table"${marks.table('rows')}>${table}</table></div>`;
 }

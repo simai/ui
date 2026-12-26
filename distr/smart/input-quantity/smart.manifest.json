@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.input-quantity",
-  "version": "1.13.3",
+  "version": "1.13.5",
   "title": "Quantity",
   "summary": "A number field with «−» and «+»: a WAI-ARIA spinbutton with bounds, a step and digits, strict typing in the page's language, ArrowUp/ArrowDown, PageUp/PageDown and Home/End, a held stepper repeats; label, help, error, required, disabled, read-only, the three field sizes and the inherited value as every field has them.",
   "kind": "smart",
@@ -90,7 +90,7 @@
       "step": {
         "type": "number",
         "default": 1,
-        "description": "How far «−», «+», ArrowUp and ArrowDown move the value. A positive number; anything else is 1. Its decimals are the field's digits unless `precision` says otherwise."
+        "description": "How far «−», «+», ArrowUp and ArrowDown move the value. A positive number; anything else is 1. A step given here is a rule too: a number off it, counted from `min` or from 0, is invalid (step mismatch); without one, or with one that is no positive number, no multiple is checked. Its decimals are the field's digits unless `precision` says otherwise."
       },
       "page-step": {
         "type": "number",
@@ -495,7 +495,7 @@
       "canonical": true
     },
     "sf-input-quantity-remove": {
-      "summary": "Owner decision C122. A request to remove the line the field counts, in the remove mode: the trash was pressed, or «0» was typed and committed with Enter. The field changes nothing itself; the page removes the line. Not cancelled after a typed «0», the typing is taken back; cancelled, the «0» is committed as any number past the bound (kept, with its error).",
+      "summary": "Owner decision C122. A request to remove the line the field counts, in the remove mode: the trash was pressed, or «0» was typed and committed with Enter. The field changes nothing itself; the page removes the line. Not cancelled after a typed «0», the typing is taken back, and a page that wrote the 0 down as it was typed gets input with the number that is back, while the line stays; cancelled, the «0» is committed as any number past the bound (kept, with its error).",
       "payload": {
         "type": "object",
         "required": [
@@ -683,7 +683,7 @@
     "source_artifacts": [
       {
         "path": "src/smart/input-quantity/index.js",
-        "sha256": "2f1d985ad7dbb23adc45e57e1dded6bae66ff8f6b6626afc31bc040902744619"
+        "sha256": "74f2949158a1d5ec2b30d82c372305430fe8092cb00f3e00cf779aefafac2b76"
       },
       {
         "path": "src/smart/input-quantity/value.mjs",
@@ -699,7 +699,7 @@
       },
       {
         "path": "src/smart/input-quantity/docs.md",
-        "sha256": "da4c7482f017cd5323674826ec678b275bdd22bcb053052347b88924ed83de50"
+        "sha256": "9256141e13a54ef374115ddb303a61fe3049cfbbb75e2c8ad1b82d90a3e1c37e"
       }
     ],
     "generated_runtime": []

@@ -5650,12 +5650,12 @@ body {
   }
 }
 @layer sf.components {
-  :is([data-sf-composition-part=content], section[data-sf-composition-id], [data-sf-composition-area], .sf-composition-column, :where([data-sf-composition-part=content].grid > .min-w-0:not([data-sf-composition-id]))) > :first-child {
+  :is([data-sf-composition-part=content], section[data-sf-composition-id], [data-sf-composition-area], .sf-composition-column, :where([data-sf-composition-part=content].grid > .min-w-0:not([data-sf-composition-id]))):not(:where([data-sf-composition-landmark=main]:not(.sf-composition-region):not([data-sf-outlet] > *) > section.p-y-0:not([class*=":p-y-"]):not([class^=bg-]):not([class*=" bg-"]):not([class*=":bg-"]):first-child, [data-sf-composition-landmark=main]:not(.sf-composition-region):not([data-sf-outlet] > *) > section.p-y-0:not([class*=":p-y-"]):not([class^=bg-]):not([class*=" bg-"]):not([class*=":bg-"]):first-child > [data-sf-composition-area]:not([class^=p-]):not([class*=" p-"]):not([class*=":p-"]):first-child)) > :first-child {
     margin-top: 0;
     -webkit-margin-before: 0;
             margin-block-start: 0;
   }
-  :is([data-sf-composition-part=content], section[data-sf-composition-id], [data-sf-composition-area], .sf-composition-column, :where([data-sf-composition-part=content].grid > .min-w-0:not([data-sf-composition-id]))) > :last-child {
+  :is([data-sf-composition-part=content], section[data-sf-composition-id], [data-sf-composition-area], .sf-composition-column, :where([data-sf-composition-part=content].grid > .min-w-0:not([data-sf-composition-id]))):not(:where([data-sf-composition-landmark=main]:not(.sf-composition-region):not([data-sf-outlet] > *) > section.p-y-0:not([class*=":p-y-"]):not([class^=bg-]):not([class*=" bg-"]):not([class*=":bg-"]):last-child, [data-sf-composition-landmark=main]:not(.sf-composition-region):not([data-sf-outlet] > *) > section.p-y-0:not([class*=":p-y-"]):not([class^=bg-]):not([class*=" bg-"]):not([class*=":bg-"]):last-child > [data-sf-composition-area]:not([class^=p-]):not([class*=" p-"]):not([class*=":p-"]):last-child)) > :last-child {
     margin-bottom: 0;
     -webkit-margin-after: 0;
             margin-block-end: 0;
@@ -5688,6 +5688,13 @@ body {
     margin-bottom: var(--sf-space-1\/3);
     -webkit-margin-after: var(--sf-space-1\/3);
             margin-block-end: var(--sf-space-1\/3);
+  }
+}
+@layer sf.base {
+  :where([data-sf-composition-area], section[data-sf-composition-id], .sf-composition-column, [data-sf-composition-part=content].grid > .min-w-0:not([data-sf-composition-id])) > :where(div[data-sf-composition-id]:is(.table-frame, .overflow-x-auto:has(> table.table))) {
+    margin-bottom: var(--sf-text--space-bottom);
+    -webkit-margin-after: var(--sf-text--space-bottom);
+            margin-block-end: var(--sf-text--space-bottom);
   }
 }
 @layer sf.components {

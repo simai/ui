@@ -385,11 +385,12 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var _core_js_smart_base__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("deb1a4d61565");
 /* harmony import */ var _core_js_element_manifest__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__("5b7d7695b41b");
 /* harmony import */ var _js_templates_default__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__("2f8a34e9c9c5");
-/* harmony import */ var _core_js_preferences_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__("51250bf01ab0");
-/* harmony import */ var _core_js_breakpoints_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__("1373e294ec38");
-/* harmony import */ var _component_json__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__("c784a72456f7");
-/* harmony import */ var _lang_index_mjs__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__("ba786af14a68");
-/* harmony import */ var _scss_index_scss__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__("97e6d3ece1f6");
+/* harmony import */ var _js_fields_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__("3a44f3bc8805");
+/* harmony import */ var _core_js_preferences_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__("51250bf01ab0");
+/* harmony import */ var _core_js_breakpoints_js__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__("1373e294ec38");
+/* harmony import */ var _component_json__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__("c784a72456f7");
+/* harmony import */ var _lang_index_mjs__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__("ba786af14a68");
+/* harmony import */ var _scss_index_scss__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__("97e6d3ece1f6");
 var __webpack_async_dependencies__ = __webpack_handle_async_dependencies__([_core_js_smart_base__WEBPACK_IMPORTED_MODULE_0__, _core_js_element_manifest__WEBPACK_IMPORTED_MODULE_1__, _js_templates_default__WEBPACK_IMPORTED_MODULE_2__]);
 ([_core_js_smart_base__WEBPACK_IMPORTED_MODULE_0__, _core_js_element_manifest__WEBPACK_IMPORTED_MODULE_1__, _js_templates_default__WEBPACK_IMPORTED_MODULE_2__] = __webpack_async_dependencies__.then ? (await __webpack_async_dependencies__)() : __webpack_async_dependencies__);
 /* harmony import */ var _core_js_smart_base__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(_core_js_smart_base__WEBPACK_IMPORTED_MODULE_0__);
@@ -428,6 +429,7 @@ var __webpack_async_dependencies__ = __webpack_handle_async_dependencies__([_cor
 
 
 
+
  // Only the words on screen ship in the bundle, English only (owner decision
 // C282): Russian and every other language come from a language file. The
 // title, settings and events stay in the language files for the Studio and the
@@ -456,9 +458,12 @@ const STAGES = {
 
 const STORE = 'sf-wizard/'; // The draft is kept this long after the last edit (C179 (6)).
 
-const DRAFT_DELAY = 400;
+const DRAFT_DELAY = 400; // The draft's own version: 2 keeps an answer under the name its field submits
+// under, 1 (sf-wizard 1.5.5 and earlier) kept it under the name attribute.
 
-const preferences = () => globalThis.SF?.Preferences || _core_js_preferences_js__WEBPACK_IMPORTED_MODULE_3__["default"]; // One wizard id per instance, the same on every render (a first-paint
+const DRAFT_VERSION = 2;
+
+const preferences = () => globalThis.SF?.Preferences || _core_js_preferences_js__WEBPACK_IMPORTED_MODULE_4__["default"]; // One wizard id per instance, the same on every render (a first-paint
 // snapshot stays stable).
 
 
@@ -546,9 +551,7 @@ function primaryOf(step, last) {
     word: 'next',
     text: step.type === 'action' ? '' : step.actionText
   };
-} // A node inside a [hidden] element that stands within root (root's own
-// hidden, a closed step, does not count).
-// A Framework field that draws its own errors (C153 (3), the ShownValidity
+} // A Framework field that draws its own errors (C153 (3), the ShownValidity
 // mixin of smart/helpers/form-field.js): it has the shown-message reader.
 
 function showsOwnErrors(field) {
@@ -583,15 +586,10 @@ function dropWords(control) {
   control.removeAttribute(OWN_WORDS);
   control.setCustomValidity?.('');
 }
-
-function hiddenWithin(node, root) {
-  const hidden = node.parentElement?.closest('[hidden]');
-  return Boolean(hidden && hidden !== root && root.contains(hidden));
-}
 /** The named answers of a step, as its forms would post them: FormData of
  * each form (Framework fields are form-associated, a native control is
- * itself), then the named controls outside a form. A name given twice is a
- * list; a file is its name. */
+ * itself), then the named controls outside a form, under the same names
+ * (js/fields.js). A name given twice is a list; a file is its name. */
 
 
 function answersOf(root) {
@@ -611,17 +609,17 @@ function answersOf(root) {
   } // Named controls outside any form of the step.
 
 
-  for (const control of root.querySelectorAll('[name]')) {
-    if (control.closest('form') || control.disabled || hiddenWithin(control, root)) continue;
+  for (const control of root.querySelectorAll(_js_fields_js__WEBPACK_IMPORTED_MODULE_3__.NAMED)) {
+    if (control.closest('form') || control.disabled || (0,_js_fields_js__WEBPACK_IMPORTED_MODULE_3__.hiddenWithin)(control, root)) continue;
     const native = ['input', 'select', 'textarea'].includes(control.localName);
     if (!native && !control.constructor?.formAssociated) continue; // A native control drawn inside a Framework field is the field's, not an answer.
 
-    if (native && control.parentElement?.closest('[name]')?.constructor?.formAssociated) continue;
+    if (native && control.parentElement?.closest(_js_fields_js__WEBPACK_IMPORTED_MODULE_3__.NAMED)?.constructor?.formAssociated) continue;
     const type = (control.type || '').toLowerCase();
     if (['submit', 'button', 'reset', 'image'].includes(type)) continue;
 
     if (type === 'file') {
-      for (const file of control.files ?? []) add(control.getAttribute('name'), file);
+      for (const file of control.files ?? []) add((0,_js_fields_js__WEBPACK_IMPORTED_MODULE_3__.fieldName)(control), file);
 
       continue;
     }
@@ -629,20 +627,20 @@ function answersOf(root) {
     if ((type === 'checkbox' || type === 'radio') && !control.checked) continue;
 
     if (control.localName === 'select' && control.multiple) {
-      for (const option of control.selectedOptions) add(control.getAttribute('name'), option.value);
+      for (const option of control.selectedOptions) add((0,_js_fields_js__WEBPACK_IMPORTED_MODULE_3__.fieldName)(control), option.value);
 
       continue;
     }
 
     if (!native && control.checked === false) continue;
-    add(control.getAttribute('name'), control.value ?? '');
+    add((0,_js_fields_js__WEBPACK_IMPORTED_MODULE_3__.fieldName)(control), (0,_js_fields_js__WEBPACK_IMPORTED_MODULE_3__.answerOf)(control));
   }
 
   return values;
 }
-const WizardElement = (0,_core_js_element_manifest__WEBPACK_IMPORTED_MODULE_1__.elementFromManifest)(_component_json__WEBPACK_IMPORTED_MODULE_5__, {
+const WizardElement = (0,_core_js_element_manifest__WEBPACK_IMPORTED_MODULE_1__.elementFromManifest)(_component_json__WEBPACK_IMPORTED_MODULE_6__, {
   base: (_core_js_smart_base__WEBPACK_IMPORTED_MODULE_0___default()),
-  lang: _lang_index_mjs__WEBPACK_IMPORTED_MODULE_6__.files,
+  lang: _lang_index_mjs__WEBPACK_IMPORTED_MODULE_7__.files,
   source: 'ru',
   actions: {
     open() {
@@ -795,6 +793,19 @@ class SfWizard extends WizardElement {
   }
 
   set value(_value) {// Read-only: the wizard collects it from the steps' fields.
+  } // The marks of the steps' checkboxes, switches and radios, by step and field,
+  // for the draft alone: value says what is checked, not what is not.
+
+
+  get checks() {
+    const checks = {};
+
+    for (const step of this.steps) {
+      const marks = (0,_js_fields_js__WEBPACK_IMPORTED_MODULE_3__.checksOf)(step.element);
+      if (Object.keys(marks).length) checks[step.name] = marks;
+    }
+
+    return checks;
   }
 
   get stepStates() {
@@ -826,7 +837,7 @@ class SfWizard extends WizardElement {
     super.onConnected?.();
     this.listen(this);
     this.bindTriggers();
-    this._phoneQuery = (0,_core_js_breakpoints_js__WEBPACK_IMPORTED_MODULE_4__.breakpointMedia)('sm', {
+    this._phoneQuery = (0,_core_js_breakpoints_js__WEBPACK_IMPORTED_MODULE_5__.breakpointMedia)('sm', {
       below: true
     });
     this._phoneQuery?.addEventListener?.('change', this._onPhone);
@@ -926,10 +937,11 @@ class SfWizard extends WizardElement {
     const key = this.storeKey;
     if (!key) return;
     preferences()?.write(key, {
-      v: 1,
+      v: DRAFT_VERSION,
       current: this.currentStep?.name ?? '',
       steps: this.stepStates,
-      value: this.value
+      value: this.value,
+      checks: this.checks
     });
 
     const minute = at => Math.floor(at / 60000);
@@ -992,33 +1004,22 @@ class SfWizard extends WizardElement {
     } of Array.isArray(kept.steps) ? kept.steps : []) {
       const step = steps.find(one => one.name === name);
       if (step && STATES.includes(state) && state !== 'running' && !step.state) step.element.setAttribute('state', state);
-    }
+    } // Written back into the step's fields (js/fields.js).
 
-    for (const [name, answers] of Object.entries(kept.value && typeof kept.value === 'object' ? kept.value : {})) {
-      const step = steps.find(one => one.name === name);
-      if (step) this.fill(step.element, answers);
+
+    const {
+      value,
+      checks
+    } = kept;
+
+    for (const {
+      name,
+      element
+    } of steps) {
+      if (value?.[name] || checks?.[name]) (0,_js_fields_js__WEBPACK_IMPORTED_MODULE_3__.putDraft)(element, value?.[name], checks?.[name], !(kept.v >= DRAFT_VERSION));
     }
 
     if (kept.current && steps.some(step => step.name === kept.current)) this.current = kept.current;
-  } // Answers written back into a step's named controls (a Framework field
-  // through its own value, so it draws it).
-
-
-  fill(root, answers) {
-    for (const [name, value] of Object.entries(answers || {})) {
-      const controls = Array.from(root.querySelectorAll('[name]')).filter(control => control.getAttribute('name') === name);
-
-      for (const control of controls) {
-        const field = control.localName.includes('-') ? control : control.closest('[name]');
-        const target = field ?? control;
-
-        if (target.type === 'checkbox' || target.type === 'radio') {
-          target.checked = [].concat(value).map(String).includes(String(target.value));
-        } else if (!Array.isArray(value)) {
-          if ('value' in target) target.value = value;else target.setAttribute('value', value);
-        }
-      }
-    }
   } // ------------------------------------------------------------ moves
 
 
@@ -1116,7 +1117,7 @@ class SfWizard extends WizardElement {
     if (!root) return true;
     const controls = Array.from(root.querySelectorAll('input, select, textarea, *')).filter(node => {
       if (typeof node.checkValidity !== 'function' || node.disabled) return false;
-      if (hiddenWithin(node, root)) return false;
+      if ((0,_js_fields_js__WEBPACK_IMPORTED_MODULE_3__.hiddenWithin)(node, root)) return false;
       if (['input', 'select', 'textarea'].includes(node.localName)) return node.willValidate !== false;
       return node.constructor?.formAssociated === true && node.willValidate;
     }); // The words the last check gave plain controls go first: the browser
@@ -1143,7 +1144,7 @@ class SfWizard extends WizardElement {
     if (!this.fieldOf(first)) first.reportValidity?.();
     this.sfEmit('invalid', {
       step: step.name,
-      fields: invalid.map(control => control.name || control.getAttribute?.('name') || '').filter(Boolean)
+      fields: invalid.map(control => (0,_js_fields_js__WEBPACK_IMPORTED_MODULE_3__.fieldName)(control) || control.name || '').filter(Boolean)
     });
     return false;
   } // The Framework field around a control: an element whose manifest has the
@@ -1238,7 +1239,7 @@ class SfWizard extends WizardElement {
         (first?.localName?.includes('-') ? first.querySelector('input, select, textarea, button') : first)?.focus?.();
         this.sfEmit('invalid', {
           step: this.currentStep?.name ?? '',
-          fields: Array.from(this._marked).map(node => node.getAttribute('name') || '').filter(Boolean)
+          fields: Array.from(this._marked).map(_js_fields_js__WEBPACK_IMPORTED_MODULE_3__.fieldName).filter(Boolean)
         });
       });
     }
@@ -1794,6 +1795,263 @@ __webpack_async_result__();
 
 /***/ },
 
+/***/ "3a44f3bc8805"
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   NAMED: () => (/* binding */ NAMED),
+/* harmony export */   answerOf: () => (/* binding */ answerOf),
+/* harmony export */   checksOf: () => (/* binding */ checksOf),
+/* harmony export */   fieldName: () => (/* binding */ fieldName),
+/* harmony export */   fieldsFor: () => (/* binding */ fieldsFor),
+/* harmony export */   hiddenWithin: () => (/* binding */ hiddenWithin),
+/* harmony export */   isBox: () => (/* binding */ isBox),
+/* harmony export */   isPeriod: () => (/* binding */ isPeriod),
+/* harmony export */   periodOf: () => (/* binding */ periodOf),
+/* harmony export */   putAnswer: () => (/* binding */ putAnswer),
+/* harmony export */   putDraft: () => (/* binding */ putDraft)
+/* harmony export */ });
+// The named fields of a step, each under the name its answer goes by: one
+// reading for collecting the answers, putting a kept draft back and naming the
+// wrong fields, so what was kept under a name is found under it again.
+//
+// A native control and a Framework field submit under `name`. A field that
+// names its form entry itself says so in `input-name`, which wins over `name`
+// (sf-input-date). The attributes are read, not the element's properties: the
+// draft is put back before every field has its code.
+
+/** What stands for a named field in a selector. */
+const NAMED = '[name], [input-name]';
+/** The name a field submits its value under; '' for none. */
+
+function fieldName(control) {
+  const own = control?.localName?.includes('-') ? control.getAttribute('input-name') : '';
+  return own || control?.getAttribute?.('name') || '';
+}
+/**
+ * The fields of root an answer kept under `name` belongs to. A draft of
+ * sf-wizard 1.5.5 and earlier (old) kept every answer under the `name`
+ * attribute: it goes back to the field that carries it. Where fields that
+ * submit under different names share that attribute, nobody can tell whose
+ * answer it is, and it goes to none: no answer is better than another field's.
+ */
+
+function fieldsFor(root, name, old = false) {
+  const fields = Array.from(root.querySelectorAll(NAMED));
+  if (!old) return fields.filter(control => fieldName(control) === name);
+  const found = fields.filter(control => control.getAttribute('name') === name);
+  return new Set(found.map(fieldName)).size > 1 ? [] : found;
+}
+
+const isOn = value => value !== null && value !== 'false'; // A Framework field is known by its traits, not by its tag: the page places
+// the fields, the wizard draws none of them.
+
+
+const isHost = control => Boolean(control?.localName?.includes('-'));
+/** A Framework field whose code has not come yet: its attributes are all there is. */
+
+
+const isWaiting = control => isHost(control) && Boolean(globalThis.customElements) && !globalThis.customElements.get(control.localName);
+/** Whether a field chooses a period: the setting range (sf-input-date), which holds in date mode only. */
+
+
+function isPeriod(control) {
+  if (!isHost(control)) return false;
+  if (typeof control.range === 'boolean') return control.range;
+  return isOn(control.getAttribute('range')) && ['', 'date'].includes(control.getAttribute('mode') || '');
+}
+/**
+ * The [start, end] of a kept period, null when it is not one. A form keeps
+ * start/end, or the start alone while no end is chosen; outside a form
+ * sf-wizard 1.5.6 and earlier kept the list [start, end].
+ */
+
+function periodOf(value) {
+  if (typeof value === 'string') {
+    const [start, end = '', ...more] = value.split('/');
+    return more.length ? null : [start, end];
+  }
+
+  if (!Array.isArray(value) || value.length !== 2) return null; // Two fields' answers under one name are a list too, of whole periods.
+
+  return value.every(one => typeof one === 'string' && !one.includes('/')) ? [...value] : null;
+}
+/**
+ * What a field outside any form answers: its value, a period as the start/end
+ * a form gets from it (its value is a list, and a list among the answers is a
+ * name given twice).
+ */
+
+function answerOf(control) {
+  if (isPeriod(control) && typeof control.sfFormValue === 'function') return control.sfFormValue() ?? '';
+  return control.value ?? '';
+}
+/**
+ * A kept answer put back into its field. A field takes it as its value, so it
+ * draws it; one whose code has not come yet takes the attribute. A period is
+ * [start, end], a property alone (sf-input-date reads one set before its code
+ * came); its preset gives way: it wins over the dates, and the dates are what
+ * the draft holds. A list belongs to several fields and goes to none of them;
+ * the name of a file is no file, and the browser throws when it is written.
+ */
+
+function putAnswer(control, value) {
+  if (control.localName === 'input' && control.type === 'file') return;
+
+  if (isPeriod(control)) {
+    const period = periodOf(value);
+    if (!period) return;
+    control.removeAttribute('preset');
+    control.value = period;
+  } else if (!Array.isArray(value)) {
+    if ('value' in control) control.value = value;else control.setAttribute('value', value);
+  }
+} // A box is a field whose answer is its mark: checked, it submits its value,
+// not checked, nothing at all. So the answers alone do not say that a person
+// took a mark off, and a box's value is never written: only its mark is.
+
+/** Whether a field is a box: a native checkbox or radio, or a Framework field whose manifest says its form value is checked. */
+
+function isBox(control) {
+  if (isHost(control)) return control.constructor?.manifest?.form?.value === 'checked';
+  return control?.localName === 'input' && ['checkbox', 'radio'].includes(control.type);
+}
+/** A node inside a [hidden] element that stands within root (root's own hidden, a closed step, does not count). */
+
+function hiddenWithin(node, root) {
+  const hidden = node.parentElement?.closest('[hidden]');
+  return Boolean(hidden && hidden !== root && root.contains(hidden));
+}
+/** What a box submits when it is checked; "on" without a value, as a native one. */
+
+function boxValue(box) {
+  return typeof box.value === 'string' ? box.value : box.getAttribute('value') ?? 'on';
+} // true, false, or null: a switch with an inherited value that has no state of
+// its own. The host's attribute is its state, before its code came and after.
+
+
+function markOf(box) {
+  if (!isHost(box)) return Boolean(box.checked);
+  if (box.getAttribute('inherited-value') && !box.hasAttribute('checked')) return null;
+  return typeof box.checked === 'boolean' ? box.checked : isOn(box.getAttribute('checked'));
+}
+
+function mark(box, state) {
+  if (!isHost(box)) {
+    box.checked = state === true;
+    return;
+  }
+
+  if (markOf(box) === state) return;
+  if (state) box.setAttribute('checked', '');else if (state === false && box.getAttribute('inherited-value')) box.setAttribute('checked', 'false');else box.removeAttribute('checked');
+  box.removeAttribute('indeterminate'); // a press takes the dash off
+}
+/**
+ * The marks of a step's boxes, for the draft: {name: [{value, checked}]} in
+ * the page's order. A disabled box is the page's, not the person's, and a
+ * native box drawn inside a Framework field is that field's.
+ */
+
+
+function checksOf(root) {
+  const checks = {};
+
+  for (const box of root.querySelectorAll(NAMED)) {
+    const name = fieldName(box);
+    if (!name || !isBox(box) || box.disabled || box.matches(':disabled')) continue;
+    if (!box.closest('form') && hiddenWithin(box, root)) continue;
+    if (!isHost(box) && box.parentElement?.closest(NAMED)?.constructor?.formAssociated) continue;
+    if (!Object.hasOwn(checks, name)) checks[name] = [];
+    checks[name].push({
+      value: boxValue(box),
+      checked: markOf(box)
+    });
+  }
+
+  return checks;
+}
+/** Each box gets the mark kept for its value; boxes with one value, in the page's order. One nothing was kept for stays as the page gave it. */
+
+function putChecks(boxes, kept) {
+  if (!Array.isArray(kept)) return;
+  const left = kept.filter(one => one && [true, false, null].includes(one.checked));
+
+  for (const box of boxes) {
+    const at = left.findIndex(one => one.value === boxValue(box));
+    if (at >= 0) mark(box, left.splice(at, 1)[0].checked);
+  }
+}
+/**
+ * The marks by the answers alone, for a draft of 1.5.6 and earlier, which kept
+ * no others: a box is checked when its value is among them. Boxes with one
+ * value, some of them checked: which ones cannot be told, they stay.
+ */
+
+
+function putChecksByAnswer(boxes, value) {
+  const answers = [].concat(value).map(String);
+
+  const count = (list, one) => list.filter(other => other === one).length;
+
+  const values = boxes.map(boxValue);
+  boxes.forEach((box, at) => {
+    const kept = count(answers, values[at]);
+    if (!kept || kept >= count(values, values[at])) mark(box, kept > 0);
+  });
+}
+/**
+ * The answers of a name put back into fields nothing says to be boxes or not
+ * (a draft without marks). One that still waits for its code takes the answer
+ * as its value; if it turns out to be a box, it gets its own value back and
+ * the mark instead.
+ */
+
+
+function putUnmarked(fields, value) {
+  for (const control of fields) if (!isBox(control) && !isWaiting(control)) putAnswer(control, value);
+
+  const waiting = fields.filter(isWaiting);
+
+  if (!waiting.length) {
+    putChecksByAnswer(fields.filter(isBox), value);
+    return;
+  }
+
+  const own = waiting.map(control => control.getAttribute('value'));
+
+  for (const control of waiting) putAnswer(control, value);
+
+  Promise.all(waiting.map(control => globalThis.customElements.whenDefined(control.localName))).then(() => {
+    waiting.forEach((control, at) => {
+      if (!isBox(control)) return;
+      if (own[at] === null) control.removeAttribute('value');else control.setAttribute('value', own[at]);
+    });
+    putChecksByAnswer(fields.filter(isBox), value);
+  });
+}
+/**
+ * A step's draft put back into its fields: the answers, and the marks of the
+ * boxes (checks, whose names say which fields are boxes before their code
+ * comes). old: a draft that kept its answers under the name attribute.
+ */
+
+
+function putDraft(root, answers, checks, old = false) {
+  const kept = checks && typeof checks === 'object' ? checks : {};
+
+  for (const [name, value] of Object.entries(answers || {})) {
+    const fields = fieldsFor(root, name, old);
+    if (!Array.isArray(kept[name])) putUnmarked(fields, value);else for (const control of fields) if (!isBox(control) && !isWaiting(control)) putAnswer(control, value);
+  }
+
+  for (const [name, marks] of Object.entries(kept)) {
+    putChecks(fieldsFor(root, name).filter(control => isBox(control) || isWaiting(control)), marks);
+  }
+}
+
+/***/ },
+
 /***/ "2f8a34e9c9c5"
 (module, __webpack_exports__, __webpack_require__) {
 
@@ -2128,7 +2386,7 @@ const files = { en: { runtime: _en_json__WEBPACK_IMPORTED_MODULE_0__.runtime } }
 /***/ "c784a72456f7"
 (module) {
 
-module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.wizard","tag":"sf-wizard","version":"1.5.5","kind":"leaf","settings":{"place":{"type":"enum","values":["inline","modal","drawer","pages"],"default":"inline"},"navigation":{"type":"enum","values":["linear","free","visited"],"default":"linear"},"progress":{"type":"enum","values":["auto","row","count","column"],"default":"auto"},"size":{"type":"enum","values":["1/2","1"],"default":"1"},"heading":{"type":"string","default":""},"label":{"type":"string","default-from":"runtime.label"},"level":{"type":"number","integer":true,"min":1,"max":6,"default":2},"for":{"type":"string","default":""},"later":{"type":"boolean","default":false},"later-href":{"type":"string","default":""},"remember":{"type":"string","default":""},"done-href":{"type":"string","default":""},"action-name":{"type":"string","default":"wizard-action"},"running-text":{"type":"string","default-from":"runtime.running-text"},"focus-title":{"type":"boolean","default":false}},"values":{"current":{"type":"id","default":""},"open":{"type":"boolean","default":false},"value":{"type":"object","default":{}}},"events":{"change":{"x-native":false,"carries":{"previous":"string","current":"string","value":"object"}},"submit":{"carries":{"step":"string","action":{"type":"enum","values":["next","run","retry","apply","done","skip"]},"values":"object","value":"object"},"cancelable":true},"invalid":{"carries":{"step":"string","fields":"list"},"own-verb":true},"navigate":{"carries":{"id":"string","href":"string"},"cancelable":true},"open":{"carries":{},"cancelable":true},"close":{"carries":{"reason":{"type":"enum","values":["later","close","escape","outside","api"]},"current":"string","steps":"list","value":"object"},"cancelable":true},"completed":{"carries":{"steps":"list","value":"object"}}},"actions":{"open":{},"close":{},"go-to-step":{"with":{"name":"string"}},"next":{}},"host-states":{"data-place":"string","data-busy":"boolean","data-dirty":"boolean"},"css-variables":{"--sf-wizard-gap":{"type":"length","state":"default"},"--sf-wizard-padding":{"type":"length","state":"default"},"--sf-wizard-background-color":{"type":"color","state":"default"},"--sf-wizard-border-color":{"type":"color","state":"default"},"--sf-wizard-radius":{"type":"length","state":"default"},"--sf-wizard-max-width":{"type":"length","state":"default"}}}');
+module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.wizard","tag":"sf-wizard","version":"1.5.7","kind":"leaf","settings":{"place":{"type":"enum","values":["inline","modal","drawer","pages"],"default":"inline"},"navigation":{"type":"enum","values":["linear","free","visited"],"default":"linear"},"progress":{"type":"enum","values":["auto","row","count","column"],"default":"auto"},"size":{"type":"enum","values":["1/2","1"],"default":"1"},"heading":{"type":"string","default":""},"label":{"type":"string","default-from":"runtime.label"},"level":{"type":"number","integer":true,"min":1,"max":6,"default":2},"for":{"type":"string","default":""},"later":{"type":"boolean","default":false},"later-href":{"type":"string","default":""},"remember":{"type":"string","default":""},"done-href":{"type":"string","default":""},"action-name":{"type":"string","default":"wizard-action"},"running-text":{"type":"string","default-from":"runtime.running-text"},"focus-title":{"type":"boolean","default":false}},"values":{"current":{"type":"id","default":""},"open":{"type":"boolean","default":false},"value":{"type":"object","default":{}}},"events":{"change":{"x-native":false,"carries":{"previous":"string","current":"string","value":"object"}},"submit":{"carries":{"step":"string","action":{"type":"enum","values":["next","run","retry","apply","done","skip"]},"values":"object","value":"object"},"cancelable":true},"invalid":{"carries":{"step":"string","fields":"list"},"own-verb":true},"navigate":{"carries":{"id":"string","href":"string"},"cancelable":true},"open":{"carries":{},"cancelable":true},"close":{"carries":{"reason":{"type":"enum","values":["later","close","escape","outside","api"]},"current":"string","steps":"list","value":"object"},"cancelable":true},"completed":{"carries":{"steps":"list","value":"object"}}},"actions":{"open":{},"close":{},"go-to-step":{"with":{"name":"string"}},"next":{}},"host-states":{"data-place":"string","data-busy":"boolean","data-dirty":"boolean"},"css-variables":{"--sf-wizard-gap":{"type":"length","state":"default"},"--sf-wizard-padding":{"type":"length","state":"default"},"--sf-wizard-background-color":{"type":"color","state":"default"},"--sf-wizard-border-color":{"type":"color","state":"default"},"--sf-wizard-radius":{"type":"length","state":"default"},"--sf-wizard-max-width":{"type":"length","state":"default"}}}');
 
 /***/ },
 

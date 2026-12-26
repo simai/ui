@@ -5957,9 +5957,17 @@ function anchor(reference, floating, options = {}) {
       frame = 0;
       request(false);
     });
-  };
+  }; // @internal autoUpdate 'move': only a reference the layout moved is followed,
+  // for sf-dropdown, which hears the scroll and the resizes itself. Not part of
+  // the public settings of anchor(); it may change without notice.
 
-  const cleanups = settings.autoUpdate ? [// Resize of the window or an overflow ancestor, and of the panel or its
+
+  const onlyMove = settings.autoUpdate === 'move';
+  const cleanups = onlyMove ? [(0,_floating_ui_dom__WEBPACK_IMPORTED_MODULE_0__.autoUpdate)(measured, floating, follow, {
+    ancestorScroll: false,
+    ancestorResize: false,
+    elementResize: false
+  })] : settings.autoUpdate ? [// Resize of the window or an overflow ancestor, and of the panel or its
   // reference: a full fit (also the first one).
   (0,_floating_ui_dom__WEBPACK_IMPORTED_MODULE_0__.autoUpdate)(measured, floating, controller.update, {
     ancestorScroll: false,
@@ -5987,7 +5995,7 @@ function anchor(reference, floating, options = {}) {
     }
   };
 
-  if (!settings.autoUpdate) controller.update();
+  if (!settings.autoUpdate || onlyMove) controller.update();
   return controller;
 }
 const Position = Object.freeze({

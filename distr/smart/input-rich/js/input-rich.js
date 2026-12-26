@@ -2910,7 +2910,9 @@ class SfRichText extends (0,_helpers_form_field__WEBPACK_IMPORTED_MODULE_4__.Sho
   // overflow="more" (the default): the toolbar keeps one row and its groups
   // leave for ⋯ at its end when they do not fit -- whole, with their
   // separator, the highest data-sf-priority first (undo and redo, then the
-  // lists and the quote); the text levels and bold, italic, link stay. ⋯
+  // lists and the quote, then bold, italic and link); the text levels stay,
+  // and beside ⋯ alone in a field too narrow for their word they are shortened
+  // with an ellipsis, as a current tab is (C54). ⋯
   // lists the tools that left with their icons, names and shortcuts, a
   // pressed one checked (C155 (6)); ⋯ itself is never pressed.
 
@@ -2945,18 +2947,20 @@ class SfRichText extends (0,_helpers_form_field__WEBPACK_IMPORTED_MODULE_4__.Sho
     const more = bar?.querySelector(':scope > .sf-rich-text-more');
     if (!bar || !more) return;
     const groups = [...bar.querySelectorAll(':scope > .sf-rich-text-group')];
-    const separators = [...bar.querySelectorAll(':scope > .sf-rich-text-separator:not(.sf-rich-text-more-separator)')];
-    const units = groups.map((element, at) => {
-      const rank = Number(element.dataset.sfPriority) || at + 1;
-      return {
-        element,
-        rank,
-        pin: rank <= 1,
-        group: at
-      };
-    });
+    const separators = [...bar.querySelectorAll(':scope > .sf-rich-text-separator:not(.sf-rich-text-more-separator)')]; // Only the levels never leave: the second group of priority 1 was pinned
+    // too, so in a field narrower than both the row ran past the frame, ⋯ with
+    // it. The levels are measured at their whole word.
+
+    const units = groups.map((element, at) => ({
+      element,
+      rank: Number(element.dataset.sfPriority) || at + 1,
+      pin: at === 0,
+      group: at
+    }));
+    bar.removeAttribute('data-sf-row-squeezed');
     const {
-      out
+      out,
+      fits
     } = (0,_core_js_overflow_row_js__WEBPACK_IMPORTED_MODULE_6__.layoutActionRow)({
       row: bar,
       units,
@@ -2969,11 +2973,26 @@ class SfRichText extends (0,_helpers_form_field__WEBPACK_IMPORTED_MODULE_4__.Sho
       outClass: 'sf-rich-text-out'
     });
     this._toolsOut = out.flatMap(at => [...groups[at].querySelectorAll('button.sf-rich-text-tool')].map(button => button.dataset.sfTool));
-    bar.setAttribute('data-sf-row-laid', ''); // The roving stop stays on a tool the row shows.
+    bar.toggleAttribute('data-sf-row-squeezed', !fits);
+    bar.setAttribute('data-sf-row-laid', '');
+
+    this._anchorLink(); // The roving stop stays on a tool the row shows.
+
 
     const shown = this._tools();
 
     if (!shown.some(button => button.dataset.sfTool === this._roving)) this._setRoving(shown[0]);
+  } // The link editor hangs from the link button, and from ⋯ while the button's
+  // group is in it; the frame's resize with the editor open moves it.
+
+
+  _anchorLink() {
+    const popover = this._popover();
+
+    if (!popover) return null;
+    const more = this._toolsOut?.includes('link') ? this.querySelector('.sf-rich-text-toolbar > .sf-rich-text-more') : null;
+    if ((popover.anchor ?? null) !== more) popover.anchor = more;
+    return more ?? popover.querySelector('[data-sf-tool="link"]');
   } // A menu button of the toolbar (the levels, ⋯): the standard menu under it.
 
 
@@ -4009,7 +4028,8 @@ class SfRichText extends (0,_helpers_form_field__WEBPACK_IMPORTED_MODULE_4__.Sho
 
     const popover = this._popover();
 
-    const button = popover?.querySelector('[data-sf-tool="link"]');
+    const button = this._anchorLink();
+
     const box = button?.getBoundingClientRect();
     const width = this.ownerDocument.documentElement.clientWidth;
     const surface = popover?.querySelector(':scope > [slot="content"]'); // The wide form's step (C32): the field, its hint and two buttons of the
@@ -4469,7 +4489,7 @@ function renderRichTextTemplate(context) {
   // the lists and the quote (2), then undo and redo (3). What does not fit one
   // row leaves for ⋯ «Ещё» at its end -- everywhere, not only on a phone
   // (R233, owner decision C155): whole groups with their separator, the
-  // highest data-sf-priority first; the groups of priority 1 stay
+  // highest data-sf-priority first, the levels never
   // (core/js/overflow-row.js, laid out by the element). overflow="wrap" keeps
   // the row that wraps.
 
@@ -4479,7 +4499,11 @@ function renderRichTextTemplate(context) {
   // menu (owner decision C155 (5)): «Абзац ▾», first in the row.
 
   const level = context.level || 'paragraph';
-  const levelsUnavailable = Boolean(context.state?.inList);
+  const levelsUnavailable = Boolean(context.state?.inList); // Its name, and its tooltip in the same words at every width: in a narrow
+  // field the word on the button is shortened, the pointer reads it whole
+  // (owner decision q-1d62dff32f).
+
+  const levelName = `${component.sfWord('text-level')}: ${component.sfWord(level)}`;
   const levels = (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<button
       type="button"
       class="sf-rich-text-tool sf-rich-text-levels sf-button sf-button--size-${buttonSize} sf-button--ghost sf-button--on-surface flex items-cross-center"
@@ -4487,8 +4511,8 @@ function renderRichTextTemplate(context) {
       tabindex=${context.roving === 'levels' ? '0' : '-1'}
       aria-haspopup="menu"
       aria-expanded="false"
-      aria-label=${`${component.sfWord('text-level')}: ${component.sfWord(level)}`}
-      title=${component.sfWord('text-level')}
+      aria-label=${levelName}
+      title=${levelName}
       aria-disabled=${levelsUnavailable ? 'true' : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
       ?disabled=${disabled || readonly}
     ><span class="sf-button-text-container" aria-hidden="true">${component.sfWord(level)}</span><i class="sf-icon" aria-hidden="true">expand_more</i></button>`;
@@ -5662,7 +5686,7 @@ const files = { en: { runtime: _en_json__WEBPACK_IMPORTED_MODULE_0__.runtime } }
 /***/ "d41b3b9112e6"
 (module) {
 
-module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.input-rich","tag":"sf-input-rich","version":"1.11.3","kind":"leaf","settings":{"size":{"type":"enum","values":["1/3","1/2","1","2","3"],"default":"1"},"appearance":{"type":"enum","values":["bordered","filled"],"default":"bordered"},"overflow":{"type":"enum","values":["more","wrap"],"default":"more"},"label":{"type":"string","default":""},"required":{"type":"boolean","default":false},"placeholder":{"type":"string","default":""},"hint":{"type":"string","default":""},"help":{"type":"string","default":""},"name":{"type":"string","default":""},"rows":{"type":"number","default":6},"max-rows":{"type":"number","optional":true},"maxlength":{"type":"number","optional":true},"counter":{"type":"boolean","default":false},"disabled":{"type":"boolean","default":false},"readonly":{"type":"boolean","default":false},"invalid":{"type":"boolean","default":false},"error-message":{"type":"string","default":""}},"values":{"value":{"type":"string","default":""}},"events":{"input":{"carries":"native"},"change":{"carries":"native"}},"actions":{},"form":{"value":"value","name":"name","default":"value","submits":"value","reset":"default","required":"required","disabled":"disabled","readonly":"readonly","validity":["value-missing","too-long","custom-error"]},"css-variables":{"--sf-rich-text-background-color":{"type":"color","state":"default"},"--sf-rich-text-border-color":{"type":"color","state":"default"},"--sf-rich-text-color":{"type":"color","state":"default"},"--sf-rich-text-radius":{"type":"length","state":"default"},"--sf-rich-text-padding-inline":{"type":"length","state":"default"},"--sf-rich-text-padding-block":{"type":"length","state":"default"},"--sf-rich-text-invalid-border-color":{"type":"color","state":"invalid"},"--sf-rich-text-sticky-top":{"type":"length","state":"default"}}}');
+module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.input-rich","tag":"sf-input-rich","version":"1.11.5","kind":"leaf","settings":{"size":{"type":"enum","values":["1/3","1/2","1","2","3"],"default":"1"},"appearance":{"type":"enum","values":["bordered","filled"],"default":"bordered"},"overflow":{"type":"enum","values":["more","wrap"],"default":"more"},"label":{"type":"string","default":""},"required":{"type":"boolean","default":false},"placeholder":{"type":"string","default":""},"hint":{"type":"string","default":""},"help":{"type":"string","default":""},"name":{"type":"string","default":""},"rows":{"type":"number","default":6},"max-rows":{"type":"number","optional":true},"maxlength":{"type":"number","optional":true},"counter":{"type":"boolean","default":false},"disabled":{"type":"boolean","default":false},"readonly":{"type":"boolean","default":false},"invalid":{"type":"boolean","default":false},"error-message":{"type":"string","default":""}},"values":{"value":{"type":"string","default":""}},"events":{"input":{"carries":"native"},"change":{"carries":"native"}},"actions":{},"form":{"value":"value","name":"name","default":"value","submits":"value","reset":"default","required":"required","disabled":"disabled","readonly":"readonly","validity":["value-missing","too-long","custom-error"]},"css-variables":{"--sf-rich-text-background-color":{"type":"color","state":"default"},"--sf-rich-text-border-color":{"type":"color","state":"default"},"--sf-rich-text-color":{"type":"color","state":"default"},"--sf-rich-text-radius":{"type":"length","state":"default"},"--sf-rich-text-padding-inline":{"type":"length","state":"default"},"--sf-rich-text-padding-block":{"type":"length","state":"default"},"--sf-rich-text-invalid-border-color":{"type":"color","state":"invalid"},"--sf-rich-text-sticky-top":{"type":"length","state":"default"}}}');
 
 /***/ },
 

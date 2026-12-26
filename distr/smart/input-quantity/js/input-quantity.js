@@ -1674,7 +1674,7 @@ var __webpack_async_dependencies__ = __webpack_handle_async_dependencies__([_cor
 // Russian; the other of «.» and «,» is taken as one too unless the language
 // groups with it). The value is committed on Enter and when the field loses
 // focus: then it is rounded to the field's digits and written back in the
-// page's format. A number past a bound or off the step is kept as typed, not
+// page's format. A number past a bound or off a given step is kept as typed, not
 // clamped (QR-1): the field shows its error under the box -- the standard
 // invalid state, aria-invalid, the range word, said once by a polite status --
 // and the form will not submit it (§17.2: the invalid state is shown when the
@@ -1729,6 +1729,7 @@ const REMOVE_MODE = Object.freeze({
 
 const actions = {
   clear() {
+    this.dropTyping();
     this.setValue(null);
   },
 
@@ -1829,11 +1830,18 @@ class SfQuantity extends (0,_helpers_form_field__WEBPACK_IMPORTED_MODULE_7__.Sho
     // change: a commit that only reformats the text fires neither.
 
     this._reported = undefined;
-    this._committed = undefined;
+    this._committed = undefined; // While a page writes the number back as it is typed or stepped: whether the
+    // text in the box is that number (`_echoed`), and the number the next
+    // `change` is measured from (`_changeFrom`; undefined: the committed one).
+
+    this._echoed = false;
+    this._changeFrom = undefined;
     this._hold = null; // A press that began on the trash (C122): only such a press removes, never
     // the click that ends a held «−» run reaching the bound.
 
-    this._removePress = false; // The range or step error a commit showed (QR-1), and what the status
+    this._removePress = false; // The request for removal is being answered (requestRemove).
+
+    this._asking = false; // The range or step error a commit showed (QR-1), and what the status
     // says: shown until the value is valid again or the form is reset.
 
     this._rangeShown = false;
@@ -1850,13 +1858,42 @@ class SfQuantity extends (0,_helpers_form_field__WEBPACK_IMPORTED_MODULE_7__.Sho
 
   attributeChangedCallback(name, previous, next) {
     if (name === 'value' && previous !== next) {
+      // The attribute has moved already: what followed it held the previous one.
+      const former = this.readValue(previous);
+      this.takeWritten(this.readValue(next), {
+        held: this._value === undefined ? former : this._value,
+        committed: this._committed === undefined ? former : this._committed
+      });
       this._value = undefined;
-      this._draft = null;
       this._reported = undefined;
       this._committed = undefined;
     }
 
     super.attributeChangedCallback(name, previous, next);
+  } // A number the page writes. One the field holds already is the page writing
+  // back what `input` told it (a view that redraws the field on every key): the
+  // text being typed stays as it is, «12,» is not made «12,00» under the caret,
+  // and `change` is still owed. Any other number is the page's own and takes
+  // the place of the text.
+
+
+  takeWritten(next, {
+    held,
+    committed
+  }) {
+    if (next === held) {
+      if (this._draft !== null) this._echoed = true;
+      if (this._changeFrom === undefined && committed !== held) this._changeFrom = committed;
+      return;
+    }
+
+    this.dropTyping();
+  }
+
+  dropTyping() {
+    this._draft = null;
+    this._echoed = false;
+    this._changeFrom = undefined;
   }
 
   get size() {
@@ -1878,12 +1915,17 @@ class SfQuantity extends (0,_helpers_form_field__WEBPACK_IMPORTED_MODULE_7__.Sho
 
   get max() {
     return (0,_value_mjs__WEBPACK_IMPORTED_MODULE_12__.readNumber)(this.getAttribute('max'));
-  } // A step is positive; anything else is the default, one.
+  } // The step the page gave: a positive number, or null when it gave none. Only
+  // a given one is a rule for the value; the default is how far a press moves.
 
+
+  get givenStep() {
+    const step = (0,_value_mjs__WEBPACK_IMPORTED_MODULE_12__.readNumber)(this.getAttribute('step'));
+    return step !== null && step > 0 ? step : null;
+  }
 
   get step() {
-    const step = (0,_value_mjs__WEBPACK_IMPORTED_MODULE_12__.readNumber)(this.getAttribute('step'));
-    return step !== null && step > 0 ? step : 1;
+    return this.givenStep ?? 1;
   }
 
   get pageStep() {
@@ -2003,8 +2045,12 @@ class SfQuantity extends (0,_helpers_form_field__WEBPACK_IMPORTED_MODULE_7__.Sho
   }
 
   setValue(next) {
-    this._value = this.readValue(next);
-    this._draft = null;
+    const value = this.readValue(next);
+    this.takeWritten(value, {
+      held: this.value,
+      committed: this._committedValue()
+    });
+    this._value = value;
     this._reported = this._value;
     this._committed = this._value;
     this.requestComponentUpdate('value');
@@ -2043,11 +2089,11 @@ class SfQuantity extends (0,_helpers_form_field__WEBPACK_IMPORTED_MODULE_7__.Sho
         max: (0,_value_mjs__WEBPACK_IMPORTED_MODULE_12__.formatNumber)(this.max, this.numberOptions)
       }
     });
-    const base = this.min ?? 0;
-    const steps = (value - base) / this.step;
+    const step = this.givenStep;
+    const steps = step === null ? 0 : (value - (this.min ?? 0)) / step;
     if (Math.abs(steps - Math.round(steps)) > 1e-7) own.stepMismatch = this.sfWord('step-mismatch', {
       vars: {
-        step: (0,_value_mjs__WEBPACK_IMPORTED_MODULE_12__.formatNumber)(this.step, this.numberOptions)
+        step: (0,_value_mjs__WEBPACK_IMPORTED_MODULE_12__.formatNumber)(step, this.numberOptions)
       }
     });
     return own;
@@ -2190,16 +2236,50 @@ class SfQuantity extends (0,_helpers_form_field__WEBPACK_IMPORTED_MODULE_7__.Sho
     return (0,_value_mjs__WEBPACK_IMPORTED_MODULE_12__.parseNumber)(this._draft, this.numberOptions) === 0;
   } // The field never removes itself: it asks, and the page removes the line and
   // offers «Вернуть» (C25). Cancelable; answers whether nobody refused.
+  // While the page answers, a blur commits nothing: Chromium says it to a box
+  // taken out with its line, any browser when the page opens a question, and
+  // the typed 0 went out as a change after the request. The answer decides
+  // what becomes of the text.
 
 
   requestRemove(source, value = this.value) {
-    return this.sfEmit(REMOVE_MODE.event, {
-      value,
-      name: this.name,
-      source
-    }, {
-      cancelable: true
-    });
+    this._asking = true;
+
+    try {
+      return this.sfEmit(REMOVE_MODE.event, {
+        value,
+        name: this.name,
+        source
+      }, {
+        cancelable: true
+      });
+    } finally {
+      this._asking = false;
+    }
+  } // The typed 0, asked with Enter or the trash. Not refused: the typing is
+  // taken back -- the page removes the line. Refused: the «0» goes the ordinary
+  // way, kept with its error (QR-1).
+
+
+  requestTypedRemove(source) {
+    // A page that wrote the 0 down as it was typed is told the number that is
+    // back: it would keep 0 beside a field that shows 5 if the line stays.
+    const from = this._changeFrom === undefined ? this._committedValue() : this._changeFrom;
+    const written = this._echoed;
+
+    if (!this.requestRemove(source, 0)) {
+      this.commitDraft('commit');
+      return;
+    } // A number the page wrote in its answer has taken the place of the text.
+
+
+    if (this._draft === null) return;
+    this.revertDraft(from); // A line removed at once has nobody to tell.
+
+    if (!written || !this.isConnected) return;
+    this._committed = from;
+
+    this._emit('input', 'typing');
   } // ---- The inherited-value seam -------------------------------------------
 
 
@@ -2252,7 +2332,9 @@ class SfQuantity extends (0,_helpers_form_field__WEBPACK_IMPORTED_MODULE_7__.Sho
 
   commitChange(source) {
     const value = this.value;
-    if (value === this._committedValue()) return false;
+    const from = this._changeFrom === undefined ? this._committedValue() : this._changeFrom;
+    this._changeFrom = undefined;
+    if (value === from) return false;
     this._committed = value;
 
     this._emit('change', source);
@@ -2300,15 +2382,22 @@ class SfQuantity extends (0,_helpers_form_field__WEBPACK_IMPORTED_MODULE_7__.Sho
       change
     });
   } // The typed text, made the value: rounded and written back, kept as typed
-  // past a bound (QR-1); the error shows instead of a silent clamp.
+  // past a bound (QR-1); the error shows instead of a silent clamp. A press that
+  // left the field holds the error line until it is over, as the family's own
+  // check on leaving does (FO-4): drawn at once, it moved the button away from
+  // the pointer and the click was lost. The number and its events do not wait.
+  // What the press did meanwhile is read then: the field removed or switched
+  // off, another number, new typing.
 
 
   commitDraft(source = 'commit') {
-    if (this._draft === null) return false;
+    if (this._draft === null || this._asking) return false;
     const typed = (0,_value_mjs__WEBPACK_IMPORTED_MODULE_12__.parseNumber)(this._draft, this.numberOptions);
     const next = typed === null || !Number.isFinite(typed) ? typed === null ? null : this.value : (0,_value_mjs__WEBPACK_IMPORTED_MODULE_12__.roundTo)(typed, this.precision);
     this.writeValue(next, source);
-    this.showRangeError();
+    (0,_helpers_form_field__WEBPACK_IMPORTED_MODULE_7__.afterPress)(() => {
+      if (this.isConnected && this.interactive && this._draft === null) this.showRangeError();
+    });
     return true;
   } // ---- Native events of the text box ---------------------------------------
   // The text box's own input and change bubble out as plain Events with no
@@ -2320,6 +2409,7 @@ class SfQuantity extends (0,_helpers_form_field__WEBPACK_IMPORTED_MODULE_7__.Sho
     event.stopPropagation();
     const input = event.target;
     this._draft = input.value;
+    this._echoed = false;
     const typed = (0,_value_mjs__WEBPACK_IMPORTED_MODULE_12__.parseNumber)(this._draft, this.numberOptions);
     const value = typed === null ? null : Number.isFinite(typed) ? (0,_value_mjs__WEBPACK_IMPORTED_MODULE_12__.roundTo)(typed, this.precision) : undefined; // Text that is not a number yet («-», «1,») keeps the last value.
 
@@ -2403,29 +2493,30 @@ class SfQuantity extends (0,_helpers_form_field__WEBPACK_IMPORTED_MODULE_7__.Sho
 
     if (event.key === 'Enter') {
       if (this.typedRemove()) {
-        // Not refused: the typing is taken back -- the page removes the line.
-        // Refused: the «0» goes the ordinary way, kept with its error (QR-1).
-        // Either way no implicit submit of the form.
+        // Whatever the answer, no implicit submit of the form.
         event.preventDefault();
-        if (this.requestRemove('typing', 0)) this.revertDraft();else this.commitDraft('commit');
+        this.requestTypedRemove('typing');
         return;
       }
 
       this.commitDraft('commit');
       return;
-    }
+    } // Text the page has taken as its own number is not the field's to take
+    // back: the field would show one number and the page hold another.
 
-    if (event.key === 'Escape' && this._draft !== null) {
+
+    if (event.key === 'Escape' && this._draft !== null && !this._echoed) {
       event.preventDefault();
       event.stopPropagation();
       this.revertDraft();
     }
-  } // The typing taken back to the committed value.
+  } // The typing taken back to the committed value (a page that writes the number
+  // back has committed it), or to the number given.
 
 
-  revertDraft() {
-    this._draft = null;
-    this._value = this._committedValue();
+  revertDraft(to = this._committedValue()) {
+    this.dropTyping();
+    this._value = to;
     this._reported = this._value;
     this.syncInputText(true);
     this.syncControlState(); // Back to a committed number past a bound: its error shows again.
@@ -2499,7 +2590,13 @@ class SfQuantity extends (0,_helpers_form_field__WEBPACK_IMPORTED_MODULE_7__.Sho
       // reached the bound began on the minus and removes nothing.
       const asked = this._removePress || event.detail === 0;
       this._removePress = false;
-      if (asked) this.requestRemove('button');
+      if (!asked) return;
+      if (this.typedRemove()) this.requestTypedRemove('button');else {
+        // The bound itself typed: a number like any other, said before the
+        // request and not after it, from a line that is gone.
+        this.commitDraft('commit');
+        this.requestRemove('button');
+      }
       return;
     }
 
@@ -2588,7 +2685,7 @@ class SfQuantity extends (0,_helpers_form_field__WEBPACK_IMPORTED_MODULE_7__.Sho
 
       this._releaseReset = input ? (0,_component_form_reset_helper__WEBPACK_IMPORTED_MODULE_5__.bindFormReset)(input, () => {
         this._value = undefined;
-        this._draft = null;
+        this.dropTyping();
         this._rangeShown = false;
         this._announcement = '';
         this._reported = undefined;
@@ -3092,7 +3189,7 @@ module.exports = /*#__PURE__*/JSON.parse('{"$comment":"Dated aliases of sf-input
 /***/ "bd1940663dd9"
 (module) {
 
-module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.input-quantity","tag":"sf-input-quantity","version":"1.13.3","kind":"leaf","traits":["field-inherit@1"],"settings":{"name":{"type":"string","default":""},"label":{"type":"string","default":""},"hint":{"type":"string","default":""},"help":{"type":"string","default":""},"placeholder":{"type":"string","default":""},"min":{"type":"number","nullable":true},"max":{"type":"number","nullable":true},"step":{"type":"number","default":1},"page-step":{"type":"number","nullable":true},"precision":{"type":"number","integer":true,"min":0,"max":20,"nullable":true},"grouping":{"type":"boolean","default":true},"appearance":{"type":"enum","values":["bordered","filled"],"default":"bordered"},"steppers":{"type":"enum","values":["sides","none"],"default":"sides"},"unit":{"type":"string","default":""},"digits":{"type":"number","integer":true,"min":1,"max":20,"nullable":true},"locale":{"type":"string","default":""},"size":{"type":"enum","values":["1/3","1/2","1","2","3"],"default":"1"},"width":{"type":"enum","values":["","short","medium","long"],"default":""},"required":{"type":"boolean","default":false},"disabled":{"type":"boolean","default":false},"readonly":{"type":"boolean","default":false},"invalid":{"type":"boolean","default":false},"error-message":{"type":"string","default":""},"decrement-label":{"type":"string","default-from":"runtime.decrement"},"increment-label":{"type":"string","default-from":"runtime.increment"},"removable":{"type":"boolean","default":false},"remove-label":{"type":"string","default-from":"runtime.remove"}},"values":{"value":{"type":"number","nullable":true}},"events":{"change":{"carries":"native"},"input":{"carries":"native"},"field-reset":{"shared":"field-inherit@1","cancelable":true,"carries":{"tag":{"type":"string"},"value":{"type":"string"},"inherited-value":{"type":"string"},"name":{"type":"string"}}},"remove":{"carries":{"value":{"type":"number"},"name":"string","source":{"type":"enum","values":["button","typing"]}},"cancelable":true,"own-verb":true}},"actions":{"clear":{},"step-up":{"with":{"count":{"type":"number","optional":true}}},"step-down":{"with":{"count":{"type":"number","optional":true}}},"set-error":{"with":{"message":{"type":"string"}}}},"form":{"value":"value","name":"name","default":"value","submits":"value","reset":"default","required":"required","disabled":"disabled","readonly":"readonly","validity":["value-missing","range-underflow","range-overflow","step-mismatch","custom-error"]},"host-states":{"data-at-min":"boolean","data-at-max":"boolean","data-inherited":"boolean"},"css-variables":{"--sf-quantity-background-color":{"type":"color","state":"default"},"--sf-quantity-border-color":{"type":"color","state":"default"},"--sf-quantity-border-width":{"type":"length","state":"default"},"--sf-quantity-radius":{"type":"length","state":"default"},"--sf-quantity-color":{"type":"color","state":"default"},"--sf-quantity-padding-inline":{"type":"length","state":"default"},"--sf-quantity-padding-block":{"type":"length","state":"default"},"--sf-quantity-gap":{"type":"length","state":"default"},"--sf-quantity-stepper-radius":{"type":"length","state":"default"},"--sf-quantity-invalid-border-color":{"type":"color","state":"invalid"}}}');
+module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.input-quantity","tag":"sf-input-quantity","version":"1.13.5","kind":"leaf","traits":["field-inherit@1"],"settings":{"name":{"type":"string","default":""},"label":{"type":"string","default":""},"hint":{"type":"string","default":""},"help":{"type":"string","default":""},"placeholder":{"type":"string","default":""},"min":{"type":"number","nullable":true},"max":{"type":"number","nullable":true},"step":{"type":"number","default":1},"page-step":{"type":"number","nullable":true},"precision":{"type":"number","integer":true,"min":0,"max":20,"nullable":true},"grouping":{"type":"boolean","default":true},"appearance":{"type":"enum","values":["bordered","filled"],"default":"bordered"},"steppers":{"type":"enum","values":["sides","none"],"default":"sides"},"unit":{"type":"string","default":""},"digits":{"type":"number","integer":true,"min":1,"max":20,"nullable":true},"locale":{"type":"string","default":""},"size":{"type":"enum","values":["1/3","1/2","1","2","3"],"default":"1"},"width":{"type":"enum","values":["","short","medium","long"],"default":""},"required":{"type":"boolean","default":false},"disabled":{"type":"boolean","default":false},"readonly":{"type":"boolean","default":false},"invalid":{"type":"boolean","default":false},"error-message":{"type":"string","default":""},"decrement-label":{"type":"string","default-from":"runtime.decrement"},"increment-label":{"type":"string","default-from":"runtime.increment"},"removable":{"type":"boolean","default":false},"remove-label":{"type":"string","default-from":"runtime.remove"}},"values":{"value":{"type":"number","nullable":true}},"events":{"change":{"carries":"native"},"input":{"carries":"native"},"field-reset":{"shared":"field-inherit@1","cancelable":true,"carries":{"tag":{"type":"string"},"value":{"type":"string"},"inherited-value":{"type":"string"},"name":{"type":"string"}}},"remove":{"carries":{"value":{"type":"number"},"name":"string","source":{"type":"enum","values":["button","typing"]}},"cancelable":true,"own-verb":true}},"actions":{"clear":{},"step-up":{"with":{"count":{"type":"number","optional":true}}},"step-down":{"with":{"count":{"type":"number","optional":true}}},"set-error":{"with":{"message":{"type":"string"}}}},"form":{"value":"value","name":"name","default":"value","submits":"value","reset":"default","required":"required","disabled":"disabled","readonly":"readonly","validity":["value-missing","range-underflow","range-overflow","step-mismatch","custom-error"]},"host-states":{"data-at-min":"boolean","data-at-max":"boolean","data-inherited":"boolean"},"css-variables":{"--sf-quantity-background-color":{"type":"color","state":"default"},"--sf-quantity-border-color":{"type":"color","state":"default"},"--sf-quantity-border-width":{"type":"length","state":"default"},"--sf-quantity-radius":{"type":"length","state":"default"},"--sf-quantity-color":{"type":"color","state":"default"},"--sf-quantity-padding-inline":{"type":"length","state":"default"},"--sf-quantity-padding-block":{"type":"length","state":"default"},"--sf-quantity-gap":{"type":"length","state":"default"},"--sf-quantity-stepper-radius":{"type":"length","state":"default"},"--sf-quantity-invalid-border-color":{"type":"color","state":"invalid"}}}');
 
 /***/ },
 
